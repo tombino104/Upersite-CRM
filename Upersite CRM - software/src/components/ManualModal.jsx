@@ -136,12 +136,17 @@ Le automazioni fanno cose da sole quando succede qualcosa. Si costruiscono a blo
 ### Eventi disponibili
 - Clienti: creato, modificato, eliminato, cambio di stato, tag aggiunto o tolto.
 - Lead: creato, cambio di fase, vinto, perso.
-- Note e attività: nota creata o modificata, todo creato, modificato, completato o scaduto.
-- Pagamenti: pagamento registrato o modificato, rata in scadenza, rata scaduta.
-- Pianificazioni: ogni giorno, settimana, mese, a intervalli o in una data.
-- Sistema: avvio dell'app, accesso, backup completato.
+- Note e attività: nota creata su un cliente, todo creato o completato.
+- Pagamenti: pagamento registrato.
+- Pianificazioni: ogni giorno, settimana o mese a un'ora precisa, in una data, oppure a intervalli fissi.
+- Sistema: avvio dell'app e accesso.
 
-Ogni automazione si attiva o disattiva con l'interruttore e ha il suo registro delle esecuzioni. Un'azione possibile è anche «fai un backup».
+Ogni automazione si attiva o disattiva con l'interruttore e ha il suo registro delle esecuzioni. Tra le azioni ci sono i clienti (stato, tag), i todo (anche ricorrenti), le note, **Esegui backup** ed **Esporta dati**. Se un backup non riesce, il registro dice perché.
+
+### Cose da sapere
+- Le automazioni a tempo partono **solo mentre il CRM è aperto** in un browser. Un orario saltato viene recuperato entro un'ora, se il CRM era già aperto; un intervallo scaduto parte appena riapri.
+- Se tieni il CRM aperto in più schede o dispositivi, ognuno esegue le automazioni.
+- Le attese possono durare al massimo 5 minuti.
 `,
     },
     {

@@ -184,6 +184,10 @@ export const actionLabels = {
   complete_task: 'Segna task come completato/da fare',
   create_note: 'Crea nota',
   append_note: 'Aggiungi testo a nota esistente',
+  create_recurring_task: 'Crea task ricorrente',
+  backup: 'Esegui backup',
+  export_data: 'Esporta dati',
+  recurring_action: 'Azione ricorrente (vecchia)',
   create_backup: 'Crea backup',
   export_backup: 'Esporta backup',
 };

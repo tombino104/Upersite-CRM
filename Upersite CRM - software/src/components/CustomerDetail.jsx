@@ -21,6 +21,7 @@ import NotesGraphView from './NotesGraphView';
 import { generateId, sanitizePositiveNumber, formatBytes, saveFile, verifyMasterPassword, PACKAGES, ADDONS, uploadQuote, fetchQuoteDataUrl, deleteQuote } from '../utils/storage';
 import { encryptSecret, decryptSecret } from '../utils/credentialVault';
 import { OPEN_STAGES, ARCHIVE_KINDS, DEFAULT_LEAD_SOURCES, DEFAULT_LOST_REASONS, stageOf, stageProbability, archiveKindLabel } from '../utils/leads';
+import { calculateNextDueDate } from '../utils/taskRecurrence';
 import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2 } from 'lucide-react';
 
 const STATUSES = [
@@ -95,44 +96,6 @@ function DebouncedTextarea({ value, onChange, ...props }) {
 
 }
 
-/* ── RECURRENCE HELPER ── */
-
-const calculateNextDueDate = (currentDateStr, frequency) => {
-
-    if (!currentDateStr || frequency === 'none') return '';
-
-    try {
-
-        const date = new Date(currentDateStr);
-
-        if (isNaN(date.getTime())) return '';
-
-        switch (frequency) {
-
-            case 'Settimanale': date.setDate(date.getDate() + 7); break;
-
-            case 'Mensile': date.setMonth(date.getMonth() + 1); break;
-
-            case 'Trimestrale': date.setMonth(date.getMonth() + 3); break;
-
-            case 'Semestrale': date.setMonth(date.getMonth() + 6); break;
-
-            case 'Annuale': date.setFullYear(date.getFullYear() + 1); break;
-
-            default: return '';
-
-        }
-
-        return date.toISOString().split('T')[0];
-
-    } catch {
-
-        return '';
-
-    }
-
-};
-
 /* ── MODAL MODIFICA TASK ── */
 
 const TodoEditModal = ({ isOpen, onClose, data, onChange, onSave }) => {
@@ -176,11 +139,13 @@ const TodoEditModal = ({ isOpen, onClose, data, onChange, onSave }) => {
                     <label className="input-label" style={{ display: 'block', marginBottom: '4px', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Ricorrenza</label>
                     <select className="input" style={{ width: '100%' }} value={data.recurrence || 'none'} onChange={e => onChange('recurrence', e.target.value)}>
                         <option value="none">Nessuna</option>
+                        <option value="Giornaliera">Giornaliera</option>
                         <option value="Settimanale">Settimanale (7 gg)</option>
                         <option value="Mensile">Mensile</option>
                         <option value="Trimestrale">Trimestrale (3 mesi)</option>
                         <option value="Semestrale">Semestrale (6 mesi)</option>
                         <option value="Annuale">Annuale</option>
+                        {data.recurrence === 'Personalizzata' && <option value="Personalizzata">Personalizzata (giorni)</option>}
                     </select>
                 </div>
 
@@ -331,7 +296,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
             if (nextCompleted && t.recurrence && t.recurrence !== 'none') {
 
-                const nextDate = calculateNextDueDate(t.dueDate || new Date().toISOString(), t.recurrence);
+                const nextDate = calculateNextDueDate(t.dueDate || new Date().toISOString(), t.recurrence, t.recurrenceDays);
 
                 return {
 
@@ -879,6 +844,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
                                 <option value="none">Nessuna</option>
 
+                                <option value="Giornaliera">Giornaliera</option>
                                 <option value="Settimanale">Ogni settimana (7 gg)</option>
 
                                 <option value="Mensile">Ogni mese</option>
@@ -888,6 +854,8 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
                                 <option value="Semestrale">Ogni 6 mesi</option>
 
                                 <option value="Annuale">Ogni anno</option>
+
+                                {t.recurrence === 'Personalizzata' && <option value="Personalizzata">Ogni {t.recurrenceDays || 1} giorni</option>}
 
                             </select>
 
@@ -1539,6 +1507,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
                     <option value="none">Non ricorr.</option>
 
+                    <option value="Giornaliera">Giornaliera</option>
                     <option value="Settimanale">Settimanale</option>
 
                     <option value="Mensile">Mensile</option>

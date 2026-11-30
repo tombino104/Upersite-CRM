@@ -2,6 +2,8 @@
 // Motore di esecuzione corretto e completo
 
 import { generateId } from './storage';
+import { localDateString } from './taskRecurrence';
+import { triggerProblem, delayMilliseconds, MAX_DELAY_MS } from './workflowSchedule';
 
 // ─── Risoluzione variabili dinamiche ───
 export function resolveVariables(template, context) {
@@ -175,7 +177,14 @@ function calculateDueDate(type, value) {
     case 'custom': return value || '';
     default: return '';
   }
-  return now.toISOString().split('T')[0];
+  return localDateString(now);
+}
+
+// Scadenza iniziale dei task ricorrenti (le voci del pannello sono diverse da quelle di "Crea task")
+function recurringDueDate(type, value) {
+  if (type === 'data fissa') return value || '';
+  const units = { 'giorni dopo': 'giorni', 'settimane dopo': 'settimane', 'mesi dopo': 'mesi' };
+  return calculateDueDate(units[type], value);
 }
 
 function addSubtaskToParent(tasks, parentId, subtask, maxLevel, currentLevel = 1) {
@@ -361,6 +370,33 @@ async function executeAction(action, context, crmActions) {
       return { success: true, detail: `Task ${taskId} aggiornato` };
     }
 
+    case 'create_recurring_task': {
+      if (!customerId || !crmActions.updateCustomer) {
+        return { success: false, detail: 'ID cliente mancante per creazione task ricorrente' };
+      }
+      const customer = crmActions.getCustomer?.(customerId);
+      if (!customer) return { success: false, detail: `Cliente ${customerId} non trovato` };
+      const recurrence = resolved.recurrence || 'Settimanale';
+      const newTask = {
+        id: generateId(),
+        text: resolved.title || 'Task ricorrente',
+        priority: resolved.priority || 'Media',
+        dueDate: recurringDueDate(resolved.dueDateType, resolved.dueDateValue),
+        completed: false,
+        createdAt: new Date().toISOString(),
+        readAt: null,
+        subtasks: [],
+        description: resolved.description || '',
+        linkedFiles: [],
+        linkedNotes: [],
+        recurrence,
+        ...(recurrence === 'Personalizzata' ? { recurrenceDays: parseInt(resolved.customInterval, 10) || 1 } : {}),
+        createdByWorkflow: true,
+      };
+      crmActions.updateCustomer(customerId, { todo: [...(customer.todo || []), newTask] });
+      return { success: true, detail: `Task ricorrente creato: "${newTask.text}"` };
+    }
+
     // ── Note ──
     case 'create_note': {
       if (!customerId || !crmActions.updateCustomer) {
@@ -400,14 +436,32 @@ async function executeAction(action, context, crmActions) {
     }
 
     // ── Sistema ──
+    // 'backup' ed 'export_data' sono i nomi salvati dall'editor
+    case 'backup':
     case 'create_backup': {
-      if (crmActions.triggerBackup) crmActions.triggerBackup();
-      return { success: true, detail: 'Backup avviato' };
+      if (!crmActions.triggerBackup) return { success: false, detail: 'Backup non disponibile' };
+      const outcome = await crmActions.triggerBackup();
+      if (!outcome || outcome.success === false) {
+        return { success: false, detail: `Backup non riuscito: ${outcome?.error || 'errore sconosciuto'}` };
+      }
+      return { success: true, detail: 'Backup creato' };
     }
 
+    case 'export_data':
     case 'export_backup': {
-      if (crmActions.exportBackup) crmActions.exportBackup();
+      if (!crmActions.exportBackup) return { success: false, detail: 'Esportazione non disponibile' };
+      await crmActions.exportBackup();
       return { success: true, detail: 'Esportazione backup avviata' };
+    }
+
+    // Non più proposta nell'editor: la ripetizione la decide il trigger.
+    // Le automazioni già salvate eseguono l'azione scelta.
+    case 'recurring_action': {
+      const inner = resolved.recurringActionType;
+      if (!['backup', 'export_data', 'create_task', 'create_note'].includes(inner)) {
+        return { success: false, detail: 'Azione ricorrente senza tipo di azione' };
+      }
+      return executeAction({ actionType: inner, config }, context, crmActions);
     }
 
     default:
@@ -543,11 +597,15 @@ export async function runWorkflow(workflow, triggerEvent, crmActions, appState =
       } else if (node.type === 'delayNode') {
         const unit = node.data?.delayUnit || 'secondi';
         const val = parseInt(node.data?.delayValue) || 0;
-        const delayMs = val * (unit === 'minuti' ? 60000 : 1000);
-        // Limitiamo a 5 minuti max per evitare blocchi eccessivi
-        const cappedMs = Math.min(delayMs, 300000);
-        if (cappedMs > 0) {
-          await new Promise(resolve => setTimeout(resolve, cappedMs));
+        const delayMs = delayMilliseconds(val, unit);
+        // Meglio fermarsi che eseguire in anticipo le azioni successive
+        if (delayMs > MAX_DELAY_MS) {
+          stepLog.result = `Attesa di ${val} ${unit} non supportata`;
+          log.steps.push(stepLog);
+          throw new Error(`Attesa di ${val} ${unit} non supportata: il massimo è 5 minuti`);
+        }
+        if (delayMs > 0) {
+          await new Promise(resolve => setTimeout(resolve, delayMs));
         }
         stepLog.result = `Atteso ${val} ${unit}`;
         log.steps.push(stepLog);
@@ -618,6 +676,18 @@ export function validateWorkflow(workflow, crmData) {
   triggers.forEach(n => {
     if (!n.data?.eventType) {
       errors.push({ nodeId: n.id, message: 'Trigger senza evento configurato' });
+    }
+  });
+
+  // Trigger che non può partire
+  triggers.forEach(n => {
+    const problem = triggerProblem(n.data, nodes);
+    if (problem) warnings.push({ nodeId: n.id, message: problem });
+  });
+
+  nodes.filter(n => n.type === 'delayNode').forEach(node => {
+    if (delayMilliseconds(parseInt(node.data?.delayValue) || 0, node.data?.delayUnit || 'secondi') > MAX_DELAY_MS) {
+      warnings.push({ nodeId: node.id, message: 'Attesa oltre 5 minuti: non supportata, l\'automazione si ferma qui' });
     }
   });
 

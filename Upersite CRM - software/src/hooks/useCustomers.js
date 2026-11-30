@@ -6,6 +6,8 @@ import { emit, WorkflowEventTypes } from '../utils/workflowEvents';
 
 import { runWorkflow } from '../utils/workflowRunner';
 
+import { dueWorkflows, TICK_MS } from '../utils/workflowSchedule';
+
 import { customerToLead } from '../utils/leads';
 
 
@@ -68,6 +70,10 @@ export function useCustomers(enabled = true) {
     const workflowsRef = useRef(workflows);
 
     useEffect(() => { workflowsRef.current = workflows; }, [workflows]);
+
+    const workflowLogsRef = useRef(workflowLogs);
+
+    useEffect(() => { workflowLogsRef.current = workflowLogs; }, [workflowLogs]);
 
     const isLoggedInRef = useRef(false);
 
@@ -169,15 +175,18 @@ export function useCustomers(enabled = true) {
 
     // ─── Workflow Engine ───
 
-    const triggerWorkflows = useCallback(async (eventType, eventPayload) => {
+    const triggerWorkflows = useCallback(async (eventType, eventPayload, onlyWorkflowId) => {
 
         console.log(`[WorkflowEngine] Evento ricevuto: ${eventType}`, eventPayload);
+
+        // Parte dopo l'aggiornamento di stato che ha generato l'evento, non al suo interno
+        await Promise.resolve();
 
         
 
         const activeWorkflows = workflowsRef.current.filter(wf =>
 
-            wf.enabled !== false && wf.status !== 'broken'
+            wf.enabled !== false && wf.status !== 'broken' && (!onlyWorkflowId || wf.id === onlyWorkflowId)
 
         );
 
@@ -227,6 +236,9 @@ export function useCustomers(enabled = true) {
 
             updateCustomer: (id, updates) => {
 
+                // Il ref si aggiorna subito: l'azione successiva deve vedere questa modifica
+                customersRef.current = customersRef.current.map(c => c.id === id ? { ...c, ...updates } : c);
+
                 setCustomers(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));
 
             },
@@ -235,15 +247,19 @@ export function useCustomers(enabled = true) {
 
             getWorkflow: (id) => workflowsRef.current.find(w => w.id === id),
 
-            triggerBackup: () => {
+            triggerBackup: async () => {
 
-                import('../utils/storage').then(mod => mod.triggerAutoBackup());
+                const mod = await import('../utils/storage');
+
+                return mod.triggerAutoBackup();
 
             },
 
-            exportBackup: () => {
+            exportBackup: async () => {
 
-                import('../utils/storage').then(mod => mod.exportData());
+                const mod = await import('../utils/storage');
+
+                mod.exportData();
 
             },
 
@@ -281,85 +297,45 @@ export function useCustomers(enabled = true) {
 
         if (!hasSynced) return;
 
+        const startedAt = new Date();
 
+        let lastCheck = startedAt;
+
+        const fired = new Map(); // id automazione → ultimo avvio a intervallo in questa sessione
+
+        const lastRun = (id) => {
+
+            if (fired.has(id)) return fired.get(id);
+
+            const log = [...workflowLogsRef.current].reverse()
+
+                .find(l => l.workflowId === id && l.triggeredBy === 'schedule.interval');
+
+            return log ? new Date(log.startedAt).getTime() : 0;
+
+        };
 
         const checkSchedules = () => {
 
             const now = new Date();
 
-            const timeStr = now.toTimeString().slice(0, 5); // HH:MM
+            const due = dueWorkflows(workflowsRef.current, { now, lastCheck, startedAt, lastRun });
 
-            const dayNames = ['Domenica', 'Lunedi', 'Martedi', 'Mercoledi', 'Giovedi', 'Venerdi', 'Sabato'];
+            lastCheck = now;
 
-            const dayName = dayNames[now.getDay()];
+            due.forEach(({ id, name, eventType, payload }) => {
 
-            const dayOfMonth = now.getDate();
+                console.log(`[Scheduler] ATTIVAZIONE ${eventType}: ${name}`);
 
-            const dateStr = now.toISOString().split('T')[0];
+                if (eventType === 'schedule.interval') fired.set(id, now.getTime());
 
-
-
-            console.log(`[Scheduler] Check ore ${timeStr} - ${workflowsRef.current.length} workflow totali`);
-
-
-
-            workflowsRef.current.forEach(wf => {
-
-                if (wf.enabled === false || wf.status === 'broken') return;
-
-                const triggerNode = (wf.nodes || []).find(n => n.type === 'triggerNode');
-
-                if (!triggerNode) return;
-
-
-
-                const { eventType, eventConfig = {} } = triggerNode.data || {};
-
-
-
-                if (eventType?.startsWith('schedule.')) {
-
-                    console.log(`[Scheduler] Workflow "${wf.name}": ${eventType} alle ${eventConfig.time}`);
-
-                }
-
-
-
-                if (eventType === 'schedule.daily' && eventConfig.time === timeStr) {
-
-                    console.log(`[Scheduler] ATTIVAZIONE daily: ${wf.name}`);
-
-                    triggerWorkflows('schedule.daily', { scheduledTime: timeStr });
-
-                } else if (eventType === 'schedule.weekly' && eventConfig.time === timeStr && eventConfig.day === dayName) {
-
-                    console.log(`[Scheduler] ATTIVAZIONE weekly: ${wf.name}`);
-
-                    triggerWorkflows('schedule.weekly', { scheduledTime: timeStr, day: dayName });
-
-                } else if (eventType === 'schedule.monthly' && eventConfig.time === timeStr && parseInt(eventConfig.dayOfMonth) === dayOfMonth) {
-
-                    console.log(`[Scheduler] ATTIVAZIONE monthly: ${wf.name}`);
-
-                    triggerWorkflows('schedule.monthly', { scheduledTime: timeStr, dayOfMonth });
-
-                } else if (eventType === 'schedule.date' && eventConfig.date === dateStr && eventConfig.time === timeStr) {
-
-                    console.log(`[Scheduler] ATTIVAZIONE date: ${wf.name}`);
-
-                    triggerWorkflows('schedule.date', { scheduledDate: dateStr, scheduledTime: timeStr });
-
-                }
+                triggerWorkflows(eventType, payload, id);
 
             });
 
         };
 
-
-
-        // Controlla ogni minuto
-
-        schedulerRef.current = setInterval(checkSchedules, 60000);
+        schedulerRef.current = setInterval(checkSchedules, TICK_MS);
 
         return () => clearInterval(schedulerRef.current);
 
@@ -517,6 +493,8 @@ export function useCustomers(enabled = true) {
 
         const finalCustomer = { ...customer, ...automated };
 
+        customersRef.current = [...customersRef.current, finalCustomer];
+
         setCustomers(prev => [...prev, finalCustomer]);
 
         // Emetti evento per il workflow engine
@@ -542,6 +520,8 @@ export function useCustomers(enabled = true) {
                 const automatedUpdates = runAutomations(c, updates);
 
                 const updated = { ...c, ...updates, ...automatedUpdates };
+
+                customersRef.current = customersRef.current.map(x => x.id === id ? updated : x);
 
 
 

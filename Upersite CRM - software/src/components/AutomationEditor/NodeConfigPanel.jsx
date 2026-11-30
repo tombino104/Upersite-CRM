@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { X, Trash2, Check, AlertTriangle } from 'lucide-react';
 import { EventLabels, EventCategories } from '../../utils/workflowEvents';
+import { UNAVAILABLE_EVENTS, delayMilliseconds, MAX_DELAY_MS } from '../../utils/workflowSchedule';
 
 // ─── Stili condivisi ───
 const ip = {
@@ -197,7 +198,11 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose, wor
     <>
       <label style={lbl}>Evento Trigger</label>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {Object.entries(EventCategories).map(([cat, evts]) => (
+        {Object.entries(EventCategories)
+          // Gli eventi che il CRM non genera ancora compaiono solo se già scelti
+          .map(([cat, evts]) => [cat, evts.filter(e => !UNAVAILABLE_EVENTS.includes(e) || e === formData.eventType)])
+          .filter(([, evts]) => evts.length > 0)
+          .map(([cat, evts]) => (
           <div key={cat}>
             <div style={{ fontSize: '0.6rem', fontWeight: 700, color: '#98A09A', textTransform: 'uppercase', letterSpacing: '0.06em', padding: '8px 0 2px' }}>
               {cat}
@@ -216,7 +221,7 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose, wor
                   onChange={() => { set('eventType', evt); set('eventLabel', EventLabels[evt]); }}
                   style={{ accentColor: '#1F6B4F', margin: 0 }}
                 />
-                {EventLabels[evt]}
+                {EventLabels[evt]}{UNAVAILABLE_EVENTS.includes(evt) ? ' (non ancora disponibile)' : ''}
               </label>
             ))}
           </div>
@@ -224,6 +229,9 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose, wor
       </div>
       {(formData.eventType === 'payment.due_soon' || formData.eventType === 'payment.overdue') && (
         <><label style={lbl}>Giorni</label><input type="number" min="1" style={ip} value={formData.eventConfig?.days || ''} onChange={e => setEvConf('days', e.target.value)} placeholder="Es: 7" /></>
+      )}
+      {formData.eventType?.startsWith('schedule.') && (
+        <div style={{ marginTop: 8, fontSize: '0.65rem', color: '#98A09A' }}>Le automazioni a tempo partono solo mentre il CRM è aperto in un browser.</div>
       )}
       {formData.eventType === 'schedule.daily' && (
         <><label style={lbl}>Ora</label><input type="time" style={ip} value={formData.eventConfig?.time || ''} onChange={e => setEvConf('time', e.target.value)} /></>
@@ -346,10 +354,10 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose, wor
           <option value="create_note">Crea nota</option>
           <option value="append_note">Aggiungi a nota</option>
         </optgroup>
-        <optgroup label="� Sistema">
+        <optgroup label="⚙️ Sistema">
           <option value="backup">Esegui backup</option>
           <option value="export_data">Esporta dati</option>
-          <option value="recurring_action">Azione ricorrente</option>
+          {formData.actionType === 'recurring_action' && <option value="recurring_action">Azione ricorrente (vecchia)</option>}
         </optgroup>
       </select>
 
@@ -440,7 +448,7 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose, wor
         <label style={lbl}>Parametri aggiuntivi (opzionale)</label>
         <textarea style={{ ...ip, minHeight: 60, resize: 'vertical' }} value={conf.extraParams || ''} onChange={e => setConf('extraParams', e.target.value)} placeholder="Parametri in formato JSON o testo libero" />
         <div style={{ marginTop: 8, padding: '7px 10px', background: 'rgba(227, 169, 60,0.08)', borderRadius: 8, border: '1.5px solid rgba(227, 169, 60,0.4)', fontSize: '0.68rem', color: '#b7860a' }}>
-          ⚠️ L'azione ricorrente si combina col trigger del workflow. Usa il trigger "A intervallo fisso" per avviarla automaticamente ogni N minuti/ore.
+          ⚠️ Azione di una versione precedente: ora basta scegliere direttamente l'azione e usare il trigger "A intervallo fisso". L'intervallo qui sopra vale solo se il trigger non ne ha uno.
         </div>
       </>)}
 
@@ -662,13 +670,18 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose, wor
             <select style={{ ...ip, flex: 1 }} value={formData.delayUnit || 'secondi'} onChange={e => set('delayUnit', e.target.value)}>
               <option value="secondi">Secondi</option>
               <option value="minuti">Minuti</option>
-              <option value="ore">Ore</option>
-              <option value="giorni">Giorni</option>
+              {['ore', 'giorni'].includes(formData.delayUnit) && <option value={formData.delayUnit}>{formData.delayUnit} (non supportato)</option>}
             </select>
           </div>
-          {formData.delayValue && (
+          <div style={{ marginTop: 6, fontSize: '0.65rem', color: '#98A09A' }}>Attesa massima: 5 minuti. Il CRM deve restare aperto.</div>
+          {formData.delayValue && delayMilliseconds(Number(formData.delayValue), formData.delayUnit || 'secondi') <= MAX_DELAY_MS && (
             <div style={{ marginTop: 8, padding: '7px 10px', background: 'rgba(31, 107, 79,0.05)', borderRadius: 8, border: '1.5px solid rgba(31, 107, 79,0.15)', fontSize: '0.68rem', color: '#5E665F' }}>
               ⏳ Il workflow si fermerà per <b>{formData.delayValue} {formData.delayUnit || 'secondi'}</b> prima di procedere.
+            </div>
+          )}
+          {delayMilliseconds(Number(formData.delayValue), formData.delayUnit || 'secondi') > MAX_DELAY_MS && (
+            <div style={{ marginTop: 8, padding: '7px 10px', background: 'rgba(180, 83, 9,0.06)', borderRadius: 8, border: '1.5px solid rgba(180, 83, 9,0.25)', fontSize: '0.68rem', color: '#B45309' }}>
+              Attesa troppo lunga: l'automazione si fermerà qui con un errore, senza eseguire i blocchi successivi.
             </div>
           )}
         </>)}
