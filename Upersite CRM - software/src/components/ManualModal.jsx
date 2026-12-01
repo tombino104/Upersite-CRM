@@ -16,6 +16,13 @@ Al primo avvio crei la **password master**. È l'unica chiave del CRM e cifra an
 - Menu **⋯ → Blocca CRM** lo blocca subito (pausa pranzo).
 - Menu **⋯ → Termina sessione di lavoro** fa un **backup completo** e poi blocca: usalo a fine giornata.
 
+### Touch ID e Face ID
+Su Mac e iPhone puoi entrare con l'impronta o il volto. Apri il CRM dal suo indirizzo https, vai in **Impostazioni → Sicurezza**, scrivi la password e premi **Attiva Touch ID / Face ID su questo dispositivo**. Si fa una volta per ogni dispositivo.
+- Nella schermata di accesso, anche dopo il blocco, compare **Accedi con Touch ID / Face ID**. La password funziona sempre.
+- La password serve ancora per la sezione Accessi, le eliminazioni, il ripristino e le altre conferme.
+- Dalla stessa pagina puoi rimuovere un dispositivo. Cambiando o reimpostando la password vengono rimossi tutti: riattivali.
+- Con un indirizzo http (per esempio quello della rete di casa) il pulsante non compare: lo impone il browser.
+
 > Password dimenticata: dal computer su cui gira il server esegui \`npm run reset-password\` (con Docker: \`docker exec upersite-crm node server/reset-password.js\`) e riapri il CRM. Ne crei una nuova e i clienti restano (il file dati è cifrato: non si modifica a mano); le password della sezione Accessi però tornano leggibili solo reimpostando la password di prima.
 `,
     },
@@ -378,7 +385,7 @@ Spunta i clienti da recuperare (es. uno cancellato per sbaglio, o le note di ier
         text: `
 Le Impostazioni (menu **⋯ → Impostazioni**) sono divise in schede, elencate a sinistra; il CRM riapre l'ultima scheda usata.
 - **Generale**: questo manuale, minuti di inattività prima del blocco, numero di rate predefinito, cursore personalizzato, versione del CRM.
-- **Sicurezza**: cambio della password master (le credenziali dei clienti vengono ricifrate da sole).
+- **Sicurezza**: cambio della password master (le credenziali dei clienti vengono ricifrate da sole) e accesso con Touch ID / Face ID.
 - **Backup e dati**: cartella dei backup, backup immediato, ripristino, export/import JSON, cancellazione totale (con password).
 - **Calcolatore**: dove salva (cartella dati del CRM o una a scelta), import delle configurazioni del vecchio calcolatore, listini prezzi (lista di listini con uno in uso; **Standard** non si modifica; nuovo, duplica, rinomina, elimina, import ed export in JSON). Ogni preventivo salvato si riapre con i suoi prezzi, e nel calcolatore puoi aggiornarlo al listino in uso.
 - **Intelligenza artificiale**: Quale IA per cosa, Servizi e chiavi, Modelli locali, Dati inviati alla chat, Consumo e costi. Tutto spiegato nella sezione «Intelligenza artificiale» di questo manuale.

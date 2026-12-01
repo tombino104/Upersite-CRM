@@ -7,6 +7,8 @@
 // - Tutte le /api/* tranne /api/auth/* richiedono la sessione. Unica eccezione: finché la password master
 //   non è stata creata (primo avvio) il CRM è in "modalità configurazione" e le API sono aperte.
 // - Tentativi di login limitati per indirizzo (blocco crescente dopo 5 errori).
+// - In alternativa alla password si entra con una passkey (Touch ID / Face ID, vedi passkeys.js).
+//   Per aggiungerne una servono sessione e password.
 //
 // Variabili d'ambiente:
 //   CRM_SESSION_HOURS  ore di inattività dopo cui la sessione scade     (default 12)
@@ -15,6 +17,7 @@ import crypto from 'crypto'
 import process from 'process'
 import { Buffer } from 'buffer'
 import { promisify } from 'util'
+import { createPasskeys, siteOf } from './passkeys.js'
 
 const pbkdf2 = promisify(crypto.pbkdf2)
 
@@ -100,7 +103,9 @@ async function hashPassword(password) {
 
 // readMasterPassword(): valore salvato (stringa) o null se non ancora creata
 // writeMasterPassword(hashed): lo riscrive nel file dati
-export function createAuth({ readMasterPassword, writeMasterPassword }) {
+// passkeyStore: { read(), write(array) } per le passkey
+export function createAuth({ readMasterPassword, writeMasterPassword, passkeyStore }) {
+  const passkeys = createPasskeys({ store: passkeyStore, readMasterPassword })
   const sessions = new Map() // sha256(token) -> { lastSeen }
   const attempts = new Map() // ip -> { fails, lockedUntil, lockMs }
 
@@ -144,21 +149,19 @@ export function createAuth({ readMasterPassword, writeMasterPassword }) {
     return isSetupMode() || hasValidSession(req, { touch })
   }
 
-  async function login(req, res) {
+  // Verifica la password rispettando il limite dei tentativi. true = corretta; altrimenti ha già risposto.
+  async function checkPassword(req, res, password) {
     const ip = clientIp(req)
     const state = attempts.get(ip) || { fails: 0, lockedUntil: 0, lockMs: 15000 }
     const now = Date.now()
     if (state.lockedUntil > now) {
       const retryAfter = Math.ceil((state.lockedUntil - now) / 1000)
       sendJson(res, 429, { error: 'Troppi tentativi', retryAfter }, { 'Retry-After': String(retryAfter) })
-      return
+      return false
     }
 
-    let password
-    try { password = JSON.parse(await readBody(req)).password } catch { sendJson(res, 400, { error: 'Richiesta non valida' }); return }
-
     const stored = readMasterPassword()
-    if (!stored) { sendJson(res, 409, { error: 'Password non ancora creata' }); return }
+    if (!stored) { sendJson(res, 409, { error: 'Password non ancora creata' }); return false }
 
     const result = await verifyPassword(password, stored)
     if (!result.ok) {
@@ -170,7 +173,7 @@ export function createAuth({ readMasterPassword, writeMasterPassword }) {
       }
       attempts.set(ip, state)
       sendJson(res, 401, { error: 'Password errata' })
-      return
+      return false
     }
 
     attempts.delete(ip)
@@ -178,7 +181,10 @@ export function createAuth({ readMasterPassword, writeMasterPassword }) {
       // Password vecchia in chiaro: la si trasforma subito in hash
       try { writeMasterPassword(await hashPassword(password)) } catch (e) { console.error('[CRM] Conversione password non riuscita:', e.message) }
     }
+    return true
+  }
 
+  function openSession(req, res) {
     // Una nuova sessione sostituisce quella eventualmente già presente in questo browser
     const oldId = sessionIdFrom(req)
     if (oldId) sessions.delete(oldId)
@@ -186,6 +192,57 @@ export function createAuth({ readMasterPassword, writeMasterPassword }) {
     const token = crypto.randomBytes(32).toString('hex')
     sessions.set(sha256(token), { lastSeen: Date.now() })
     sendJson(res, 200, { success: true }, { 'Set-Cookie': cookieHeader(req, token, Math.floor(SESSION_MS / 1000)) })
+  }
+
+  async function readJson(req, limit) {
+    const text = await readBody(req, limit)
+    try {
+      const body = JSON.parse(text || '{}')
+      if (body && typeof body === 'object') return body
+    } catch { /* sotto: richiesta non valida */ }
+    throw Object.assign(new Error('Richiesta non valida'), { status: 400 })
+  }
+
+  async function login(req, res) {
+    const { password } = await readJson(req)
+    if (await checkPassword(req, res, password)) openSession(req, res)
+  }
+
+  // /api/auth/passkey/*
+  async function passkey(req, res, action) {
+    const site = siteOf(req)
+    if (action === 'status' && req.method === 'GET') {
+      // Il browser non manda Origin nelle GET dello stesso sito: si usa l'host della richiesta
+      let host = ''
+      try { host = new URL(`http://${req.headers.host}`).hostname } catch { /* host non valido */ }
+      return sendJson(res, 200, { available: passkeys.availableFor(host) })
+    }
+    // Gestione dei dispositivi: solo chi è già entrato
+    const managing = ['list', 'register-options', 'register', 'remove'].includes(action)
+    if (managing && !hasValidSession(req)) return sendJson(res, 401, { error: 'Accesso richiesto' })
+    if (action === 'list' && req.method === 'GET') return sendJson(res, 200, { passkeys: passkeys.list() })
+    if (req.method !== 'POST') return sendJson(res, 404, { error: 'Non trovato' })
+
+    const body = await readJson(req, 16384)
+    if (action === 'remove') {
+      passkeys.remove(body.id)
+      return sendJson(res, 200, { success: true })
+    }
+    if (!site) return sendJson(res, 400, { error: 'Richiesta non valida' })
+    if (action === 'register-options') {
+      if (!(await checkPassword(req, res, body.password))) return
+      return sendJson(res, 200, passkeys.registrationOptions(site, sessionIdFrom(req)))
+    }
+    if (action === 'register') {
+      passkeys.register(body, site, sessionIdFrom(req))
+      return sendJson(res, 200, { success: true })
+    }
+    if (action === 'login-options') return sendJson(res, 200, passkeys.loginOptions(site))
+    if (action === 'login') {
+      passkeys.verifyLogin(body, site)
+      return openSession(req, res)
+    }
+    return sendJson(res, 404, { error: 'Non trovato' })
   }
 
   function logout(req, res) {
@@ -203,10 +260,9 @@ export function createAuth({ readMasterPassword, writeMasterPassword }) {
   function handle(req, res) {
     const url = req.url.split('?')[0]
     if (url === '/api/auth/status' && req.method === 'GET') return status(req, res)
-    if (url === '/api/auth/login' && req.method === 'POST') {
-      login(req, res).catch(e => sendJson(res, e.status || 500, { error: e.message || 'Errore' }))
-      return
-    }
+    const reply = (promise) => promise.catch(e => sendJson(res, e.status || 500, { error: e.message || 'Errore' }))
+    if (url === '/api/auth/login' && req.method === 'POST') return reply(login(req, res))
+    if (url.startsWith('/api/auth/passkey/')) return reply(passkey(req, res, url.slice('/api/auth/passkey/'.length)))
     if (url === '/api/auth/logout' && req.method === 'POST') return logout(req, res)
     sendJson(res, 404, { error: 'Non trovato' })
   }

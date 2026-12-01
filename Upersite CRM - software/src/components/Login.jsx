@@ -1,6 +1,7 @@
 import { useState, useEffect, memo } from 'react';
 import logoUrl from '../assets/logo.svg';
 import { fetchAuthStatus, serverLogin, setMasterPassword } from '../utils/storage';
+import { passkeySupported, passkeyAvailable, passkeyLogin } from '../utils/passkey';
 
 const LoginCard = memo(({ 
     onLogin, isSetup, shake, triggerShake,
@@ -10,6 +11,28 @@ const LoginCard = memo(({
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    // Il pulsante compare solo se il dispositivo lo permette e almeno un dispositivo è stato attivato
+    const [canUsePasskey, setCanUsePasskey] = useState(false);
+
+    useEffect(() => {
+        if (isSetup) return;
+        Promise.all([passkeySupported(), passkeyAvailable()]).then(([supported, available]) => setCanUsePasskey(supported && available));
+    }, [isSetup]);
+
+    const handlePasskey = async () => {
+        if (busy) return;
+        setError('');
+        setBusy(true);
+        try {
+            // Senza password: la cifratura di eventuali credenziali in chiaro avverrà al prossimo accesso con password
+            if (await passkeyLogin()) onLogin(null);
+        } catch (err) {
+            setError(err.message);
+            triggerShake();
+        } finally {
+            setBusy(false);
+        }
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -114,6 +137,12 @@ const LoginCard = memo(({
                     {isSetup ? 'Crea Password' : 'Accedi'}
                     <span className="login-btn-arrow">→</span>
                 </button>
+
+                {canUsePasskey && !isSetup && (
+                    <button type="button" className="btn btn-ghost login-passkey-btn" onClick={handlePasskey} disabled={busy}>
+                        👆 Accedi con Touch ID / Face ID
+                    </button>
+                )}
             </form>
 
             {!isSetup && (
@@ -238,6 +267,12 @@ export default function Login({ onLogin }) {
         .login-btn {
           margin-top: 8px; padding: 14px;
           font-size: 1rem; border-radius: var(--radius-md);
+        }
+
+        .login-passkey-btn {
+          justify-content: center; padding: 12px;
+          border-radius: var(--radius-md);
+          border: 1px solid var(--border-light);
         }
 
         .login-btn-arrow { transition: transform var(--duration-normal) var(--ease-out); }

@@ -9,7 +9,7 @@
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.2.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.3.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -38,6 +38,7 @@
 - **Note** con editor ricco e grafo in stile Obsidian
 - **Ticket** per cliente e **fogli ore** con guadagno €/ora
 - **Credenziali** dei clienti cifrate con la password master
+- Accesso anche con **Touch ID o Face ID**, dal CRM aperto in https
 - **Calcolatore preventivi** integrato, con export PDF, Word ed Excel
 - **Automazioni**: editor a nodi per workflow (eventi, condizioni, azioni)
 - **AI** (facoltativa): chat, report sui clienti, riassunti delle note. Servizi locali (LM Studio, Unsloth Studio) o cloud (Ollama Cloud, Google Gemini)
@@ -132,6 +133,7 @@ Poi nelle impostazioni dell'app su Umbrel scegli la cartella, e nel CRM la selez
 ## Sicurezza
 
 - **Login sul server:** ogni richiesta alle API richiede una sessione (cookie `HttpOnly`, `SameSite=Strict`, `Secure` in HTTPS). Dopo 5 password sbagliate il server blocca i tentativi, con attese sempre più lunghe.
+- **Touch ID / Face ID (passkey):** si attivano dalle Impostazioni confermando con la password. Il dispositivo tiene la chiave privata; sul server c'è solo quella pubblica (`crm_passkeys.json`, cifrato). Cambiare o reimpostare la password le annulla tutte.
 - **Cifratura a riposo:** `crm_data.json`, le sue copie nei backup e i preventivi sono cifrati con AES-256-GCM. La chiave la dai tu e non sta nel codice né nei dati. Se la chiave manca o è sbagliata il server non parte, senza rovinare i dati.
 - **Credenziali dei clienti:** cifrate anche con la password master (AES-GCM, chiave da PBKDF2), quindi restano illeggibili anche a chi ha la chiave del server.
 - **Segreti:** le chiavi dei servizi AI restano sul server (`.env.local`), il browser parla solo con `/api/ai/*`. Il file `.env.local` e il calcolatore non sono cifrati.
@@ -188,8 +190,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.2.0-stable
-git push origin v2.2.0-stable
+git tag v2.3.0-stable
+git push origin v2.3.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.2.0-stable`, `2.2.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.3.0-stable`, `2.3.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

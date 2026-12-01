@@ -9,6 +9,7 @@ dist
 *.local
 crm_data.json
 crm_data.json.*
+crm_passkeys.json*
 Dati
 data
 backups

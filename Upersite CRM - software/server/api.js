@@ -699,6 +699,20 @@ function writeMasterPassword(hashed) {
   writeStored(STORAGE_FILE, JSON.stringify({ ...data, masterPassword: hashed }, null, 2))
 }
 
+// Passkey (Touch ID / Face ID): solo chiavi pubbliche, in un file a parte che i salvataggi del browser non toccano
+const PASSKEYS_FILE = path.join(DATA_ROOT, 'crm_passkeys.json')
+const passkeyStore = {
+  read: () => {
+    if (!fs.existsSync(PASSKEYS_FILE)) return []
+    // Se il file non si legge si resta senza passkey: la password funziona comunque
+    try { const list = readJsonFile(PASSKEYS_FILE); return Array.isArray(list) ? list : [] } catch (e) {
+      console.error('[CRM] Lettura delle passkey non riuscita:', e.message)
+      return []
+    }
+  },
+  write: (list) => writeStored(PASSKEYS_FILE, JSON.stringify(list, null, 2)),
+}
+
 // File con le chiavi AI: lo legge e lo scrive solo il server. AI_ENV_FILE serve ai test per usare un file a parte.
 const AI_ENV_FILE = process.env.AI_ENV_FILE ? path.resolve(process.env.AI_ENV_FILE) : path.join(DATA_ROOT, '.env.local')
 
@@ -834,7 +848,7 @@ const engineStore = {
 export function createApiMiddleware() {
   // Funzioni AI: il server inoltra le richieste ai servizi (LM Studio, Ollama, Gemini...) con le chiavi di .env.local
   const aiProxy = createAiProxy({ envFile: AI_ENV_FILE, rejectForeignRequest })
-  const auth = createAuth({ readMasterPassword, writeMasterPassword })
+  const auth = createAuth({ readMasterPassword, writeMasterPassword, passkeyStore })
   const scheduler = createScheduler(engineStore)
 
   const middleware = (req, res, next) => {

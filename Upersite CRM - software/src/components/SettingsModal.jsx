@@ -8,11 +8,12 @@ import CalculatorSettings from './CalculatorSettings';
 import DockSettings from './DockSettings';
 import RestoreModal from './RestoreModal';
 import ManualModal from './ManualModal';
+import PasskeySettings from './PasskeySettings';
 
 // Schede delle Impostazioni: una sezione alla volta invece di un'unica pagina lunga
 const SETTINGS_TABS = [
     { id: 'general', icon: '🏠', label: 'Generale', description: 'Preferenze, manuale, versione' },
-    { id: 'security', icon: '🔐', label: 'Sicurezza', description: 'Password master' },
+    { id: 'security', icon: '🔐', label: 'Sicurezza', description: 'Password, Touch ID e Face ID' },
     { id: 'backup', icon: '💾', label: 'Backup e dati', description: 'Backup, ripristino, import/export' },
     { id: 'calculator', icon: '🧮', label: 'Calcolatore', description: 'Listino e salvataggi' },
     { id: 'dock', icon: '🔘', label: 'Pulsanti', description: 'Ordine e menu ⋯' },
@@ -277,9 +278,10 @@ export default function SettingsModal({ settings, updateSettings, onClose, setCu
         const { customers: reencrypted, failed } = await reencryptCredentials(customers, currentPassword, newPassword);
         await setMasterPassword(newPassword, { persist: false });
         setCustomers(reencrypted);
-        setSuccess(failed > 0
+        const note = ' Se usavi Touch ID o Face ID, riattivali qui sotto.';
+        setSuccess((failed > 0
             ? `Password aggiornata. Attenzione: ${failed} credenziali non erano decifrabili e sono rimaste invariate.`
-            : 'Password aggiornata con successo!');
+            : 'Password aggiornata con successo!') + note);
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
@@ -534,6 +536,7 @@ export default function SettingsModal({ settings, updateSettings, onClose, setCu
                                     <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}>🔐 Aggiorna Password</button>
                                 </form>
                             </div>
+                            <PasskeySettings refreshKey={success} />
                                 </>
                             )}
 

@@ -42,6 +42,12 @@ Al primo avvio crei la **password master**. È l'unica chiave del CRM e cifra an
 - **⋯ → Blocca CRM** lo blocca subito (pausa pranzo).
 - **⋯ → Termina sessione di lavoro** fa un backup completo e poi blocca: usalo a fine giornata.
 
+**Touch ID e Face ID.** Apri il CRM dal suo indirizzo https, vai in **Impostazioni → Sicurezza**, scrivi la password e premi **Attiva Touch ID / Face ID su questo dispositivo** (una volta per ogni dispositivo). Da quel momento nella schermata di accesso, anche dopo il blocco, compare **Accedi con Touch ID / Face ID**.
+
+- La password funziona sempre, e serve ancora per la sezione Accessi, le eliminazioni, il ripristino e le altre conferme.
+- Dalla stessa pagina puoi rimuovere un dispositivo. Cambiando o reimpostando la password vengono rimossi tutti.
+- Con un indirizzo http il pulsante non compare: il browser lo permette solo in https (o sul computer stesso, `localhost`).
+
 > **Password dimenticata:** dal computer dove gira il server esegui `docker exec upersite-crm node server/reset-password.js` (senza Docker: `npm run reset-password`) e riapri il CRM: ne crei una nuova e clienti e loghi restano. Le password della sezione Accessi però tornano leggibili solo se reimposti la stessa password di prima. Il file dati è cifrato: non si modifica a mano.
 
 ---
