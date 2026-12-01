@@ -13,6 +13,9 @@ FROM node:22-alpine
 LABEL org.opencontainers.image.title="Upersite CRM" \
       org.opencontainers.image.description="CRM di Upersite Studio: app web e server in un unico container" \
       org.opencontainers.image.source="https://github.com/tombino104/Upersite-CRM"
+# Fuso orario delle automazioni a orario e dei nomi dei backup (si può cambiare con la variabile TZ)
+RUN apk add --no-cache tzdata
+ENV TZ=Europe/Rome
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
@@ -23,8 +26,9 @@ WORKDIR /app
 
 COPY package.json ./
 COPY server ./server
-# Il server legge l'elenco dei servizi AI dal sorgente dell'app
-COPY src/utils/aiProviders.js ./src/utils/aiProviders.js
+# File dell'app usati anche dal server: elenco dei servizi AI e motore delle automazioni
+COPY src/utils/aiProviders.js src/utils/ids.js src/utils/engineMerge.js \
+     src/utils/workflowRunner.js src/utils/workflowSchedule.js src/utils/taskRecurrence.js ./src/utils/
 COPY --from=build /app/dist ./dist
 
 # Dati (crm_data.json, Dati/, chiavi AI) e backup stanno in volumi, mai dentro l'immagine

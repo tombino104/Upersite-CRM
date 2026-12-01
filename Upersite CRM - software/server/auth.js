@@ -140,8 +140,8 @@ export function createAuth({ readMasterPassword, writeMasterPassword }) {
   }
 
   // true = la richiesta può usare le API (sessione valida, oppure primo avvio senza password)
-  function isAllowed(req) {
-    return isSetupMode() || hasValidSession(req)
+  function isAllowed(req, { touch = true } = {}) {
+    return isSetupMode() || hasValidSession(req, { touch })
   }
 
   async function login(req, res) {

@@ -355,11 +355,11 @@ export default function AutomationEditor({
         {showCanvas && (
           <div style={{ display: 'flex', gap: 4 }}>
             {[
-              { key: 'requireLogin', label: 'Solo login' },
-              { key: 'background', label: 'Background' },
+              { key: 'requireLogin', label: 'Solo login', hint: 'Solo con l\'accesso fatto. Le automazioni a tempo girano sul server e partono sempre' },
+              { key: 'background', label: 'Background', hint: 'Ignora «Solo login»' },
             ].map(c => (
               <button key={c.key} onClick={() => { setExecutionConditions(p => ({ ...p, [c.key]: !p[c.key] })); markChanged(); }}
-                title={c.label}
+                title={c.hint}
                 style={{
                   padding: '5px 10px', borderRadius: 8, border: '1.5px solid',
                   borderColor: executionConditions[c.key] ? '#E3A93C' : '#E2E0D8',

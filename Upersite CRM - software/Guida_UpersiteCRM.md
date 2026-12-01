@@ -73,7 +73,7 @@ Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se ch
 
 > **Cassetta degli attrezzi (🔧):** link ai tool online (🧰 Attrezzi) e a guide e risorse (📚 Documenti), con categorie, note e ⭐ per tenerli in alto. Finiscono in ogni backup.
 
-> **Automazioni (⚡):** quelle a tempo (a un'ora, in una data o a intervalli) partono **solo mentre il CRM è aperto** in un browser; con più schede o dispositivi aperti ognuno le esegue. Un orario saltato viene recuperato entro un'ora se il CRM era già aperto, un intervallo scaduto parte alla riapertura. Le attese durano al massimo 5 minuti. L'esito di ogni esecuzione, anche di un backup, è nel registro dell'automazione.
+> **Automazioni (⚡):** quelle a tempo (a un'ora, in una data o a intervalli) girano **sul server**: partono anche con il CRM chiuso, una volta sola, secondo il fuso orario del server (`TZ`, predefinito Europe/Rome). Se il server si riavvia, un orario saltato viene recuperato entro un'ora. Quelle legate a un evento partono dalla finestra in cui l'evento succede. Le attese durano al massimo 5 minuti. L'esito di ogni esecuzione, anche di un backup, è nel registro dell'automazione.
 
 > **Clienti completati:** quando un cliente passa a "Completato", i suoi todo spariscono dall'elenco e dalla matrice di Eisenhower.
 

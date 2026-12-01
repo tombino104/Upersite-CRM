@@ -81,11 +81,14 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`[CRM] Upersite CRM in ascolto su http://${HOST}:${PORT} · dati in ${DATA_ROOT}`)
+  // Solo a server avviato: se la porta è occupata non deve esserci un secondo motore sugli stessi dati
+  api.scheduler.start()
 })
 
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => {
     console.log(`[CRM] ${sig}: arresto del server`)
+    api.scheduler.stop()
     server.close(() => process.exit(0))
     setTimeout(() => process.exit(0), 3000).unref()
   })

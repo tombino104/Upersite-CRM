@@ -1,9 +1,9 @@
 // Upersite CRM — Workflow Runner v2
 // Motore di esecuzione corretto e completo
 
-import { generateId } from './storage';
-import { localDateString } from './taskRecurrence';
-import { triggerProblem, delayMilliseconds, MAX_DELAY_MS } from './workflowSchedule';
+import { generateId } from './ids.js';
+import { localDateString } from './taskRecurrence.js';
+import { triggerProblem, delayMilliseconds, MAX_DELAY_MS } from './workflowSchedule.js';
 
 // ─── Risoluzione variabili dinamiche ───
 export function resolveVariables(template, context) {
@@ -450,7 +450,12 @@ async function executeAction(action, context, crmActions) {
     case 'export_data':
     case 'export_backup': {
       if (!crmActions.exportBackup) return { success: false, detail: 'Esportazione non disponibile' };
-      await crmActions.exportBackup();
+      const outcome = await crmActions.exportBackup();
+      // Sul server non c'è un browser su cui scaricare: l'esito arriva da chi esegue la copia
+      if (outcome?.success === false) {
+        return { success: false, detail: `Esportazione non riuscita: ${outcome.error}` };
+      }
+      if (outcome?.detail) return { success: true, detail: outcome.detail };
       return { success: true, detail: 'Esportazione backup avviata' };
     }
 
@@ -471,7 +476,9 @@ async function executeAction(action, context, crmActions) {
 
 // ─── Runner principale ───
 export async function runWorkflow(workflow, triggerEvent, crmActions, appState = {}) {
-  console.log(`[WorkflowRunner] Avvio workflow: ${workflow.name} (trigger: ${triggerEvent.type})`);
+  // Sul server i dettagli non finiscono nei log del container: contengono dati dei clienti
+  const debug = appState.server ? () => {} : console.log;
+  debug(`[WorkflowRunner] Avvio workflow: ${workflow.name} (trigger: ${triggerEvent.type})`);
   
   const log = {
     id: generateId(),
@@ -487,18 +494,19 @@ export async function runWorkflow(workflow, triggerEvent, crmActions, appState =
 
   try {
     const context = buildContext(triggerEvent, appState);
-    console.log(`[WorkflowRunner] Contesto build:`, { customer: context.cliente?.nome, hasTask: !!context.task });
+    debug(`[WorkflowRunner] Contesto build:`, { customer: context.cliente?.nome, hasTask: !!context.task });
 
     // Verifica condizioni di esecuzione
     if (workflow.executionConditions) {
       const { requireLogin, background } = workflow.executionConditions;
-      console.log(`[WorkflowRunner] Condizioni: requireLogin=${requireLogin}, background=${background}, isLoggedIn=${context.app?.isLoggedIn}`);
-      // requireLogin = esegui SOLO se loggato (e non in background mode)
-      if (requireLogin && !background && !context.app?.isLoggedIn) {
+      debug(`[WorkflowRunner] Condizioni: requireLogin=${requireLogin}, background=${background}, isLoggedIn=${context.app?.isLoggedIn}`);
+      // requireLogin = esegui SOLO se loggato (e non in background mode).
+      // Le automazioni a tempo girano sul server, dove non c'è un login: partono sempre
+      if (requireLogin && !background && !appState.server && !context.app?.isLoggedIn) {
         log.status = 'skipped';
         log.error = 'Richiesto login utente';
         log.completedAt = new Date().toISOString();
-        console.log(`[WorkflowRunner] Workflow saltato: richiesto login`);
+        debug(`[WorkflowRunner] Workflow saltato: richiesto login`);
         return log;
       }
     }
@@ -510,17 +518,17 @@ export async function runWorkflow(workflow, triggerEvent, crmActions, appState =
     if (!triggerNode) {
       throw new Error('Nessun trigger trovato nel workflow');
     }
-    console.log(`[WorkflowRunner] Trigger trovato: ${triggerNode.data?.eventType || 'non configurato'}`);
+    debug(`[WorkflowRunner] Trigger trovato: ${triggerNode.data?.eventType || 'non configurato'}`);
 
     // Verifica che l'evento del trigger corrisponda
     if (triggerNode.data?.eventType && triggerNode.data.eventType !== triggerEvent.type) {
       log.status = 'skipped';
       log.error = `Trigger non corrispondente: atteso ${triggerNode.data.eventType}, ricevuto ${triggerEvent.type}`;
       log.completedAt = new Date().toISOString();
-      console.log(`[WorkflowRunner] Trigger non corrispondente: atteso ${triggerNode.data.eventType}, ricevuto ${triggerEvent.type}`);
+      debug(`[WorkflowRunner] Trigger non corrispondente: atteso ${triggerNode.data.eventType}, ricevuto ${triggerEvent.type}`);
       return log;
     }
-    console.log(`[WorkflowRunner] Trigger corrispondente, avvio esecuzione nodi`);
+    debug(`[WorkflowRunner] Trigger corrispondente, avvio esecuzione nodi`);
 
     // Percorri il grafo seguendo le connessioni
     let currentNodeId = triggerNode.id;
@@ -531,10 +539,10 @@ export async function runWorkflow(workflow, triggerEvent, crmActions, appState =
       visited.add(currentNodeId);
       const node = nodes.find(n => n.id === currentNodeId);
       if (!node) {
-        console.log(`[WorkflowRunner] Nodo ${currentNodeId} non trovato`);
+        debug(`[WorkflowRunner] Nodo ${currentNodeId} non trovato`);
         break;
       }
-      console.log(`[WorkflowRunner] Esecuzione nodo: ${node.type} (${node.data?.label || 'senza label'})`);
+      debug(`[WorkflowRunner] Esecuzione nodo: ${node.type} (${node.data?.label || 'senza label'})`);
 
       const stepLog = {
         nodeId: node.id,
@@ -548,7 +556,7 @@ export async function runWorkflow(workflow, triggerEvent, crmActions, appState =
         // Il trigger è il punto di partenza, non esegue azioni
         stepLog.result = 'trigger';
         log.steps.push(stepLog);
-        console.log(`[WorkflowRunner] Nodo trigger eseguito`);
+        debug(`[WorkflowRunner] Nodo trigger eseguito`);
 
       } else if (node.type === 'conditionNode') {
         const conditions = node.data?.conditions || [];
@@ -556,19 +564,19 @@ export async function runWorkflow(workflow, triggerEvent, crmActions, appState =
         const passed = evaluateConditionGroup(conditions, logic, context);
         stepLog.result = passed ? 'passed' : 'failed';
         log.steps.push(stepLog);
-        console.log(`[WorkflowRunner] Condizione ${logic}: ${passed ? 'PASSATA' : 'FALLITA'}`);
+        debug(`[WorkflowRunner] Condizione ${logic}: ${passed ? 'PASSATA' : 'FALLITA'}`);
 
         if (!passed) {
           // Condizione fallita: termina il workflow (non è un errore)
           log.status = 'completed';
           log.completedAt = new Date().toISOString();
           log.steps.push({ ...stepLog, nodeType: '_end', label: 'Condizione non soddisfatta', result: 'stopped' });
-          console.log(`[WorkflowRunner] Workflow terminato: condizione non soddisfatta`);
+          debug(`[WorkflowRunner] Workflow terminato: condizione non soddisfatta`);
           return log;
         }
 
       } else if (node.type === 'actionNode') {
-        console.log(`[WorkflowRunner] Azione: ${node.data?.actionType}`);
+        debug(`[WorkflowRunner] Azione: ${node.data?.actionType}`);
         const result = await executeAction(
           { actionType: node.data?.actionType, config: node.data?.config || {} },
           context,
@@ -576,7 +584,7 @@ export async function runWorkflow(workflow, triggerEvent, crmActions, appState =
         );
         stepLog.result = result;
         log.steps.push(stepLog);
-        console.log(`[WorkflowRunner] Risultato azione:`, result);
+        debug(`[WorkflowRunner] Risultato azione:`, result);
         if (!result.success) {
           throw new Error(result.detail);
         }
@@ -645,7 +653,7 @@ export async function runWorkflow(workflow, triggerEvent, crmActions, appState =
 
     log.status = 'completed';
     log.completedAt = new Date().toISOString();
-    console.log(`[WorkflowRunner] Workflow completato con successo: ${workflow.name}`);
+    debug(`[WorkflowRunner] Workflow completato con successo: ${workflow.name}`);
 
   } catch (err) {
     log.status = 'error';

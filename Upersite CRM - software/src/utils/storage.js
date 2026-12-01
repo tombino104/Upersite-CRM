@@ -3,6 +3,10 @@
 
 
 import { pbkdf2Sha256 } from './cryptoCompat.js';
+import { generateId } from './ids.js';
+import { applyOps } from './engineMerge.js';
+
+export { generateId };
 
 const STORAGE_KEY = 'upersite_crm_data';
 
@@ -55,7 +59,9 @@ export function installAuthGuard() {
         if (response.status === 401 && response.headers.get('X-CRM-Auth') === 'required') {
             try {
                 const url = new URL(typeof args[0] === 'string' ? args[0] : args[0].url, window.location.href);
-                if (url.origin === window.location.origin && url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth/')) {
+                if (url.origin === window.location.origin && url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/auth/')
+                    // Il controllo automatico delle modifiche non deve ricaricare la pagina da solo
+                    && url.pathname !== '/api/storage/changes') {
                     window.location.reload();
                 }
             } catch { /* URL non interpretabile: non è una chiamata alle API */ }
@@ -78,11 +84,12 @@ function emitSaveStatus(status, message = '') {
 async function postStorage(payload, baseRevision) {
     const response = await fetch('/api/storage', {
         method: 'POST',
-        headers: { ...CRM_REQUEST_HEADERS, ...(baseRevision ? { 'X-CRM-Base-Revision': baseRevision } : {}) },
+        // X-CRM-Merge: questa finestra sa ricevere le modifiche delle automazioni unite al salvataggio
+        headers: { ...CRM_REQUEST_HEADERS, 'X-CRM-Merge': '1', ...(baseRevision ? { 'X-CRM-Base-Revision': baseRevision } : {}) },
         body: JSON.stringify(payload)
     });
     const result = await response.json().catch(() => ({}));
-    return { ok: response.ok, status: response.status, revision: result.revision, error: result.error };
+    return { ok: response.ok, status: response.status, revision: result.revision, error: result.error, ops: result.ops };
 }
 
 
@@ -279,6 +286,31 @@ export function saveData(data) {
 
 }
 
+// Modifiche fatte dalle automazioni sul server mentre il CRM è aperto
+export const SERVER_CHANGES_EVENT = 'upersite-server-changes';
+
+function applyServerChanges(ops) {
+    if (!ops?.length) return;
+    // Anche i dati in coda per il salvataggio devono contenerle, altrimenti le cancellerebbero
+    if (queuedData) queuedData = applyOps(queuedData, ops);
+    window.dispatchEvent(new CustomEvent(SERVER_CHANGES_EVENT, { detail: { ops } }));
+}
+
+// Chiede al server le modifiche delle automazioni dopo i dati caricati da questa finestra.
+// Durante un salvataggio non serve: le riporta la risposta del salvataggio stesso.
+export async function pullServerChanges() {
+    const since = loadedRevision;
+    if (!since || saveInFlight) return;
+    try {
+        const response = await fetch(`/api/storage/changes?since=${encodeURIComponent(since)}`);
+        if (!response.ok) return;
+        const result = await response.json();
+        if (result.stale || !result.revision || saveInFlight || loadedRevision !== since) return;
+        loadedRevision = result.revision;
+        applyServerChanges(result.ops);
+    } catch { /* server non raggiungibile: si riprova al prossimo giro */ }
+}
+
 async function flushSaves() {
 
     while (queuedData) {
@@ -296,7 +328,7 @@ async function flushSaves() {
             if (result.ok) {
 
                 loadedRevision = result.revision || loadedRevision;
-
+                applyServerChanges(result.ops);
                 emitSaveStatus('ok');
 
             } else if (result.status === 409) {
@@ -422,9 +454,9 @@ export async function setMasterPassword(password, { persist = true } = {}) {
     // Aggiorna solo il campo masterPassword nel file, senza toccare gli altri dati
 
     try {
-
+        // Prima si recuperano le modifiche delle automazioni, così questa finestra resta aggiornata
+        await pullServerChanges();
         const response = await fetch('/api/storage');
-
         const readRevision = response.headers.get('X-CRM-Revision');
 
         const current = await response.json();
@@ -584,14 +616,6 @@ export async function importData(jsonString) {
         return false;
 
     }
-
-}
-
-
-
-export function generateId() {
-
-    return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
 
 }
 

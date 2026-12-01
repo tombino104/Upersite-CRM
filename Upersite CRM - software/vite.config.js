@@ -9,7 +9,10 @@ function storagePlugin() {
     name: 'crm-storage-plugin',
     configureServer(server) {
       initApi()
-      server.middlewares.use(createApiMiddleware())
+      const api = createApiMiddleware()
+      server.middlewares.use(api)
+      server.httpServer?.once('listening', () => api.scheduler.start())
+      server.httpServer?.once('close', () => api.scheduler.stop())
     }
   }
 }

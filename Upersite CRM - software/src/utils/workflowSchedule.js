@@ -1,6 +1,6 @@
 // Quando far partire le automazioni a tempo. Solo logica, senza stato dell'app.
 
-import { localDateString } from './taskRecurrence';
+import { localDateString } from './taskRecurrence.js';
 
 export const DAY_NAMES = ['Domenica', 'Lunedi', 'Martedi', 'Mercoledi', 'Giovedi', 'Venerdi', 'Sabato'];
 

@@ -12,6 +12,8 @@ import TicketSection from './TicketSection';
 import TimesheetSection from './TimesheetSection';
 import MonitorStatusBadge from './MonitorStatusBadge';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
+import { SERVER_CHANGES_EVENT } from '../utils/storage';
+import { applyOpsToCustomer, mergeValue } from '../utils/engineMerge';
 import { CALC_PACKAGE_NAMES } from '../utils/calcListino';
 
 import IconComponent from './IconComponent';
@@ -2110,6 +2112,18 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
         window.addEventListener(CUSTOMER_EXTERNAL_UPDATE, onExternalUpdate);
         return () => window.removeEventListener(CUSTOMER_EXTERNAL_UPDATE, onExternalUpdate);
     }, [form.id]);
+
+    // Un'automazione sul server ha modificato il cliente mentre la scheda è aperta: la modifica entra
+    // anche nella bozza (senza sostituire quello che si sta scrivendo), così salvando non va persa
+    useEffect(() => {
+        const onServerChanges = (event) => {
+            const { ops } = event.detail;
+            snapshot.current = JSON.stringify(applyOpsToCustomer(JSON.parse(snapshot.current), ops));
+            setForm(prev => applyOpsToCustomer(prev, ops));
+        };
+        window.addEventListener(SERVER_CHANGES_EVENT, onServerChanges);
+        return () => window.removeEventListener(SERVER_CHANGES_EVENT, onServerChanges);
+    }, []);
 
     const hasChanges = JSON.stringify({ ...form, newNote, newTag }) !== snapshot.current;
 
@@ -5523,7 +5537,8 @@ const NotesSection = React.memo(({ form, update, confirmDelete, newNote, setNewN
                     folders={folders}
                     onSave={(updatedText, updatedFolder) => {
                         keepFolderOf(selectedNote);
-                        update('notes', notes.map(n => n.id === selectedNote.id ? { ...n, text: updatedText, folderPath: updatedFolder } : n));
+                        // Se un'automazione ha aggiunto testo mentre la nota era aperta, resta in fondo
+                        update('notes', notes.map(n => n.id === selectedNote.id ? { ...n, text: mergeValue(updatedText, selectedNote.text, n.text), folderPath: updatedFolder } : n));
                         setSelectedNote(null);
                     }}
                     onNewFolder={(folderName) => {

@@ -231,7 +231,7 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose, wor
         <><label style={lbl}>Giorni</label><input type="number" min="1" style={ip} value={formData.eventConfig?.days || ''} onChange={e => setEvConf('days', e.target.value)} placeholder="Es: 7" /></>
       )}
       {formData.eventType?.startsWith('schedule.') && (
-        <div style={{ marginTop: 8, fontSize: '0.65rem', color: '#98A09A' }}>Le automazioni a tempo partono solo mentre il CRM è aperto in un browser.</div>
+        <div style={{ marginTop: 8, fontSize: '0.65rem', color: '#98A09A' }}>Le automazioni a tempo girano sul server: partono anche con il CRM chiuso.</div>
       )}
       {formData.eventType === 'schedule.daily' && (
         <><label style={lbl}>Ora</label><input type="time" style={ip} value={formData.eventConfig?.time || ''} onChange={e => setEvConf('time', e.target.value)} /></>
@@ -673,7 +673,7 @@ export default function NodeConfigPanel({ node, onUpdate, onDelete, onClose, wor
               {['ore', 'giorni'].includes(formData.delayUnit) && <option value={formData.delayUnit}>{formData.delayUnit} (non supportato)</option>}
             </select>
           </div>
-          <div style={{ marginTop: 6, fontSize: '0.65rem', color: '#98A09A' }}>Attesa massima: 5 minuti. Il CRM deve restare aperto.</div>
+          <div style={{ marginTop: 6, fontSize: '0.65rem', color: '#98A09A' }}>Attesa massima: 5 minuti. Nelle automazioni legate a un evento il CRM deve restare aperto.</div>
           {formData.delayValue && delayMilliseconds(Number(formData.delayValue), formData.delayUnit || 'secondi') <= MAX_DELAY_MS && (
             <div style={{ marginTop: 8, padding: '7px 10px', background: 'rgba(31, 107, 79,0.05)', borderRadius: 8, border: '1.5px solid rgba(31, 107, 79,0.15)', fontSize: '0.68rem', color: '#5E665F' }}>
               ⏳ Il workflow si fermerà per <b>{formData.delayValue} {formData.delayUnit || 'secondi'}</b> prima di procedere.

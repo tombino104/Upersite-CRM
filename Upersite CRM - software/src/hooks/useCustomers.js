@@ -1,12 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
-import { saveData, syncWithFileSystem, defaultData, generateId } from '../utils/storage';
+import { saveData, syncWithFileSystem, pullServerChanges, SERVER_CHANGES_EVENT, defaultData, generateId } from '../utils/storage';
+import { applyOpsToCustomers, applyOpsToLogs } from '../utils/engineMerge';
 
 import { emit, WorkflowEventTypes } from '../utils/workflowEvents';
 
 import { runWorkflow } from '../utils/workflowRunner';
-
-import { dueWorkflows, TICK_MS } from '../utils/workflowSchedule';
 
 import { customerToLead } from '../utils/leads';
 
@@ -71,15 +70,11 @@ export function useCustomers(enabled = true) {
 
     useEffect(() => { workflowsRef.current = workflows; }, [workflows]);
 
-    const workflowLogsRef = useRef(workflowLogs);
-
-    useEffect(() => { workflowLogsRef.current = workflowLogs; }, [workflowLogs]);
-
     const isLoggedInRef = useRef(false);
 
-    // Ref per il timer dello scheduler
-
-    const schedulerRef = useRef(null);
+    // Valori già nel file (salvati da qui o arrivati dal server): non vanno risalvati
+    const savedRef = useRef([]);
+    const fromServerRef = useRef(new WeakMap()); // valore con le modifiche del server → valore di prima
 
 
 
@@ -132,44 +127,54 @@ export function useCustomers(enabled = true) {
 
 
     // Debounced auto-save
-
     useEffect(() => {
-
         if (!hasSynced) return;
-
-
-
+        const data = { customers, settings, tags, events, chatHistory, aiUsageStats, userProfile, workflows, workflowLogs };
+        const values = Object.values(data);
+        // Se sono cambiate solo cose arrivate dal server (già nel file) non si risalva
+        const inFile = (value, i) => {
+            let v = value;
+            while (v !== savedRef.current[i] && fromServerRef.current.has(v)) v = fromServerRef.current.get(v);
+            return v === savedRef.current[i];
+        };
+        const forget = () => values.forEach(v => fromServerRef.current.delete(v));
+        if (values.every(inFile)) {
+            forget();
+            savedRef.current = values;
+            return;
+        }
         const timer = setTimeout(() => {
-
-            saveData({
-
-                customers,
-
-                settings,
-
-                tags,
-
-                events,
-
-                chatHistory,
-
-                aiUsageStats,
-
-                userProfile,
-
-                workflows,
-
-                workflowLogs,
-
-            });
-
+            forget();
+            savedRef.current = values;
+            saveData(data);
         }, 1000); // Save after 1 second of inactivity
-
-
-
         return () => clearTimeout(timer);
-
     }, [customers, settings, tags, events, chatHistory, aiUsageStats, userProfile, workflows, workflowLogs, hasSynced]);
+
+    // ─── Automazioni a orario: girano sul server, qui si ricevono le loro modifiche ───
+    useEffect(() => {
+        if (!hasSynced) return;
+        const onServerChanges = (event) => {
+            const { ops } = event.detail;
+            const merge = (apply) => (prev) => {
+                const next = apply(prev, ops);
+                if (next !== prev) fromServerRef.current.set(next, prev);
+                return next;
+            };
+            customersRef.current = applyOpsToCustomers(customersRef.current, ops);
+            setCustomers(merge(applyOpsToCustomers));
+            setWorkflowLogs(merge(applyOpsToLogs));
+        };
+        const onVisible = () => { if (!document.hidden) pullServerChanges(); };
+        window.addEventListener(SERVER_CHANGES_EVENT, onServerChanges);
+        document.addEventListener('visibilitychange', onVisible);
+        const timer = setInterval(pullServerChanges, 15000);
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener(SERVER_CHANGES_EVENT, onServerChanges);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, [hasSynced]);
 
 
 
@@ -288,58 +293,6 @@ export function useCustomers(enabled = true) {
         }
 
     }, []);
-
-
-
-    // ─── Scheduler: trigger temporali ───
-
-    useEffect(() => {
-
-        if (!hasSynced) return;
-
-        const startedAt = new Date();
-
-        let lastCheck = startedAt;
-
-        const fired = new Map(); // id automazione → ultimo avvio a intervallo in questa sessione
-
-        const lastRun = (id) => {
-
-            if (fired.has(id)) return fired.get(id);
-
-            const log = [...workflowLogsRef.current].reverse()
-
-                .find(l => l.workflowId === id && l.triggeredBy === 'schedule.interval');
-
-            return log ? new Date(log.startedAt).getTime() : 0;
-
-        };
-
-        const checkSchedules = () => {
-
-            const now = new Date();
-
-            const due = dueWorkflows(workflowsRef.current, { now, lastCheck, startedAt, lastRun });
-
-            lastCheck = now;
-
-            due.forEach(({ id, name, eventType, payload }) => {
-
-                console.log(`[Scheduler] ATTIVAZIONE ${eventType}: ${name}`);
-
-                if (eventType === 'schedule.interval') fired.set(id, now.getTime());
-
-                triggerWorkflows(eventType, payload, id);
-
-            });
-
-        };
-
-        schedulerRef.current = setInterval(checkSchedules, TICK_MS);
-
-        return () => clearInterval(schedulerRef.current);
-
-    }, [hasSynced, triggerWorkflows]);
 
 
 

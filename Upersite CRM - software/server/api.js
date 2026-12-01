@@ -6,6 +6,8 @@
 //   AI_ENV_FILE   file con le chiavi AI                                         (default: <CRM_DATA_DIR>/.env.local)
 import { createAiProxy } from './aiProxy.js'
 import { createAuth } from './auth.js'
+import { createScheduler } from './scheduler.js'
+import { applyOps } from '../src/utils/engineMerge.js'
 import { isEnabled as encryptionEnabled, isEncrypted, encrypt, decryptIfNeeded, protect } from './vault.js'
 import crypto from 'crypto'
 import fs from 'fs'
@@ -803,13 +805,39 @@ export function initApi() {
   try { migrateLegacyFolders() } catch (e) { console.error('[CRM] Spostamento cartelle non riuscito:', e.message) }
 }
 
-// Middleware (req, res, next) per tutte le richieste /api/*; le altre passano a next()
+// Quello che serve alle automazioni a orario: dati (decifrati dal server) e backup
+function engineBackup() {
+  try {
+    const dir = readSettings().backupPath || defaultBackupDir()
+    if (!dir) return { success: false, error: 'Nessuna cartella dei backup scelta' }
+    return createBackup(dir)
+  } catch (e) {
+    return { success: false, error: e.message }
+  }
+}
+
+const engineStore = {
+  read: () => (fs.existsSync(STORAGE_FILE) ? readJsonFile(STORAGE_FILE) : null),
+  write: (data) => writeStored(STORAGE_FILE, JSON.stringify(data, null, 2)),
+  revision: () => getRevision(),
+  backup: engineBackup,
+  // "Esporta dati" sul server: non c'è un download, la copia va nella cartella dei backup
+  exportCopy: () => {
+    const result = engineBackup()
+    if (!result.success) return result
+    return { success: true, detail: `Copia dei dati salvata nella cartella dei backup (${result.folder}/${result.file})` }
+  },
+}
+
+// Middleware (req, res, next) per tutte le richieste /api/*; le altre passano a next().
+// middleware.scheduler: le automazioni a orario, da avviare con start()
 export function createApiMiddleware() {
   // Funzioni AI: il server inoltra le richieste ai servizi (LM Studio, Ollama, Gemini...) con le chiavi di .env.local
   const aiProxy = createAiProxy({ envFile: AI_ENV_FILE, rejectForeignRequest })
   const auth = createAuth({ readMasterPassword, writeMasterPassword })
+  const scheduler = createScheduler(engineStore)
 
-  return (req, res, next) => {
+  const middleware = (req, res, next) => {
         if (req.url.startsWith('/api/')) {
           if (rejectCrossSite(req, res)) return;
           // Login, logout e stato della sessione
@@ -819,7 +847,8 @@ export function createApiMiddleware() {
             return;
           }
           // Tutto il resto delle API richiede la sessione (o il primo avvio, senza password master)
-          if (!auth.isAllowed(req)) {
+          // Il controllo automatico delle modifiche non allunga la sessione: scade come prima
+          if (!auth.isAllowed(req, { touch: !req.url.startsWith('/api/storage/changes') })) {
             res.statusCode = 401;
             // Distingue la sessione scaduta da altri 401 (es. chiave di un servizio AI non valida)
             res.setHeader('X-CRM-Auth', 'required');
@@ -851,6 +880,13 @@ export function createApiMiddleware() {
           res.setHeader('Content-Type', 'application/json');
           res.setHeader('X-CRM-Revision', revision);
           res.end(data);
+        } else if (req.url.startsWith('/api/storage/changes') && req.method === 'GET') {
+          // Modifiche fatte dalle automazioni sul server dopo la revisione che il browser ha in mano
+          const since = new URL(req.url, 'http://localhost').searchParams.get('since') || '';
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Cache-Control', 'no-store');
+          // stale: ha salvato qualcun altro (un'altra finestra), le sole modifiche delle automazioni non bastano
+          res.end(JSON.stringify(scheduler.changesSince(since) || { stale: true }));
         } else if (req.url === '/api/storage-info' && req.method === 'GET') {
           if (!fs.existsSync(STORAGE_FILE)) {
             res.end(JSON.stringify({ size: 0, places: describePlaces() }));
@@ -1111,14 +1147,23 @@ export function createApiMiddleware() {
               }
               // Rifiuta i salvataggi basati su dati vecchi (un'altra finestra ha salvato nel frattempo)
               const baseRevision = req.headers['x-crm-base-revision'];
+              // Se dopo quei dati hanno scritto solo le automazioni del server, le loro modifiche
+              // si uniscono a quelle in arrivo
+              let ops = [];
               if (baseRevision && baseRevision !== getRevision()) {
-                res.statusCode = 409;
-                res.end(JSON.stringify({ error: "Il file dati è stato modificato da un'altra finestra" }));
-                return;
+                // Una finestra rimasta a una versione precedente non le riceverebbe e al salvataggio
+                // successivo le cancellerebbe: per lei vale il conflitto
+                const missed = req.headers['x-crm-merge'] === '1' && scheduler.changesSince(baseRevision);
+                if (!missed) {
+                  res.statusCode = 409;
+                  res.end(JSON.stringify({ error: "Il file dati è stato modificato da un'altra finestra" }));
+                  return;
+                }
+                ops = missed.ops;
               }
               // Il browser manda il JSON compatto: si salva con a capo e indentazione, così il file (e l'export) si legge
-              writeStored(STORAGE_FILE, JSON.stringify(parsed, null, 2));
-              res.end(JSON.stringify({ success: true, revision: getRevision() }));
+              writeStored(STORAGE_FILE, JSON.stringify(ops.length ? applyOps(parsed, ops) : parsed, null, 2));
+              res.end(JSON.stringify({ success: true, revision: getRevision(), ops }));
             } catch (e) {
               res.statusCode = 400;
               res.end(JSON.stringify({ error: e.message }));
@@ -1128,4 +1173,6 @@ export function createApiMiddleware() {
           next();
         }
   }
+  middleware.scheduler = scheduler
+  return middleware
 }

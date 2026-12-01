@@ -144,8 +144,11 @@ Le automazioni fanno cose da sole quando succede qualcosa. Si costruiscono a blo
 Ogni automazione si attiva o disattiva con l'interruttore e ha il suo registro delle esecuzioni. Tra le azioni ci sono i clienti (stato, tag), i todo (anche ricorrenti), le note, **Esegui backup** ed **Esporta dati**. Se un backup non riesce, il registro dice perché.
 
 ### Cose da sapere
-- Le automazioni a tempo partono **solo mentre il CRM è aperto** in un browser. Un orario saltato viene recuperato entro un'ora, se il CRM era già aperto; un intervallo scaduto parte appena riapri.
-- Se tieni il CRM aperto in più schede o dispositivi, ognuno esegue le automazioni.
+- Le automazioni **a tempo** (a un'ora, in una data o a intervalli) girano **sul server**: partono anche con il CRM chiuso, una volta sola. Se il server si riavvia, un orario saltato viene recuperato entro un'ora.
+- Con il CRM aperto le loro modifiche compaiono da sole entro qualche secondo.
+- Per le automazioni a tempo «Solo login» non vale: partono sempre. «Esporta dati» salva una copia nella cartella dei backup.
+- I backup fatti dal server non contengono le preferenze del browser (per esempio l'aspetto scelto): quelli creati con **Crea Backup Ora** sì.
+- Le automazioni legate a un **evento** (cliente creato, todo completato…) partono dalla finestra in cui l'evento succede.
 - Le attese possono durare al massimo 5 minuti.
 `,
     },
