@@ -3708,10 +3708,10 @@ export default function RichTextEditor({ value, onChange, onDirtyChange, onInter
         /* Unified Hover Index Container - Floats on the Left Side of editor box */
         .rte-hover-index-container {
           position: absolute;
-          left: -40px; /* Float completely outside the editor border on the left side */
+          right: 8px; /* Dentro il bordo destro dell'editor: fuori dal bordo veniva tagliato e non si vedeva */
           top: 80px;
           display: flex;
-          flex-direction: row;
+          flex-direction: row-reverse;
           align-items: center; /* THIS CENTERS THE SIDEBAR RELATIVE TO THE PILLS */
           gap: 12px;
           z-index: 1000;
@@ -3720,7 +3720,7 @@ export default function RichTextEditor({ value, onChange, onDirtyChange, onInter
 
         .rte-fullscreen .rte-hover-index-container {
           position: fixed;
-          left: 40px; /* Floating on the far left side of the viewport in fullscreen */
+          right: 40px; /* Sul lato destro dello schermo in schermo intero */
           top: 50%;
           transform: translateY(-50%);
         }
@@ -3744,11 +3744,11 @@ export default function RichTextEditor({ value, onChange, onDirtyChange, onInter
           /* Hover animation states */
           opacity: 0;
           pointer-events: none;
-          transform: translate(-12px, -50%); /* Start hidden and vertically centered */
+          transform: translate(12px, -50%); /* Start hidden and vertically centered */
           
           /* Position right next to the pills */
           position: absolute;
-          left: 40px;
+          right: 40px;
           top: 50%; /* Center vertically relative to the container */
         }
 

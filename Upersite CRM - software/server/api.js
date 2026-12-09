@@ -349,7 +349,7 @@ function copyTree(src, dest) {
 }
 
 // Preferenze del browser (localStorage) mandate dal CRM: solo testo piccolo, mai i dati completi o la password
-const PREF_SKIP = new Set(['upersite_crm_data', 'upersite_crm_master'])
+const PREF_SKIP = new Set(['upersite_crm_data', 'upersite_crm_master', 'upersite_crm_master_user'])
 function cleanPrefs(prefs) {
   const out = {}
   if (!prefs || typeof prefs !== 'object') return out
@@ -449,7 +449,65 @@ function createBackup(backupPath, { includeFiles = true, suffix = '', prefs = nu
       }
     }
   }
-  return { success: true, folder: `${folder}/${timeFolder}`, file, dataFiles, quotesCopied, quotesMissing, calcCopied, root: backupPath, path: targetDir, hint: pathHint(targetDir) }
+  // Pulizia dei backup vecchi (solo se attivata nelle Impostazioni); mai dopo il backup di sicurezza di un ripristino
+  let pruned = { backups: 0, days: 0 }
+  if (!suffix) {
+    try { pruned = pruneBackups(backupPath, readSettings()) } catch (e) { console.error('[CRM] Pulizia backup non riuscita:', e.message) }
+  }
+  return { success: true, folder: `${folder}/${timeFolder}`, file, dataFiles, quotesCopied, quotesMissing, calcCopied, root: backupPath, path: targetDir, hint: pathHint(targetDir), pruned }
+}
+
+// Pulizia dei backup vecchi, solo se attivata nelle Impostazioni (0 o vuoto = non cancella nulla):
+//  - backupKeepPerDay: quanti backup tenere dentro ogni cartella giornaliera (i più recenti)
+//  - backupKeepDays: quante cartelle giornaliere tenere (le più recenti; quella di oggi resta sempre)
+// I backup "PRIMA-DEL-RIPRISTINO" non vengono mai cancellati dalla pulizia per-giorno.
+function pruneBackups(backupPath, settings = {}) {
+  const keepPerDay = Math.floor(Number(settings.backupKeepPerDay)) || 0
+  const keepDays = Math.floor(Number(settings.backupKeepDays)) || 0
+  const removed = { backups: 0, days: 0 }
+  if (keepPerDay < 1 && keepDays < 1) return removed
+  const root = path.resolve(backupPath)
+  const now = new Date()
+  const today = `${pad2(now.getDate())}-${pad2(now.getMonth() + 1)}-${String(now.getFullYear()).slice(-2)}`
+  const dayDirs = fs.readdirSync(root, { withFileTypes: true })
+    .filter(e => e.isDirectory() && DAY_FOLDER_RE.test(e.name))
+    .map(e => e.name)
+    .sort((a, b) => dayFolderIso(b).localeCompare(dayFolderIso(a)))
+
+  if (keepPerDay >= 1) {
+    for (const day of dayDirs) {
+      const dir = path.join(root, day)
+      const entries = fs.readdirSync(dir, { withFileTypes: true })
+      // Ogni backup è una sottocartella con l'ora (formato attuale) oppure un file nella cartella del giorno (formato vecchio)
+      const items = []
+      for (const e of entries) {
+        if (e.isDirectory() && TIME_FOLDER_RE.test(e.name)) {
+          const sub = path.join(dir, e.name)
+          const names = fs.readdirSync(sub).filter(n => BACKUP_FILE_RE.test(n))
+          if (!names.length) continue
+          items.push({ key: e.name, target: sub, safety: names.some(n => n.includes('PRIMA-DEL-RIPRISTINO')) })
+        } else if (e.isFile() && BACKUP_FILE_RE.test(e.name)) {
+          items.push({ key: e.name.slice(11, 19), target: path.join(dir, e.name), safety: e.name.includes('PRIMA-DEL-RIPRISTINO') })
+        }
+      }
+      const regular = items.filter(i => !i.safety).sort((a, b) => b.key.localeCompare(a.key))
+      for (const old of regular.slice(keepPerDay)) {
+        if (path.dirname(path.resolve(old.target)) !== path.resolve(dir)) continue
+        fs.rmSync(old.target, { recursive: true, force: true })
+        removed.backups++
+      }
+    }
+  }
+  if (keepDays >= 1) {
+    for (const day of dayDirs.slice(keepDays)) {
+      if (day === today) continue
+      const dir = path.join(root, day)
+      if (path.dirname(path.resolve(dir)) !== root) continue
+      fs.rmSync(dir, { recursive: true, force: true })
+      removed.days++
+    }
+  }
+  return removed
 }
 
 // gg-mm-aa → aaaa-mm-gg (senza passare da Date: con il fuso orario il giorno slitterebbe)
@@ -699,6 +757,17 @@ function writeMasterPassword(hashed) {
   writeStored(STORAGE_FILE, JSON.stringify({ ...data, masterPassword: hashed }, null, 2))
 }
 
+// Nome utente del login, nello stesso file dati (campo masterUsername). Non è un segreto: serve solo a completare la password.
+function readUsername() {
+  if (!fs.existsSync(STORAGE_FILE)) return null
+  try { return JSON.parse(readStoredText(STORAGE_FILE)).masterUsername || null } catch { return null }
+}
+
+function writeUsername(name) {
+  const data = readJsonFile(STORAGE_FILE)
+  writeStored(STORAGE_FILE, JSON.stringify({ ...data, masterUsername: name }, null, 2))
+}
+
 // Passkey (Touch ID / Face ID): solo chiavi pubbliche, in un file a parte che i salvataggi del browser non toccano
 const PASSKEYS_FILE = path.join(DATA_ROOT, 'crm_passkeys.json')
 const passkeyStore = {
@@ -848,7 +917,7 @@ const engineStore = {
 export function createApiMiddleware() {
   // Funzioni AI: il server inoltra le richieste ai servizi (LM Studio, Ollama, Gemini...) con le chiavi di .env.local
   const aiProxy = createAiProxy({ envFile: AI_ENV_FILE, rejectForeignRequest })
-  const auth = createAuth({ readMasterPassword, writeMasterPassword, passkeyStore })
+  const auth = createAuth({ readMasterPassword, writeMasterPassword, readUsername, writeUsername, passkeyStore })
   const scheduler = createScheduler(engineStore)
 
   const middleware = (req, res, next) => {

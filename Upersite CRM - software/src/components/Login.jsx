@@ -4,9 +4,12 @@ import { fetchAuthStatus, serverLogin, setMasterPassword } from '../utils/storag
 import { passkeySupported, passkeyAvailable, passkeyLogin } from '../utils/passkey';
 
 const LoginCard = memo(({ 
-    onLogin, isSetup, shake, triggerShake,
+    onLogin, isSetup, needsUsernameSetup, shake, triggerShake,
     showReset, setShowReset
 }) => {
+    // Primo avvio o installazione senza nome utente: va scelto insieme alla password
+    const askNewUsername = isSetup || needsUsernameSetup;
+    const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
@@ -38,6 +41,11 @@ const LoginCard = memo(({
         e.preventDefault();
         if (busy) return;
         setError('');
+        if (askNewUsername && username.trim().length < 2) {
+            setError('Il nome utente deve avere almeno 2 caratteri');
+            triggerShake();
+            return;
+        }
         if (isSetup) {
             if (password.length < 4) {
                 setError('La password deve avere almeno 4 caratteri');
@@ -53,7 +61,7 @@ const LoginCard = memo(({
             try {
                 // Primo avvio: il server accetta la creazione della password, poi si entra come al solito
                 await setMasterPassword(password);
-                const result = await serverLogin(password);
+                const result = await serverLogin(password, username);
                 if (result.ok) {
                     onLogin(password);
                 } else {
@@ -70,7 +78,7 @@ const LoginCard = memo(({
             }
         } else {
             setBusy(true);
-            const result = await serverLogin(password);
+            const result = await serverLogin(password, username);
             setBusy(false);
             if (result.ok) {
                 onLogin(password);
@@ -79,7 +87,7 @@ const LoginCard = memo(({
                 triggerShake();
                 setPassword('');
             } else if (result.status === 401) {
-                setError('Password errata');
+                setError('Nome utente o password errati');
                 triggerShake();
                 setPassword('');
             } else {
@@ -95,11 +103,24 @@ const LoginCard = memo(({
                 <img className="login-logo-icon" src={logoUrl} alt="" />
                 <h1 className="login-title">Upersite CRM</h1>
                 <p className="login-subtitle">
-                    {isSetup ? 'Crea la tua password master' : 'Inserisci la password per accedere'}
+                    {isSetup ? 'Crea nome utente e password master' : needsUsernameSetup ? 'Scegli un nome utente per i prossimi accessi' : 'Inserisci nome utente e password per accedere'}
                 </p>
             </div>
 
             <form onSubmit={handleSubmit} className="login-form">
+                <div className="login-field">
+                    <label className="input-label">Nome utente</label>
+                    <input
+                        type="text"
+                        className="input login-input"
+                        value={username}
+                        onChange={e => setUsername(e.target.value)}
+                        placeholder="nome utente"
+                        autoFocus
+                        autoComplete="username"
+                    />
+                </div>
+
                 <div className="login-field">
                     <label className="input-label">Password</label>
                     <input
@@ -108,7 +129,6 @@ const LoginCard = memo(({
                         value={password}
                         onChange={e => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        autoFocus
                         autoComplete={isSetup ? "new-password" : "current-password"}
                     />
                 </div>
@@ -134,7 +154,7 @@ const LoginCard = memo(({
                 )}
 
                 <button type="submit" className="btn btn-primary login-btn" disabled={busy}>
-                    {isSetup ? 'Crea Password' : 'Accedi'}
+                    {isSetup ? 'Crea Accesso' : 'Accedi'}
                     <span className="login-btn-arrow">→</span>
                 </button>
 
@@ -170,9 +190,14 @@ export default function Login({ onLogin }) {
     const [showReset, setShowReset] = useState(false);
     // null = in attesa di leggere la password master dal file dati
     const [isSetup, setIsSetup] = useState(null);
+    // Password già creata ma senza nome utente (installazioni precedenti)
+    const [needsUsernameSetup, setNeedsUsernameSetup] = useState(false);
 
     useEffect(() => {
-        fetchAuthStatus().then(status => setIsSetup(status ? status.setup : false));
+        fetchAuthStatus().then(status => {
+            setNeedsUsernameSetup(!!status && !status.setup && !status.hasUsername);
+            setIsSetup(status ? status.setup : false);
+        });
     }, []);
 
     const triggerShake = () => {
@@ -186,6 +211,7 @@ export default function Login({ onLogin }) {
                 <LoginCard
                     onLogin={onLogin}
                     isSetup={isSetup}
+                    needsUsernameSetup={needsUsernameSetup}
                     shake={shake}
                     triggerShake={triggerShake}
                     showReset={showReset}

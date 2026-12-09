@@ -104,7 +104,8 @@ async function hashPassword(password) {
 // readMasterPassword(): valore salvato (stringa) o null se non ancora creata
 // writeMasterPassword(hashed): lo riscrive nel file dati
 // passkeyStore: { read(), write(array) } per le passkey
-export function createAuth({ readMasterPassword, writeMasterPassword, passkeyStore }) {
+// readUsername(): nome utente salvato o null; writeUsername(nome): lo salva (si sceglie al primo accesso dopo la password)
+export function createAuth({ readMasterPassword, writeMasterPassword, readUsername = () => null, writeUsername = () => {}, passkeyStore }) {
   const passkeys = createPasskeys({ store: passkeyStore, readMasterPassword })
   const sessions = new Map() // sha256(token) -> { lastSeen }
   const attempts = new Map() // ip -> { fails, lockedUntil, lockMs }
@@ -150,7 +151,8 @@ export function createAuth({ readMasterPassword, writeMasterPassword, passkeySto
   }
 
   // Verifica la password rispettando il limite dei tentativi. true = corretta; altrimenti ha già risposto.
-  async function checkPassword(req, res, password) {
+  // login=true: oltre alla password si controlla il nome utente (se non ne esiste ancora uno, si salva quello scelto)
+  async function checkPassword(req, res, password, { login = false, username = '' } = {}) {
     const ip = clientIp(req)
     const state = attempts.get(ip) || { fails: 0, lockedUntil: 0, lockMs: 15000 }
     const now = Date.now()
@@ -164,7 +166,22 @@ export function createAuth({ readMasterPassword, writeMasterPassword, passkeySto
     if (!stored) { sendJson(res, 409, { error: 'Password non ancora creata' }); return false }
 
     const result = await verifyPassword(password, stored)
-    if (!result.ok) {
+    // Nome utente: si confrontano sempre entrambi i dati, così non si capisce quale dei due è sbagliato
+    const normalize = (t) => String(t || '').trim().toLowerCase()
+    let userOk = true
+    let newUser = null
+    if (login) {
+      const savedUser = readUsername()
+      if (savedUser) userOk = safeEqual(normalize(username), normalize(savedUser))
+      else if (result.ok) {
+        if (normalize(username).length < 2) {
+          sendJson(res, 409, { error: 'Scegli un nome utente (almeno 2 caratteri) per i prossimi accessi', needsUsername: true })
+          return false
+        }
+        newUser = String(username).trim().slice(0, 64)
+      }
+    }
+    if (!result.ok || !userOk) {
       state.fails += 1
       if (state.fails >= MAX_FAILS_BEFORE_LOCK) {
         state.lockedUntil = Date.now() + state.lockMs
@@ -172,11 +189,14 @@ export function createAuth({ readMasterPassword, writeMasterPassword, passkeySto
         state.fails = 0
       }
       attempts.set(ip, state)
-      sendJson(res, 401, { error: 'Password errata' })
+      sendJson(res, 401, { error: login ? 'Nome utente o password errati' : 'Password errata' })
       return false
     }
 
     attempts.delete(ip)
+    if (newUser) {
+      try { writeUsername(newUser) } catch (e) { console.error('[CRM] Salvataggio nome utente non riuscito:', e.message) }
+    }
     if (result.legacy) {
       // Password vecchia in chiaro: la si trasforma subito in hash
       try { writeMasterPassword(await hashPassword(password)) } catch (e) { console.error('[CRM] Conversione password non riuscita:', e.message) }
@@ -204,8 +224,8 @@ export function createAuth({ readMasterPassword, writeMasterPassword, passkeySto
   }
 
   async function login(req, res) {
-    const { password } = await readJson(req)
-    if (await checkPassword(req, res, password)) openSession(req, res)
+    const { username, password } = await readJson(req)
+    if (await checkPassword(req, res, password, { login: true, username })) openSession(req, res)
   }
 
   // /api/auth/passkey/*
@@ -253,7 +273,7 @@ export function createAuth({ readMasterPassword, writeMasterPassword, passkeySto
 
   function status(req, res) {
     const setup = isSetupMode()
-    sendJson(res, 200, { setup, authenticated: setup || hasValidSession(req, { touch: false }) })
+    sendJson(res, 200, { setup, hasUsername: !!readUsername(), authenticated: setup || hasValidSession(req, { touch: false }) })
   }
 
   // Gestisce le richieste /api/auth/*

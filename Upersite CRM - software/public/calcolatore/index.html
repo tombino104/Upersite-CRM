@@ -2753,8 +2753,7 @@
 
 
 
-                <div class="cost-section-title">3. Costi extra una tantum <span class="hours-unit">solo questo
-                        progetto</span></div>
+                <div class="cost-section-title">3. Costi extra una tantum <span class="hours-unit">spunta "Fisso" per ripeterli in ogni progetto</span></div>
 
                 <table class="cost-table" id="extraCostsTable">
 
@@ -2769,6 +2768,8 @@
                             <th style="width:70px">Qty</th>
 
                             <th style="width:100px">Totale</th>
+
+                            <th style="width:50px" title="Fisso: si ripete in ogni progetto (es. marca da bollo). Il tasto ✕ lo toglie dai fissi.">Fisso</th>
 
                             <th style="width:40px"></th>
 
@@ -2848,7 +2849,7 @@
 
                     <div class="cost-project-row">
 
-                        <span>Ore stimate per questo progetto</span>
+                        <span>Ore stimate per questo progetto <small style="opacity:.6">(vuoto = ore suggerite)</small></span>
 
                         <input type="number" id="projectHoursInput" value="0" min="0" oninput="calcProjectCost()">
 
@@ -2901,6 +2902,15 @@
                     <span class="hours-unit">solo questo progetto</span></label>
 
                 <input type="number" id="hoursExtraInput" value="0" min="0" step="0.25">
+
+            </div>
+
+            <div class="hours-extra">
+
+                <label for="hoursFixedInput">Ore fisse una tantum
+                    <span class="hours-unit">in ogni progetto (es. ricerca e studio)</span></label>
+
+                <input type="number" id="hoursFixedInput" value="0" min="0" step="0.25">
 
             </div>
 
@@ -3424,17 +3434,13 @@
 
         // Ore per unità dal Master Listino Tempi (punto medio delle forbici).
         // lang_page = ore per lingua per pagina (10-15 min/pag); revision non è nel listino tempi.
-        var LISTINO_HOURS = {
-            pkg_base: 9, pkg_pro: 14, pkg_premium: 23.5,
-            seo: 2, seo_extra_page: 0.5, social: 0.5,
-            uiux: 1.5, uiux_large: 2.5,
-            anim_s: 0.75, anim_m: 1.5, anim_l: 4, anim_xl: 6,
-            lang_page: 0.2, extra_page: 1.75,
-            user_area: 0.5, blog: 0.75, forum: 1, events: 1.5, appointments: 1.5,
-            newsletter: 2.5, chatbot: 4.5,
-            auto_70: 1.5, auto_130: 3.5, auto_300: 7,
-            revision: 1
-        };
+        // Ore per unita' dal Master Listino Tempi: arrivano dal listino in uso (chiavi hrs_<voce>, insieme ai prezzi)
+        var LISTINO_HOURS = (function () {
+            var out = {};
+            var prices = (window.__CALC_LISTINO && window.__CALC_LISTINO.prezzi) || {};
+            Object.keys(prices).forEach(function (k) { if (k.indexOf('hrs_') === 0) out[k.slice(4)] = prices[k]; });
+            return out;
+        })();
 
         // Righe del listino ore globale, nell'ordine in cui compaiono nella card
         var HOURS_ROWS = [
@@ -3493,6 +3499,7 @@
         var hoursTabBadge = document.getElementById('hoursTabBadge');
         // Ore extra del singolo progetto: non finiscono nel listino globale e non vengono salvate
         var hoursExtraInput = document.getElementById('hoursExtraInput');
+        var hoursFixedInput = document.getElementById('hoursFixedInput');
         var projectHoursInput = document.getElementById('projectHoursInput');
 
         var clientNameInput = document.getElementById('clientName');
@@ -3658,6 +3665,14 @@
             tr.appendChild(costCell('extra-cost', 'number', data ? data.cost : '', { min: 0, step: 1 }));
             tr.appendChild(costCell('extra-qty', 'number', data ? (data.qty || 1) : 1, { min: 1 }));
             tr.appendChild(textCell('extra-total'));
+            var fixedTd = document.createElement('td');
+            var fixedBox = document.createElement('input');
+            fixedBox.type = 'checkbox';
+            fixedBox.className = 'extra-fixed';
+            fixedBox.title = 'Fisso: si ripete in ogni progetto';
+            fixedBox.checked = !!(data && data.fixed);
+            fixedTd.appendChild(fixedBox);
+            tr.appendChild(fixedTd);
             tr.appendChild(removeCell());
             document.getElementById('extraCostsBody').appendChild(tr);
             calcAllCosts();
@@ -3669,7 +3684,8 @@
                 rows.push({
                     name: tr.querySelector('.extra-name').value,
                     cost: num(tr.querySelector('.extra-cost').value),
-                    qty: Math.floor(num(tr.querySelector('.extra-qty').value))
+                    qty: Math.floor(num(tr.querySelector('.extra-qty').value)),
+                    fixed: tr.querySelector('.extra-fixed').checked
                 });
             });
             return rows;
@@ -3678,13 +3694,41 @@
         function setExtraCostRows(rows) {
             document.getElementById('extraCostsBody').innerHTML = '';
             (Array.isArray(rows) ? rows : []).forEach(function (e) {
-                addExtraCostRow({ name: String(e.name || ''), cost: num(e.cost), qty: Math.floor(num(e.qty)) || 1 });
+                addExtraCostRow({ name: String(e.name || ''), cost: num(e.cost), qty: Math.floor(num(e.qty)) || 1, fixed: !!e.fixed });
             });
+            ensureFixedExtras();
             calcAllCosts();
         }
 
+        // Costi extra "fissi": restano tra un progetto e l'altro (es. marca da bollo). La lista vive in costData.fixedExtras;
+        // si aggiorna solo quando l'utente modifica o toglie una riga fissa, mai mentre le righe vengono caricate.
+        var fixedExtras = [];
+
+        function ensureFixedExtras() {
+            var present = {};
+            document.querySelectorAll('#extraCostsBody tr').forEach(function (tr) {
+                present[tr.querySelector('.extra-name').value.trim().toLowerCase()] = true;
+            });
+            fixedExtras.forEach(function (e) {
+                if (!present[e.name.trim().toLowerCase()]) addExtraCostRow({ name: e.name, cost: e.cost, qty: e.qty, fixed: true });
+            });
+        }
+
+        function syncFixedExtras() {
+            fixedExtras = getExtraCostRows().filter(function (e) { return e.fixed && e.name.trim(); })
+                .map(function (e) { return { name: e.name, cost: e.cost, qty: e.qty || 1 }; });
+        }
+
+        document.getElementById('extraCostsBody').addEventListener('input', syncFixedExtras, true);
+        document.getElementById('extraCostsBody').addEventListener('change', function (ev) {
+            if (ev.target.classList.contains('extra-fixed')) { syncFixedExtras(); calcAllCosts(); }
+        });
+
         function removeRow(btn) {
-            btn.closest('tr').remove();
+            var row = btn.closest('tr');
+            var wasFixed = row.querySelector('.extra-fixed') && row.querySelector('.extra-fixed').checked;
+            row.remove();
+            if (wasFixed) syncFixedExtras();
             calcAllCosts();
             saveCostData();
         }
@@ -3743,13 +3787,17 @@
         function calcProjectCost() {
             var rates = getCostRates();
             var projectHours = num(document.getElementById('projectHoursInput').value);
+            // Senza ore del progetto si usano le ore suggerite dal listino: non serve più cliccare "aggiungi ore suggerite"
+            if (!(projectHours > 0)) { try { projectHours = getTotalHours(); } catch (e) { projectHours = 0; } }
             var projectCost = projectHours * rates.hourly + rates.extra;
             document.getElementById('projectCostOutput').textContent = fmt(projectCost);
 
-            projectCostPrice.dataset.price = projectCost.toFixed(2);
+            var newPrice = projectCost.toFixed(2);
+            var changed = projectCostPrice.dataset.price !== newPrice || projectCostPrice.checked !== (projectCost > 0);
+            projectCostPrice.dataset.price = newPrice;
             projectCostPrice.dataset.marketPrice = 0;
             projectCostPrice.checked = projectCost > 0;
-            updatePrice();
+            if (changed) updatePrice(); // se nulla cambia non serve ricalcolare (e si evita il giro renderHours -> updatePrice -> renderHours)
         }
 
         function saveCostData() {
@@ -3760,7 +3808,7 @@
         // Solo i costi globali (ammortamenti e abbonamenti). Ore del progetto e costi extra
         // una tantum appartengono al singolo progetto e finiscono nella configurazione
         function buildCostData() {
-            var data = { depreciations: [], subscriptions: [], monthlyHours: getMonthlyHours() };
+            var data = { depreciations: [], subscriptions: [], monthlyHours: getMonthlyHours(), fixedExtras: (fixedExtras || []).slice(), fixedHours: getFixedHours() };
             document.querySelectorAll('#depreciationBody tr').forEach(function (tr) {
                 data.depreciations.push({
                     name: tr.querySelector('.dep-name').value,
@@ -3784,6 +3832,10 @@
                 document.getElementById(id).innerHTML = '';
             });
             document.getElementById('monthlyHoursInput').value = num(data.monthlyHours) || DEFAULT_MONTHLY_HOURS;
+            fixedExtras = (Array.isArray(data.fixedExtras) ? data.fixedExtras : []).filter(function (e) { return e && String(e.name || '').trim(); })
+                .map(function (e) { return { name: String(e.name), cost: num(e.cost), qty: Math.floor(num(e.qty)) || 1 }; });
+            hoursFixedInput.value = num(data.fixedHours);
+            ensureFixedExtras();
             (Array.isArray(data.depreciations) ? data.depreciations : []).forEach(function (d) {
                 addDepreciationRow({ name: String(d.name || ''), cost: num(d.cost), life: num(d.life) || 60, use: Math.min(num(d.use), 100) });
             });
@@ -4464,6 +4516,9 @@
                 if (getExtraHours() > 0) {
                     lines.push('  ' + pad('Ore extra una tantum (solo questo progetto)', 52) + rpad(fmtHours(getExtraHours()), 8));
                 }
+                if (getFixedHours() > 0) {
+                    lines.push('  ' + pad('Ore fisse una tantum (ogni progetto)', 52) + rpad(fmtHours(getFixedHours()), 8));
+                }
                 lines.push('  ' + pad('TOTALE ORE SUGGERITE', 52) + rpad(fmtHours(getTotalHours()), 8));
                 lines.push('');
             }
@@ -4669,12 +4724,7 @@
         function loadHoursDefaults() {
             var defaults = {};
             Object.keys(LISTINO_HOURS).forEach(function (k) { defaults[k] = LISTINO_HOURS[k]; });
-            try {
-                var saved = JSON.parse(localStorage.getItem(HOURS_STORAGE_KEY) || '{}');
-                Object.keys(saved).forEach(function (k) {
-                    if (typeof saved[k] === 'number' && isFinite(saved[k])) defaults[k] = saved[k];
-                });
-            } catch (e) { }
+            // Le ore si modificano nel listino (Impostazioni → Calcolatore): qui non esistono più copie personali
             return defaults;
         }
 
@@ -4713,8 +4763,14 @@
             return (isNaN(v) || v < 0) ? 0 : v;
         }
 
+        // Ore fisse una tantum: valgono per ogni progetto e vivono nei costi globali (file dati del CRM)
+        function getFixedHours() {
+            var v = parseFloat(hoursFixedInput.value);
+            return (isNaN(v) || v < 0) ? 0 : v;
+        }
+
         function getTotalHours() {
-            var total = getExtraHours();
+            var total = getExtraHours() + getFixedHours();
             getHoursItems().forEach(function (i) { total += itemHours(i); });
             return roundHours(total);
         }
@@ -4747,6 +4803,8 @@
                 input.type = 'number';
                 input.min = '0';
                 input.step = '0.25';
+                input.disabled = true;
+                input.title = 'Si modifica nel listino: Impostazioni → Calcolatore';
                 input.value = hoursDefaults[row.key];
                 input.classList.toggle('edited', hoursDefaults[row.key] !== LISTINO_HOURS[row.key]);
                 input.addEventListener('input', function () {
@@ -4783,6 +4841,7 @@
             });
             hoursTotalEl.textContent = fmtHours(getTotalHours());
             hoursTabBadge.textContent = fmtHours(getTotalHours());
+            calcProjectCost(); // il costo progetto segue le ore suggerite se non ne hai impostate di tue
             renderMargin();
         }
 
@@ -4906,6 +4965,7 @@
         });
 
         hoursExtraInput.addEventListener('input', renderHours);
+        hoursFixedInput.addEventListener('input', function () { renderHours(); saveCostData(); });
 
         document.getElementById('hoursApply').addEventListener('click', function () {
             projectHoursInput.value = getTotalHours();
@@ -4914,6 +4974,7 @@
             projectHoursInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
 
+        document.getElementById('hoursResetDefaults').style.display = 'none'; // le ore stanno nel listino
         document.getElementById('hoursResetDefaults').addEventListener('click', function () {
             if (!confirm('Ripristinare tutte le ore del Master Listino Tempi? Le tue modifiche andranno perse.')) return;
             Object.keys(LISTINO_HOURS).forEach(function (k) { hoursDefaults[k] = LISTINO_HOURS[k]; });
@@ -6417,7 +6478,7 @@
                 },
                 hours: {
                     total: getTotalHours(),
-                    extra: getExtraHours(),
+                    extra: getExtraHours() + getFixedHours(),
                     items: getHoursItems().map(function (i) { return { key: i.key, desc: i.desc, hours: itemHours(i) }; })
                 },
                 margin: m ? {

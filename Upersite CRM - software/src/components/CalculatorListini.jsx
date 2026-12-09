@@ -10,6 +10,7 @@ import {
 const hint = { fontSize: '0.7rem', color: 'var(--text-tertiary)' };
 const row = { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' };
 const price = (n) => `€${String(n).replace('.', ',')}`;
+const hoursFmt = (n) => `${String(n).replace('.', ',')} h`;
 
 function downloadJson(data, name) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -120,7 +121,7 @@ export default function CalculatorListini({ settings, updateSettings }) {
                                     <summary style={{ cursor: 'pointer' }}>
                                         {changes.length} {changes.length === 1 ? 'voce diversa' : 'voci diverse'} {target ? 'dal listino che sostituisci' : 'da Standard'}
                                     </summary>
-                                    {changes.map(c => <div key={c.key}>{c.label}: {price(c.from)} → <strong>{price(c.to)}</strong></div>)}
+                                    {changes.map(c => { const f = c.key.startsWith('hrs_') ? hoursFmt : price; return <div key={c.key}>{c.label}: {f(c.from)} → <strong>{f(c.to)}</strong></div>; })}
                                 </details>
                                 {item.discarded.length > 0 && (
                                     <div style={{ ...hint, color: 'var(--danger)', marginTop: 4 }}>
@@ -146,7 +147,7 @@ export default function CalculatorListini({ settings, updateSettings }) {
                         ? <><strong>Standard non si modifica.</strong> Usa «Duplica» per creare un listino con prezzi tuoi.</>
                         : 'In giallo le voci diverse da Standard. Svuota una cella per tornare al prezzo Standard.'}{' '}
                     I preventivi salvati si riaprono con i loro prezzi (nel calcolatore puoi aggiornarli al listino in uso).
-                    Costi fissi, listino ore e redditività si modificano nelle loro tab dentro il calcolatore.
+                    Ogni voce ha prezzo, valore di mercato e ore di lavoro stimate, tutti nello stesso listino. Costi fissi e redditività si modificano nelle loro tab dentro il calcolatore.
                 </div>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                     <thead>
@@ -154,6 +155,7 @@ export default function CalculatorListini({ settings, updateSettings }) {
                             <th style={{ textAlign: 'left', padding: '4px 6px' }}>Voce</th>
                             <th style={{ textAlign: 'right', padding: '4px 6px', width: 110 }}>Prezzo €</th>
                             <th style={{ textAlign: 'right', padding: '4px 6px', width: 110 }}>Mercato €</th>
+                            <th style={{ textAlign: 'right', padding: '4px 6px', width: 90 }}>Ore</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -176,12 +178,13 @@ export default function CalculatorListini({ settings, updateSettings }) {
 function ListinoGroup({ group, overrides, disabled, onChange }) {
     return (
         <>
-            <tr><td colSpan={3} style={{ padding: '12px 6px 4px', fontWeight: 700, color: 'var(--text-secondary)' }}>{group.title}</td></tr>
+            <tr><td colSpan={4} style={{ padding: '12px 6px 4px', fontWeight: 700, color: 'var(--text-secondary)' }}>{group.title}</td></tr>
             {group.rows.map(r => (
                 <tr key={r.price} style={{ borderTop: '1px solid var(--border-light)' }}>
                     <td style={{ padding: '4px 6px' }}>{r.label}</td>
                     <td style={{ padding: '3px 6px' }}><PriceCell field={r.price} overrides={overrides} disabled={disabled} onChange={onChange} /></td>
                     <td style={{ padding: '3px 6px' }}>{r.market ? <PriceCell field={r.market} overrides={overrides} disabled={disabled} onChange={onChange} /> : null}</td>
+                    <td style={{ padding: '3px 6px' }}>{r.hours ? <PriceCell field={r.hours} overrides={overrides} disabled={disabled} onChange={onChange} unit="h" /> : null}</td>
                 </tr>
             ))}
         </>
@@ -189,7 +192,7 @@ function ListinoGroup({ group, overrides, disabled, onChange }) {
 }
 
 // Valore libero mentre si scrive, salvato all'uscita dalla cella (vuoto = torna al prezzo Standard)
-function PriceCell({ field, overrides, disabled, onChange }) {
+function PriceCell({ field, overrides, disabled, onChange, unit }) {
     const value = field in overrides ? overrides[field] : LISTINO_DEFAULTS[field];
     const [text, setText] = useState(null);
     const edited = field in overrides;
@@ -207,7 +210,7 @@ function PriceCell({ field, overrides, disabled, onChange }) {
             inputMode="decimal"
             disabled={disabled}
             value={text ?? String(value).replace('.', ',')}
-            title={edited ? `Standard: ${price(LISTINO_DEFAULTS[field])}` : undefined}
+            title={edited ? `Standard: ${unit === 'h' ? hoursFmt(LISTINO_DEFAULTS[field]) : price(LISTINO_DEFAULTS[field])}` : undefined}
             onChange={e => setText(e.target.value)}
             onBlur={commit}
             onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}

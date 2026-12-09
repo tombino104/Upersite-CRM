@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
-import { getMasterPassword, verifyMasterPassword, setMasterPassword, exportData, importData, formatBytes, getStorageInfo } from '../utils/storage';
+import { getMasterPassword, getMasterUsername, verifyMasterPassword, setMasterPassword, exportData, importData, formatBytes, getStorageInfo } from '../utils/storage';
 import { reencryptCredentials } from '../utils/credentialVault';
 import FolderPicker from './FolderPicker';
 import { APP_VERSION, formatVersionDisplay } from '../utils/version';
@@ -370,7 +370,7 @@ export default function SettingsModal({ settings, updateSettings, onClose, setCu
         setIsClearing(true);
         try {
             // Manteniamo la password master: il file dati è la fonte di verità
-            const empty = { customers: [], tags: [], settings: settings || {}, masterPassword: getMasterPassword() };
+            const empty = { customers: [], tags: [], settings: settings || {}, masterPassword: getMasterPassword(), masterUsername: getMasterUsername() || undefined };
             const ok = await importData(JSON.stringify(empty));
             if (!ok) {
                 setClearError('Impossibile cancellare i dati');
@@ -576,6 +576,24 @@ export default function SettingsModal({ settings, updateSettings, onClose, setCu
                                             )}
                                         </div>
                                     )}
+
+                                    <div style={{ display: 'flex', gap: '12px' }}>
+                                        <div className="detail-group" style={{ flex: 1 }}>
+                                            <label className="input-label">Giorni da tenere</label>
+                                            <input type="number" min="0" className="input"
+                                                value={settings.backupKeepDays || ''}
+                                                onChange={e => updateSettings({ backupKeepDays: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                                                placeholder="0 = tutti" />
+                                        </div>
+                                        <div className="detail-group" style={{ flex: 1 }}>
+                                            <label className="input-label">Backup da tenere per giorno</label>
+                                            <input type="number" min="0" className="input"
+                                                value={settings.backupKeepPerDay || ''}
+                                                onChange={e => updateSettings({ backupKeepPerDay: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                                                placeholder="0 = tutti" />
+                                        </div>
+                                    </div>
+                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)', marginTop: '-8px' }}>Dopo ogni backup i più vecchi oltre questi limiti vengono cancellati (la cartella di oggi e i backup "prima del ripristino" restano). Con 0 non si cancella nulla.</span>
 
                                     <button className="btn btn-primary"
                                         onClick={async () => {

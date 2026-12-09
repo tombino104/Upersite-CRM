@@ -42,6 +42,7 @@ if (!data.masterPassword) {
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
 fs.copyFileSync(file, `${file}.prima-del-reset-${stamp}`)
 delete data.masterPassword
+delete data.masterUsername // anche il nome utente: si sceglie di nuovo insieme alla nuova password
 const tmp = `${file}.tmp`
 fs.writeFileSync(tmp, protect(Buffer.from(JSON.stringify(data, null, 2), 'utf-8')))
 fs.renameSync(tmp, file)

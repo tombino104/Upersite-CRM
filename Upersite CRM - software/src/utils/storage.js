@@ -12,6 +12,8 @@ const STORAGE_KEY = 'upersite_crm_data';
 
 const MASTER_KEY = 'upersite_crm_master';
 
+const MASTER_USER_KEY = 'upersite_crm_master_user';
+
 // Header richiesto dal server locale per le richieste che modificano i dati (vedi vite.config.js)
 export const CRM_REQUEST_HEADERS = { 'Content-Type': 'application/json', 'X-Upersite-CRM': '1' };
 
@@ -28,17 +30,17 @@ export async function fetchAuthStatus() {
     }
 }
 
-// Verifica la password sul server e apre la sessione. { ok, error, retryAfter }
-export async function serverLogin(password) {
+// Verifica nome utente e password sul server e apre la sessione. { ok, error, retryAfter, needsUsername }
+export async function serverLogin(password, username = '') {
     try {
         const response = await fetch('/api/auth/login', {
             method: 'POST',
             headers: CRM_REQUEST_HEADERS,
-            body: JSON.stringify({ password })
+            body: JSON.stringify({ username, password })
         });
         const result = await response.json().catch(() => ({}));
         if (response.ok) return { ok: true };
-        return { ok: false, status: response.status, error: result.error, retryAfter: result.retryAfter };
+        return { ok: false, status: response.status, error: result.error, retryAfter: result.retryAfter, needsUsername: !!result.needsUsername };
     } catch {
         return { ok: false, status: 0, error: 'Il server del CRM non risponde' };
     }
@@ -245,9 +247,15 @@ export async function syncWithFileSystem({ adoptRevision = true } = {}) {
 
                 trySetLocalStorage(MASTER_KEY, data.masterPassword);
 
+                if (data.masterUsername) trySetLocalStorage(MASTER_USER_KEY, data.masterUsername);
+
+                else localStorage.removeItem(MASTER_USER_KEY);
+
             } else {
 
                 localStorage.removeItem(MASTER_KEY);
+
+                localStorage.removeItem(MASTER_USER_KEY);
 
             }
 
@@ -321,9 +329,11 @@ async function flushSaves() {
 
         const masterPassword = localStorage.getItem(MASTER_KEY);
 
+        const masterUsername = localStorage.getItem(MASTER_USER_KEY) || undefined;
+
         try {
 
-            const result = await postStorage({ ...data, masterPassword }, loadedRevision);
+            const result = await postStorage({ ...data, masterPassword, masterUsername }, loadedRevision);
 
             if (result.ok) {
 
@@ -396,6 +406,13 @@ function isHashedPassword(stored) {
 
 
 
+
+// Nome utente del login (copia dal file dati; la verifica la fa il server)
+export function getMasterUsername() {
+
+    return localStorage.getItem(MASTER_USER_KEY);
+
+}
 
 export function getMasterPassword() {
 
@@ -496,7 +513,7 @@ export function getBrowserPrefs() {
     try {
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key === STORAGE_KEY || key === MASTER_KEY) continue;
+            if (key === STORAGE_KEY || key === MASTER_KEY || key === MASTER_USER_KEY) continue;
             const value = localStorage.getItem(key);
             if (typeof value === 'string' && value.length <= 200000) prefs[key] = value;
         }
@@ -508,7 +525,7 @@ export function getBrowserPrefs() {
 export function applyBrowserPrefs(prefs) {
     if (!prefs || typeof prefs !== 'object') return;
     Object.entries(prefs).forEach(([key, value]) => {
-        if (key === STORAGE_KEY || key === MASTER_KEY || typeof value !== 'string') return;
+        if (key === STORAGE_KEY || key === MASTER_KEY || key === MASTER_USER_KEY || typeof value !== 'string') return;
         try { localStorage.setItem(key, value); } catch { /* spazio esaurito: preferenza saltata */ }
     });
 }

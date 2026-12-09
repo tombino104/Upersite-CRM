@@ -36,7 +36,7 @@ npm run build && npm start   # come in produzione: http://localhost:3000
 
 ## 🔐 2. Accesso e password master
 
-Al primo avvio crei la **password master**. È l'unica chiave del CRM e cifra anche le password della sezione **Accessi** dei clienti. Non è salvata in chiaro da nessuna parte.
+Al primo avvio crei il **nome utente** e la **password master**. È l'unica chiave del CRM e cifra anche le password della sezione **Accessi** dei clienti. Non è salvata in chiaro da nessuna parte.
 
 - Dopo un periodo di inattività il CRM si blocca e chiede di nuovo la password. Di base sono 5 minuti; si cambia in Impostazioni → Generale.
 - **⋯ → Blocca CRM** lo blocca subito (pausa pranzo).

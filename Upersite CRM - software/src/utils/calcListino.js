@@ -3,38 +3,39 @@
 // Nelle impostazioni si salvano i listini creati dall'utente (settings.calcListini), ognuno con le
 // sole voci diverse da Standard, e quello in uso (settings.calcListinoAttivo).
 // "_m" = valore di mercato mostrato al cliente come confronto.
+// "hrs_<voce>" = ore di lavoro stimate per quella voce (stesso listino dei prezzi: stessi listini, stesso import/export).
 
 export const LISTINO_GROUPS = [
     {
         title: 'Pacchetti',
         rows: [
-            { label: 'Base (3 pagine)', price: 'pkg_base', market: 'pkg_base_m' },
-            { label: 'Pro (5 pagine)', price: 'pkg_pro', market: 'pkg_pro_m' },
-            { label: 'Premium (10 pagine)', price: 'pkg_premium', market: 'pkg_premium_m' },
+            { label: 'Base (3 pagine)', price: 'pkg_base', market: 'pkg_base_m', hours: 'hrs_pkg_base' },
+            { label: 'Pro (5 pagine)', price: 'pkg_pro', market: 'pkg_pro_m', hours: 'hrs_pkg_pro' },
+            { label: 'Premium (10 pagine)', price: 'pkg_premium', market: 'pkg_premium_m', hours: 'hrs_pkg_premium' },
         ],
     },
     {
         title: 'Opzioni',
         rows: [
-            { label: 'Ottimizzazione SEO', price: 'seo', market: 'seo_m' },
-            { label: 'Social & Google Maps', price: 'social', market: 'social_m' },
-            { label: 'Pacchetto UI/UX (fino a 10 pagine)', price: 'uiux', market: 'uiux_m' },
-            { label: 'Pacchetto UI/UX (oltre 10 pagine)', price: 'uiux_large' },
-            { label: 'Area utente (Login)', price: 'user_area', market: 'user_area_m' },
-            { label: 'Blog / News', price: 'blog', market: 'blog_m' },
-            { label: 'Forum Community', price: 'forum', market: 'forum_m' },
-            { label: 'Eventi gratuiti', price: 'events', market: 'events_m' },
-            { label: 'Appuntamenti gratuiti', price: 'appointments', market: 'appointments_m' },
-            { label: 'Chatbot AI', price: 'chatbot', market: 'chatbot_m' },
-            { label: 'Newsletter', price: 'newsletter', market: 'newsletter_m' },
+            { label: 'Ottimizzazione SEO', price: 'seo', market: 'seo_m', hours: 'hrs_seo' },
+            { label: 'Social & Google Maps', price: 'social', market: 'social_m', hours: 'hrs_social' },
+            { label: 'Pacchetto UI/UX (fino a 10 pagine)', price: 'uiux', market: 'uiux_m', hours: 'hrs_uiux' },
+            { label: 'Pacchetto UI/UX (oltre 10 pagine)', price: 'uiux_large', hours: 'hrs_uiux_large' },
+            { label: 'Area utente (Login)', price: 'user_area', market: 'user_area_m', hours: 'hrs_user_area' },
+            { label: 'Blog / News', price: 'blog', market: 'blog_m', hours: 'hrs_blog' },
+            { label: 'Forum Community', price: 'forum', market: 'forum_m', hours: 'hrs_forum' },
+            { label: 'Eventi gratuiti', price: 'events', market: 'events_m', hours: 'hrs_events' },
+            { label: 'Appuntamenti gratuiti', price: 'appointments', market: 'appointments_m', hours: 'hrs_appointments' },
+            { label: 'Chatbot AI', price: 'chatbot', market: 'chatbot_m', hours: 'hrs_chatbot' },
+            { label: 'Newsletter', price: 'newsletter', market: 'newsletter_m', hours: 'hrs_newsletter' },
         ],
     },
     {
         title: 'Automazioni email',
         rows: [
-            { label: 'Singola (1 automazione)', price: 'auto_70', market: 'auto_70_m' },
-            { label: 'Base (fino a 2)', price: 'auto_130', market: 'auto_130_m' },
-            { label: 'Avanzata (fino a 5)', price: 'auto_300', market: 'auto_300_m' },
+            { label: 'Singola (1 automazione)', price: 'auto_70', market: 'auto_70_m', hours: 'hrs_auto_70' },
+            { label: 'Base (fino a 2)', price: 'auto_130', market: 'auto_130_m', hours: 'hrs_auto_130' },
+            { label: 'Avanzata (fino a 5)', price: 'auto_300', market: 'auto_300_m', hours: 'hrs_auto_300' },
             { label: 'Sconto Bundle Marketing con "Base"', price: 'discount_130' },
             { label: 'Sconto Bundle Marketing con "Avanzata"', price: 'discount_300' },
         ],
@@ -42,21 +43,21 @@ export const LISTINO_GROUPS = [
     {
         title: 'Lingue e pagine extra',
         rows: [
-            { label: 'Traduzioni: lingue 1-5 (per lingua)', price: 'lang_first', market: 'lang_m' },
+            { label: 'Traduzioni: lingue 1-5 (per lingua)', price: 'lang_first', market: 'lang_m', hours: 'hrs_lang_page' },
             { label: 'Traduzioni: dalla 6ª lingua (per lingua)', price: 'lang_next' },
-            { label: 'Pagine extra: prime 5 (per pagina)', price: 'page_first', market: 'page_m' },
+            { label: 'Pagine extra: prime 5 (per pagina)', price: 'page_first', market: 'page_m', hours: 'hrs_extra_page' },
             { label: 'Pagine extra: dalla 6ª (per pagina)', price: 'page_next' },
-            { label: 'SEO sulle pagine extra (per pagina)', price: 'seo_extra_page' },
+            { label: 'SEO sulle pagine extra (per pagina)', price: 'seo_extra_page', hours: 'hrs_seo_extra_page' },
         ],
     },
     {
         title: 'Animazioni custom e revisioni',
         rows: [
-            { label: 'Animazione S (cad.)', price: 'anim_s' },
-            { label: 'Animazione M (cad.)', price: 'anim_m' },
-            { label: 'Animazione L (cad.)', price: 'anim_l' },
-            { label: 'Animazione XL (cad., + costo extra)', price: 'anim_xl' },
-            { label: 'Round di revisione extra', price: 'revision' },
+            { label: 'Animazione S (cad.)', price: 'anim_s', hours: 'hrs_anim_s' },
+            { label: 'Animazione M (cad.)', price: 'anim_m', hours: 'hrs_anim_m' },
+            { label: 'Animazione L (cad.)', price: 'anim_l', hours: 'hrs_anim_l' },
+            { label: 'Animazione XL (cad., + costo extra)', price: 'anim_xl', hours: 'hrs_anim_xl' },
+            { label: 'Round di revisione extra', price: 'revision', hours: 'hrs_revision' },
         ],
     },
 ];
@@ -74,6 +75,8 @@ export const LISTINO_DEFAULTS = {
     page_first: 50, page_next: 70, page_m: 138, seo_extra_page: 25,
     anim_s: 30, anim_m: 50, anim_l: 90, anim_xl: 150,
     revision: 30,
+    // Ore per unità (Master Listino Tempi, punto medio delle forbici). lang_page = ore per lingua per pagina.
+    hrs_pkg_base: 9, hrs_pkg_pro: 14, hrs_pkg_premium: 23.5, hrs_seo: 2, hrs_seo_extra_page: 0.5, hrs_social: 0.5, hrs_uiux: 1.5, hrs_uiux_large: 2.5, hrs_anim_s: 0.75, hrs_anim_m: 1.5, hrs_anim_l: 4, hrs_anim_xl: 6, hrs_lang_page: 0.2, hrs_extra_page: 1.75, hrs_user_area: 0.5, hrs_blog: 0.75, hrs_forum: 1, hrs_events: 1.5, hrs_appointments: 1.5, hrs_newsletter: 2.5, hrs_chatbot: 4.5, hrs_auto_70: 1.5, hrs_auto_130: 3.5, hrs_auto_300: 7, hrs_revision: 1,
 };
 
 export const STANDARD_ID = 'standard';
@@ -213,6 +216,7 @@ export function diffListini(from, to) {
     LISTINO_GROUPS.forEach(g => g.rows.forEach(r => {
         labels[r.price] = r.label;
         if (r.market) labels[r.market] = `${r.label} (mercato)`;
+        if (r.hours) labels[r.hours] = `${r.label} (ore)`;
     }));
     return Object.keys(LISTINO_DEFAULTS).filter(k => a[k] !== b[k]).map(k => ({ key: k, label: labels[k] || k, from: a[k], to: b[k] }));
 }
