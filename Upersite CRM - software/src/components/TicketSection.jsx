@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { markdownToPlain, toMarkdown } from '../utils/noteMarkdown';
 import { generateId } from '../utils/storage';
 
 const TicketSection = ({ form, update, confirmDelete }) => {
@@ -78,7 +79,7 @@ const TicketSection = ({ form, update, confirmDelete }) => {
     };
 
     const getNoteSnippet = (noteText) => {
-        const text = noteText.replace(/<[^>]*>/g, '').substring(0, 50);
+        const text = markdownToPlain(toMarkdown(noteText)).substring(0, 50);
         return text.length > 50 ? text + '...' : text;
     };
 

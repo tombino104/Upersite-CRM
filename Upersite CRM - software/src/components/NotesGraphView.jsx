@@ -1,25 +1,15 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
+import { noteTitle, noteLinkTargets, toMarkdown } from '../utils/noteMarkdown';
 
-/* ── Utility: extract note title from HTML ── */
+/* ── Utility: titolo della nota (Markdown) ── */
 function getNoteTitle(note) {
-  const h1 = note.text?.match(/<h1[^>]*>(.*?)<\/h1>/i);
-  if (h1) return h1[1].replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim().substring(0, 40);
-  const text = (note.text || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
-  return text.substring(0, 40) || 'Nota senza titolo';
+  return noteTitle(toMarkdown(note.text), 40) || 'Nota senza titolo';
 }
 
-/* ── Utility: parse internal note links from HTML ── */
-function parseNoteLinks(html, noteId) {
+/* ── Utility: collegamenti interni tra note ── */
+function parseNoteLinks(text, noteId) {
   try {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html || '', 'text/html');
-    const links = doc.querySelectorAll('a[data-internal-id][data-internal-type="note"]');
-    const targets = new Set();
-    links.forEach(l => {
-      const tid = l.getAttribute('data-internal-id');
-      if (tid && tid !== noteId) targets.add(tid);
-    });
-    return Array.from(targets);
+    return [...new Set(noteLinkTargets(toMarkdown(text)).filter(id => id !== noteId))];
   } catch { return []; }
 }
 

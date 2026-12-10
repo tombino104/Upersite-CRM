@@ -27,6 +27,7 @@ import FloatingDock from './components/FloatingDock';
 import { resolveDock } from './components/dockItems.js';
 import { useCustomers, useInactivityTimeout, useSearch } from './hooks/useCustomers';
 import { exportData, importData, saveData, hasMasterPassword, triggerAutoBackup, SAVE_STATUS_EVENT, migrateQuotesToFolder, serverLogout } from './utils/storage';
+import { migrateCustomersToMarkdown, NOTES_FORMAT } from './utils/noteMarkdown';
 import { encryptPlainCredentials, clearCredentialKeys } from './utils/credentialVault';
 import { APP_VERSION, formatVersionDisplay, copyVersionToClipboard } from './utils/version';
 import { syncAISettings, setAIUsageListener, normalizeAISettings } from './utils/aiClient';
@@ -566,6 +567,39 @@ export default function App() {
       console.log(`[Preventivi] Spostati nella cartella i preventivi di ${ids.length} clienti`);
     }).catch(err => console.error('Spostamento preventivi non riuscito (riprovo al prossimo accesso):', err));
   }, [isLoggedIn, hasSynced, settings.backupPath, allCustomers, setCustomers]);
+
+  // Una volta sola: le note e le descrizioni dei task passano da HTML a Markdown.
+  // Prima si fa un backup completo (colori e allineamenti non esistono in Markdown); senza backup riuscito non si tocca nulla.
+  // Le note restano comunque leggibili: l'editor converte al volo quelle ancora in HTML.
+  const notesMigrationStarted = useRef(false);
+
+  useEffect(() => {
+    if (!isLoggedIn || !hasSynced || !settings.backupPath || settings.notesFormat === NOTES_FORMAT || notesMigrationStarted.current) return;
+    notesMigrationStarted.current = true;
+    const changes = migrateCustomersToMarkdown(allCustomers);
+    const ids = Object.keys(changes);
+    const finish = () => updateSettings({ notesFormat: NOTES_FORMAT });
+    if (ids.length === 0) { finish(); return; }
+    const original = Object.fromEntries(allCustomers.map(c => [c.id, c]));
+    triggerAutoBackup().then(result => {
+      if (!result || result.success === false) throw new Error(result?.error || 'backup non riuscito');
+      setCustomers(prev => prev.map(c => {
+        const ch = changes[c.id];
+        const old = original[c.id];
+        if (!ch) return c;
+        // Sostituisce solo ciò che non è stato modificato nel frattempo
+        return {
+          ...c,
+          ...(ch.notes && c.notes === old.notes && { notes: ch.notes }),
+          ...(ch.todo && c.todo === old.todo && { todo: ch.todo }),
+        };
+      }));
+      finish();
+      console.log(`[Note] Convertite in Markdown le note di ${ids.length} clienti (backup eseguito prima)`);
+    }).catch(err => {
+      console.error('Conversione note in Markdown non eseguita (riprovo al prossimo accesso):', err);
+    });
+  }, [isLoggedIn, hasSynced, settings.backupPath, settings.notesFormat, allCustomers, setCustomers, updateSettings]);
 
   // Avviso visibile se un salvataggio non va a buon fine
   const [saveIssue, setSaveIssue] = useState(null);

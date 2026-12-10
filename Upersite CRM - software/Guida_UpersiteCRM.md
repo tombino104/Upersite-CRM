@@ -70,7 +70,7 @@ Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se ch
 2. **Finanza:** totale del preventivo e rate con le scadenze. Prima di eliminare una rata, un file, un link o una credenziale il CRM chiede conferma.
 3. **Configurazione:** mostra in sola lettura la configurazione creata con il calcolatore (voci, sconto, IVA, totale, ore stimate, redditività). Per cambiarla: **🧮 Apri nel calcolatore**, modifica e premi di nuovo «➕ Aggiungi al cliente CRM».
 4. **File:** archivia documenti del cliente (es. carta d'identità); vedi quanto spazio occupano.
-5. **Note:** appunti formattati (grassetto, elenchi) con data e ora di salvataggio.
+5. **Note:** appunti in Markdown con anteprima dal vivo (titoli, grassetto, elenchi, checklist, tabelle, immagini), collegamenti tra note con `[[`, data e ora di salvataggio.
 6. **Più email:** "+ Aggiungi email" sotto il campo Email; tutti gli indirizzi sono cercabili.
 7. **Stato dei preventivi:** per ogni preventivo scegli *In attesa*, *Accettato* o *Rifiutato*.
 8. **Fogli ore (⏱️):** tabella delle ore lavorate con grafici, filtro per periodo, export CSV/PDF e **guadagno €/ora**. Se c'è una configurazione del calcolatore mostra anche le ore stimate e quelle residue (o lo sforamento).

@@ -1458,8 +1458,9 @@ body.custom-cursor-enabled [onclick],
 body.custom-cursor-enabled [onclick] *,
 body.custom-cursor-enabled .folder-internal-link,
 body.custom-cursor-enabled .folder-internal-link *,
-body.custom-cursor-enabled .rte-btn,
-body.custom-cursor-enabled .rte-btn *,
+body.custom-cursor-enabled .md-btn,
+body.custom-cursor-enabled .md-btn *,
+body.custom-cursor-enabled .cm-md-link,
 body.custom-cursor-enabled .tab-btn,
 body.custom-cursor-enabled .tab-btn *,
 body.custom-cursor-enabled .detail-tab,
@@ -1513,9 +1514,7 @@ body.custom-cursor-enabled input[type="url"],
 body.custom-cursor-enabled input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
 body.custom-cursor-enabled textarea,
 body.custom-cursor-enabled [contenteditable],
-body.custom-cursor-enabled [contenteditable] *,
-body.custom-cursor-enabled .rte-editor,
-body.custom-cursor-enabled .rte-editor * {
+body.custom-cursor-enabled [contenteditable] * {
   cursor: url('/mouse-icons/cursore-testo.png') 8 8, text !important;
 }
 

@@ -427,7 +427,7 @@ async function executeAction(action, context, crmActions) {
       if (!noteExists) return { success: false, detail: `Nota ${noteId} non trovata` };
       const notes = (customer.notes || []).map(n => {
         if (n.id === noteId) {
-          return { ...n, text: (n.text || '') + '\n' + (resolved.text || ''), updatedAt: new Date().toISOString() };
+          return { ...n, text: (n.text || '') + '\n\n' + (resolved.text || ''), updatedAt: new Date().toISOString() };
         }
         return n;
       });

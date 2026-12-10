@@ -2,7 +2,8 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 
 
-import RichTextEditor from './RichTextEditor';
+import MarkdownEditor from './MarkdownEditor';
+import { noteTitle, markdownToPlain, toMarkdown } from '../utils/noteMarkdown';
 
 import SmartReportModal from './SmartReportModal';
 
@@ -595,8 +596,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
     };
 
     const getNoteSnippet = (html) => {
-        const text = (html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
-        return text.length > 40 ? text.substring(0, 40) + '...' : text;
+        return noteTitle(toMarkdown(html), 40);
     };
 
     const renderTodoItem = (t, level = 0) => {
@@ -810,7 +810,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
                             <label className="todo-details-label">📝 Descrizione</label>
 
-                            <RichTextEditor
+                            <MarkdownEditor
 
                                 value={t.description || ''}
 
@@ -1111,7 +1111,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
     const searchTerm = todoSearch.trim().toLowerCase();
 
-    const stripHtml = (html) => (html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ');
+    const stripHtml = (md) => markdownToPlain(toMarkdown(md));
 
     const matchesSearch = (t) => !searchTerm
 
@@ -1301,7 +1301,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
                 if (task.description && task.description.trim()) {
 
-                    const desc = task.description.replace(/<[^>]*>/g, '').trim();
+                    const desc = markdownToPlain(toMarkdown(task.description)).trim();
 
                     if (desc) {
 
@@ -1353,11 +1353,11 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
                         if (isMarkdown) {
 
-                            content += `${indent}  - Note: ${notes.map(n => n.text.replace(/<[^>]*>/g, '').substring(0, 50) + '...').join(', ')}\n`;
+                            content += `${indent}  - Note: ${notes.map(n => markdownToPlain(toMarkdown(n.text)).substring(0, 50) + '...').join(', ')}\n`;
 
                         } else {
 
-                            content += `${indent}    Note: ${notes.map(n => n.text.replace(/<[^>]*>/g, '').substring(0, 50) + '...').join(', ')}\n`;
+                            content += `${indent}    Note: ${notes.map(n => markdownToPlain(toMarkdown(n.text)).substring(0, 50) + '...').join(', ')}\n`;
 
                         }
 
@@ -5264,7 +5264,7 @@ const NotesSection = React.memo(({ form, update, confirmDelete, newNote, setNewN
     }, [activeFilter]);
 
     const addNote = useCallback(() => {
-        const text = newNote.replace(/<[^>]*>/g, '').trim();
+        const text = markdownToPlain(newNote).trim();
         if (!text) return;
         const note = {
             id: generateId(),
@@ -5299,19 +5299,7 @@ const NotesSection = React.memo(({ form, update, confirmDelete, newNote, setNewN
         return d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     };
 
-    const getNoteSnippet = (html) => {
-        // Try to extract H1 first
-        const h1Match = html.match(/<h1[^>]*>(.*?)<\/h1>/i);
-        if (h1Match) {
-            const title = h1Match[1].replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
-            return title.length > 50 ? title.substring(0, 50) + '...' : title;
-        }
-        
-        // If no H1, extract text before first <br> or newline
-        const textBeforeBr = html.split(/<br\s*\/?>|\n/)[0];
-        const text = textBeforeBr.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
-        return text.length > 50 ? text.substring(0, 50) + '...' : text;
-    };
+    const getNoteSnippet = (md) => noteTitle(toMarkdown(md), 50);
 
     const filteredNotes = useMemo(() => {
         let base = notes;
@@ -5321,7 +5309,7 @@ const NotesSection = React.memo(({ form, update, confirmDelete, newNote, setNewN
 
         if (searchQuery) {
             const q = searchQuery.toLowerCase();
-            base = base.filter(n => n.text.toLowerCase().includes(q));
+            base = base.filter(n => markdownToPlain(toMarkdown(n.text)).toLowerCase().includes(q));
         }
 
         // Apply sorting
@@ -5455,7 +5443,7 @@ const NotesSection = React.memo(({ form, update, confirmDelete, newNote, setNewN
                 </div>
                 
                 <div className="notes-editor-card">
-                    <RichTextEditor value={newNote} onChange={setNewNote} onDirtyChange={setIsEditorDirty} onInternalLinkClick={onInternalLink} allFiles={form.files} allNotes={form.notes} />
+                    <MarkdownEditor value={newNote} onChange={setNewNote} onDirtyChange={setIsEditorDirty} onInternalLinkClick={onInternalLink} allFiles={form.files} allNotes={form.notes} />
                 </div>
 
                 <div className="notes-grid-title">
@@ -6464,7 +6452,7 @@ function NoteModal({ note, folders, onSave, onClose, onOpenFile, onOpenNote, all
                 </div>
 
                 <div style={{ marginBottom: '28px', minHeight: '450px', background: 'var(--bg-input)', borderRadius: '16px', padding: '4px' }}>
-                    <RichTextEditor
+                    <MarkdownEditor
                         value={text}
                         onChange={setText}
                         onDirtyChange={setIsDirty}

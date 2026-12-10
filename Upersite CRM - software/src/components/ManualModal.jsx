@@ -69,7 +69,7 @@ Clic su un cliente per aprire la scheda. Le modifiche ai campi si salvano con **
 - **Pagamenti**: importo del preventivo, rate (anche con lo strumento «rate avanzate» che divide l'importo con acconto e arrotondamenti), stato di ogni rata e i **preventivi** PDF/Word del cliente con lo stato In attesa / Accettato / Rifiutato.
 - **Accessi**: credenziali del cliente (servizio, utente, password), cifrate con la password master. La sezione si sblocca inserendo la password.
 - **Link**: link utili con etichetta e nota.
-- **Note**: note formattate con cartelle, ricerca, filtri rapidi e **grafo delle note**. Nell'editor usa **/Collega Nota** per collegare note e file; c'è anche il riassunto con l'AI.
+- **Note**: note in **Markdown** con anteprima dal vivo (come Obsidian): scrivi # Titolo, **grassetto**, - elenchi, - [ ] checklist e si formattano mentre scrivi; i simboli riappaiono dove sta il cursore. Digita **/** per i comandi, **[[** per collegare note e file, incolla o trascina un'immagine per inserirla. A destra c'è l'indice dei titoli. Cartelle, ricerca, filtri rapidi e **grafo delle note** come prima; l'AI è nel pulsante **AI** della barra (sul testo selezionato o su tutta la nota).
 - **To-Do**: attività con scadenza, sotto-task, ricorrenza (ogni settimana, mese, 3/6 mesi, anno), priorità e collegamenti a note e file. I todo dei clienti «Completato» spariscono dagli elenchi generali.
 - **Tickets**: richieste di assistenza aperte e chiuse, con note e link esterno.
 - **SmartReport**: report generato con l'AI (situazione attuale, problemi critici, prossime azioni).
@@ -172,8 +172,8 @@ Il pulsante verde mostra lo stato dei siti seguiti con **UptimeRobot**: online/o
         id: 'ia-intro', group: 'ia', icon: '🤖', title: 'Come funziona l\'IA nel CRM',
         text: `
 Le funzioni AI sono quattro e per ognuna scegli quale IA usare in **Impostazioni → Intelligenza artificiale → Quale IA per cosa**:
-- **Strumenti dell'editor**: Riscrivi, Migliora, Espandi, Traduci, Idee, Correggi grammatica sul testo selezionato (menu sul testo o **Ctrl+Shift+A**).
-- **Riassunto della nota**: pulsante «Riassumi» nella barra dell'editor e strumento Riassumi.
+- **Strumenti dell'editor**: Riscrivi, Migliora, Espandi, Traduci, Idee, Correggi grammatica sul testo selezionato (pulsante **AI** o **Ctrl+Maiusc+A**).
+- **Riassunto della nota**: pulsante **AI** senza testo selezionato, poi «Riassumi» (agisce su tutta la nota).
 - **Chat Upersite AI**: il pulsante ✨ in basso a destra. Riceve i dati del CRM scelti in «Dati inviati alla chat».
 - **SmartReport**: analisi del singolo cliente (scheda SmartReport). Il servizio si può cambiare anche per il singolo report.
 

@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import { markdownToPlain, toMarkdown } from '../utils/noteMarkdown';
 
 export default function TaskFilterModal({ customers, onClose, onSelectCustomer }) {
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -278,7 +279,7 @@ export default function TaskFilterModal({ customers, onClose, onSelectCustomer }
           
           // Add description if available
           if (task.description && task.description.trim()) {
-            const desc = task.description.replace(/<[^>]*>/g, '').trim();
+            const desc = markdownToPlain(toMarkdown(task.description)).trim();
             if (desc) {
               if (isMarkdown) {
                 content += `${indent}  - *${desc}*\n`;
@@ -304,9 +305,9 @@ export default function TaskFilterModal({ customers, onClose, onSelectCustomer }
             const notes = task.customer?.notes?.filter(n => task.linkedNotes.includes(n.id)) || [];
             if (notes.length > 0) {
               if (isMarkdown) {
-                content += `${indent}  - Note: ${notes.map(n => n.text.replace(/<[^>]*>/g, '').substring(0, 50) + '...').join(', ')}\n`;
+                content += `${indent}  - Note: ${notes.map(n => markdownToPlain(toMarkdown(n.text)).substring(0, 50) + '...').join(', ')}\n`;
               } else {
-                content += `${indent}    Note: ${notes.map(n => n.text.replace(/<[^>]*>/g, '').substring(0, 50) + '...').join(', ')}\n`;
+                content += `${indent}    Note: ${notes.map(n => markdownToPlain(toMarkdown(n.text)).substring(0, 50) + '...').join(', ')}\n`;
               }
             }
           }
