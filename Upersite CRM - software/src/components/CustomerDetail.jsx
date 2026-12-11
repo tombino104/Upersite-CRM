@@ -21,6 +21,7 @@ import IconComponent from './IconComponent';
 
 import NotesGraphView from './NotesGraphView';
 
+import { FREQUENCIES, dueInstallments, upcomingDates, todayIso } from '../utils/subscriptions';
 import { generateId, sanitizePositiveNumber, formatBytes, saveFile, verifyMasterPassword, PACKAGES, ADDONS, uploadQuote, fetchQuoteDataUrl, deleteQuote } from '../utils/storage';
 import { encryptSecret, decryptSecret } from '../utils/credentialVault';
 import { OPEN_STAGES, ARCHIVE_KINDS, DEFAULT_LEAD_SOURCES, DEFAULT_LOST_REASONS, stageOf, stageProbability, archiveKindLabel } from '../utils/leads';
@@ -2417,6 +2418,10 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
             update('installments', form.installments.filter(i => i.id !== id));
 
+        } else if (type === 'subscription') {
+
+            update('subscriptions', (form.subscriptions || []).filter(s => s.id !== id));
+
         } else if (type === 'credential') {
 
             update('credentials', form.credentials.filter(c => c.id !== id));
@@ -3715,7 +3720,9 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
                 </tbody>
                 <tfoot>
                     <tr><td colSpan={2}>Subtotale</td><td>{ccMoney(totals.subtotal)}</td></tr>
-                    {totals.discount > 0 && <tr className="cc-discount"><td colSpan={2}>Sconto Bundle Marketing</td><td>−{ccMoney(totals.discount)}</td></tr>}
+                    {/* Preventivi vecchi: solo "discount" (bundle). Nuovi: bundle e sconto scelto a mano separati */}
+                    {(totals.bundle ?? totals.discount) > 0 && <tr className="cc-discount"><td colSpan={2}>Sconto Bundle Marketing</td><td>−{ccMoney(totals.bundle ?? totals.discount)}</td></tr>}
+                    {totals.custom > 0 && <tr className="cc-discount"><td colSpan={2}>{totals.customLabel || 'Sconto'}</td><td>−{ccMoney(totals.custom)}</td></tr>}
                     {totals.vat > 0 && <tr><td colSpan={2}>IVA {totals.vat}%</td><td>{ccMoney(totals.taxes)}</td></tr>}
                     <tr className="cc-total"><td colSpan={2}>Totale</td><td>{ccMoney(totals.total)}</td></tr>
                 </tfoot>
@@ -3994,10 +4001,104 @@ const FinanceSection = React.memo(({ form, update, updateCustomer, settings, con
 
             </div>
 
+            <SubscriptionsBlock form={form} update={update} confirmDelete={confirmDelete} />
+
         </div>
 
     );
 
+});
+
+
+/* ── ABBONAMENTI RICORRENTI ── */
+
+const SubscriptionsBlock = React.memo(({ form, update, confirmDelete }) => {
+    const subs = form.subscriptions || [];
+    const [open, setOpen] = useState(false);
+    const [draft, setDraft] = useState({ description: '', amount: '', frequency: 'monthly', startDate: todayIso(), endDate: '' });
+    const today = todayIso();
+    const money = (n) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(parseFloat(n) || 0);
+    const dateIt = (iso) => iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('it-IT') : '';
+
+    // Le rate in scadenza si creano subito (poi ci pensa il server ogni giorno)
+    const generate = (list) => {
+        const result = dueInstallments({ subscriptions: list, installments: form.installments || [] }, todayIso());
+        update('subscriptions', result ? result.subscriptions : list);
+        if (result && result.added) update('installments', result.installments);
+    };
+
+    const draftValid = parseFloat(draft.amount) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(draft.startDate) && (!draft.endDate || draft.endDate >= draft.startDate);
+
+    const add = () => {
+        if (!draftValid) return;
+        const sub = { id: generateId(), description: draft.description.trim() || 'Abbonamento', amount: String(parseFloat(draft.amount)), frequency: draft.frequency, startDate: draft.startDate, endDate: draft.endDate || '', active: true, generatedUntil: null };
+        generate([...subs, sub]);
+        setDraft({ description: '', amount: '', frequency: 'monthly', startDate: todayIso(), endDate: '' });
+        setOpen(false);
+    };
+
+    const toggle = (id) => generate(subs.map(s => s.id === id ? { ...s, active: s.active === false } : s));
+
+    return (
+        <div className="detail-group" style={{ marginTop: '20px', borderTop: '1px solid var(--border-light)', paddingTop: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <label className="input-label" style={{ margin: 0 }}>🔁 Abbonamenti ricorrenti</label>
+                <button className="btn btn-secondary btn-sm" onClick={() => setOpen(o => !o)}>{open ? 'Chiudi' : '+ Nuovo abbonamento'}</button>
+            </div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-tertiary)', marginBottom: '10px' }}>
+                Le rate si creano da sole man mano che scadono (fino a 30 giorni prima), anche con il CRM chiuso.
+            </div>
+
+            {open && (
+                <div className="sub-form">
+                    <input className="input" placeholder="Descrizione (es. Hosting e assistenza)" value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} />
+                    <div className="sub-form-row">
+                        <input className="input" type="number" min="0" step="0.01" placeholder="€ a rata" value={draft.amount} onChange={e => setDraft({ ...draft, amount: sanitizePositiveNumber(e.target.value) })} />
+                        <select className="input" value={draft.frequency} onChange={e => setDraft({ ...draft, frequency: e.target.value })}>
+                            {Object.entries(FREQUENCIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                        </select>
+                    </div>
+                    <div className="sub-form-row">
+                        <label className="sub-lbl">Prima scadenza<input className="input" type="date" value={draft.startDate} onChange={e => setDraft({ ...draft, startDate: e.target.value })} /></label>
+                        <label className="sub-lbl">Fine (facoltativa)<input className="input" type="date" value={draft.endDate} onChange={e => setDraft({ ...draft, endDate: e.target.value })} /></label>
+                    </div>
+                    {draft.startDate && draft.startDate < today && <div className="sub-hint">La prima scadenza è nel passato: le rate già scadute verranno create come da pagare.</div>}
+                    {draft.endDate && draft.endDate < draft.startDate && <div className="sub-hint" style={{ color: 'var(--danger)' }}>La fine deve essere dopo la prima scadenza.</div>}
+                    <button className="btn btn-primary btn-sm" disabled={!draftValid} onClick={add}>Aggiungi abbonamento</button>
+                </div>
+            )}
+
+            {subs.length === 0 && !open && <div style={{ fontSize: '0.85rem', color: 'var(--text-tertiary)' }}>Nessun abbonamento.</div>}
+            {subs.map(s => {
+                const next = upcomingDates(s, today, 1)[0];
+                return (
+                    <div key={s.id} className={`sub-item ${s.active === false ? 'off' : ''}`}>
+                        <div className="sub-main">
+                            <strong>{s.description || 'Abbonamento'}</strong>
+                            <span>{money(s.amount)} · {FREQUENCIES[s.frequency]?.label?.toLowerCase() || s.frequency}</span>
+                            <span className="sub-next">
+                                {s.active === false ? 'In pausa' : next ? `Prossima scadenza ${dateIt(next)}` : 'Terminato'}
+                                {s.endDate ? ` · fino al ${dateIt(s.endDate)}` : ''}
+                            </span>
+                        </div>
+                        <button className="btn btn-ghost btn-sm" onClick={() => toggle(s.id)}>{s.active === false ? 'Riattiva' : 'Pausa'}</button>
+                        <button className="btn btn-ghost btn-icon-sm" title="Elimina l'abbonamento (le rate già create restano)" onClick={() => confirmDelete('subscription', s.id)}>✕</button>
+                    </div>
+                );
+            })}
+            <style>{`
+                .sub-form { display: flex; flex-direction: column; gap: 8px; background: var(--bg-input); border-radius: var(--radius-lg); padding: 12px; margin-bottom: 10px; }
+                .sub-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+                .sub-lbl { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.04em; }
+                .sub-hint { font-size: 0.78rem; color: var(--warning); }
+                .sub-item { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid var(--border-light); border-radius: var(--radius-md); margin-bottom: 6px; }
+                .sub-item.off { opacity: 0.55; }
+                .sub-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.88rem; }
+                .sub-main span { color: var(--text-secondary); font-size: 0.8rem; }
+                .sub-main .sub-next { color: var(--text-tertiary); }
+            `}</style>
+        </div>
+    );
 });
 
 /* ── CREDENTIALS ── */

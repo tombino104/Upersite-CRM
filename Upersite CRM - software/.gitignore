@@ -28,6 +28,8 @@ Dati/
 
 # Passkey (Touch ID / Face ID)
 crm_passkeys.json*
+crm_push.json*
+crm_mcp.json*
 
 # Docker: dati, backup e chiavi non vanno mai su git
 /data/

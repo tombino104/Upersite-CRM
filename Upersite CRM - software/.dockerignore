@@ -10,6 +10,8 @@ dist
 crm_data.json
 crm_data.json.*
 crm_passkeys.json*
+crm_push.json*
+crm_mcp.json*
 Dati
 data
 backups

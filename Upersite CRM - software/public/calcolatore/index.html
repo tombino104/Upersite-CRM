@@ -862,6 +862,7 @@
     }
 
     .client-field input,
+    .client-field select,
     .client-field textarea {
         width: 100%;
         border: 1px solid #dee2e6;
@@ -873,6 +874,7 @@
     }
 
     .client-field input:focus,
+    .client-field select:focus,
     .client-field textarea:focus {
         outline: none;
         border-color: #111;
@@ -2960,6 +2962,14 @@
 
                 </div>
 
+                <div class="summary-row" id="customDiscountRow" style="display: none; margin-bottom: 8px;">
+
+                    <span id="customDiscountLabel" style="color: #22c55e; font-weight: 500;">Sconto:</span>
+
+                    <span id="customDiscountValue" style="color: #22c55e; font-weight: 600;">-€0</span>
+
+                </div>
+
                 <div class="summary-total" id="totalPrice">€0</div>
 
                 <div class="market-comparison">
@@ -3071,6 +3081,38 @@
                         <label for="quoteVat">IVA %</label>
 
                         <input type="number" id="quoteVat" value="0" min="0" step="1">
+
+                    </div>
+
+                </div>
+
+                <div class="client-field-row" style="grid-template-columns: 1fr 1.4fr;">
+
+                    <div class="client-field">
+
+                        <label for="quoteDiscValue">Sconto</label>
+
+                        <div style="display:flex; gap:6px;">
+
+                            <input type="number" id="quoteDiscValue" value="0" min="0" step="any" style="flex:1; min-width:0;">
+
+                            <select id="quoteDiscType" style="width:56px; flex:none; border:1px solid #dee2e6; border-radius:6px; font-size:13px; font-family:inherit; background:#fff;">
+
+                                <option value="eur">€</option>
+
+                                <option value="pct">%</option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div class="client-field">
+
+                        <label for="quoteDiscLabel">Motivo (nel preventivo)</label>
+
+                        <input type="text" id="quoteDiscLabel" placeholder="Es. Sconto fedeltà" maxlength="60">
 
                     </div>
 
@@ -3364,6 +3406,9 @@
         var summaryCard = document.getElementById('summaryCard');
         var discountRow = document.getElementById('discountRow');
         var discountValueEl = document.getElementById('discountValue');
+        var customDiscountRow = document.getElementById('customDiscountRow');
+        var customDiscountLabelEl = document.getElementById('customDiscountLabel');
+        var customDiscountValueEl = document.getElementById('customDiscountValue');
         var upsellBox = document.getElementById('upsellBox');
         var upsellText = document.getElementById('upsellText');
 
@@ -3506,8 +3551,15 @@
         var clientContactInput = document.getElementById('clientContact');
         var quoteDateInput = document.getElementById('quoteDate');
         var quoteVatInput = document.getElementById('quoteVat');
+        var quoteDiscValueInput = document.getElementById('quoteDiscValue');
+        var quoteDiscTypeInput = document.getElementById('quoteDiscType');
+        var quoteDiscLabelInput = document.getElementById('quoteDiscLabel');
         var quoteTermsInput = document.getElementById('quoteTerms');
         var exportStatus = document.getElementById('exportStatus');
+        [quoteDiscValueInput, quoteDiscTypeInput, quoteDiscLabelInput].forEach(function (el) {
+            el.addEventListener('input', function () { if (!restoringConfig) updatePrice(); });
+            el.addEventListener('change', function () { if (!restoringConfig) updatePrice(); });
+        });
 
         function resetAddons() {
             checkboxes.forEach(function (c) {
@@ -4117,6 +4169,9 @@
 
             var discount = getBundleDiscount();
             total -= discount;
+            // Sconto scelto a mano nel preventivo: si vede subito anche nel totale
+            var customDiscountNow = getCustomDiscount(total);
+            total -= customDiscountNow;
 
             animateValue('total', currentVals.total, total, 400, totalPriceEl);
             animateValue('market', currentVals.market, marketTotal, 400, marketPriceEl);
@@ -4125,6 +4180,10 @@
             selectedCountEl.textContent = count;
 
             var totalSaving = marketTotal - total;
+
+            customDiscountRow.style.display = customDiscountNow > 0 ? 'flex' : 'none';
+            customDiscountLabelEl.textContent = (getCustomDiscountSetting().label || 'Sconto') + ':';
+            customDiscountValueEl.textContent = '-€' + customDiscountNow.toLocaleString('it-IT', { maximumFractionDigits: 2 });
 
             if (discount > 0) {
                 savingTextEl.textContent = 'Risparmi €' + totalSaving.toLocaleString('it-IT');
@@ -4479,9 +4538,11 @@
 
             // SCONTO BUNDLE
             var discount = getBundleDiscount();
-            if (discount > 0) {
+            var customDiscount = getCustomDiscount(getQuoteTotals(getQuoteItems()).subtotal - discount);
+            if (discount > 0 || customDiscount > 0) {
                 lines.push('SCONTI');
-                lines.push('  Bundle Marketing (SEO + Newsletter + Automazioni): -€' + discount);
+                if (discount > 0) lines.push('  Bundle Marketing (SEO + Newsletter + Automazioni): -€' + discount);
+                if (customDiscount > 0) lines.push('  ' + (getCustomDiscountSetting().label || 'Sconto sul preventivo') + ': -' + fmtEuro(customDiscount));
                 lines.push('');
             }
 
@@ -4710,13 +4771,41 @@
             return Math.min(num(quoteVatInput.value), 100);
         }
 
+        // Sconto scelto a mano (importo fisso o percentuale), mai oltre quello che resta da pagare
+        function getCustomDiscountSetting() {
+            var type = quoteDiscTypeInput.value === 'pct' ? 'pct' : 'eur';
+            var value = Math.max(num(quoteDiscValueInput.value), 0);
+            if (type === 'pct') value = Math.min(value, 100);
+            return { type: type, value: value, label: quoteDiscLabelInput.value.trim() };
+        }
+
+        function getCustomDiscount(base) {
+            var s = getCustomDiscountSetting();
+            base = Math.max(base, 0);
+            var amount = s.type === 'pct' ? base * s.value / 100 : Math.min(s.value, base);
+            return Math.round(amount * 100) / 100;
+        }
+
         function getQuoteTotals(items) {
             var subtotal = 0;
             items.forEach(function (i) { subtotal += i.amount || 0; });
-            var discount = getBundleDiscount();
+            var bundle = getBundleDiscount();
+            var custom = getCustomDiscount(subtotal - bundle);
+            // "discount" è lo sconto totale: così margine, testo e file lo contano già
+            var discount = bundle + custom;
             var vat = getVat();
             var taxes = (subtotal - discount) * vat / 100;
-            return { subtotal: subtotal, discount: discount, vat: vat, taxes: taxes, total: subtotal - discount + taxes };
+            return {
+                subtotal: subtotal, discount: discount, bundle: bundle, custom: custom,
+                customLabel: getCustomDiscountSetting().label,
+                vat: vat, taxes: taxes, total: subtotal - discount + taxes
+            };
+        }
+
+        // Etichetta della riga sconto nei file: quella scelta se c'è solo lo sconto manuale
+        function discountRowLabel(totals) {
+            if (totals.custom > 0 && !(totals.bundle > 0) && totals.customLabel) return ('SCONTO ' + totals.customLabel).toUpperCase().slice(0, 40);
+            return 'SCONTO';
         }
 
         /* === STIMA ORE === */
@@ -5173,7 +5262,7 @@
             }
             var totalsRows = [
                 ['SUBTOTALE', fmtEuro(q.totals.subtotal)],
-                ['SCONTO', fmtEuro(q.totals.discount)],
+                [discountRowLabel(q.totals), fmtEuro(q.totals.discount)],
                 ['(IVA)', String(q.totals.vat).replace('.', ',') + '%'],
                 ['TASSE', fmtEuro(q.totals.taxes)]
             ];
@@ -5309,7 +5398,7 @@
 
             var totalsData = [
                 ['SUBTOTALE', fmtEuro(q.totals.subtotal)],
-                ['SCONTO', fmtEuro(q.totals.discount)],
+                [discountRowLabel(q.totals), fmtEuro(q.totals.discount)],
                 ['(IVA)', String(q.totals.vat).replace('.', ',') + '%'],
                 ['TASSE', fmtEuro(q.totals.taxes)]
             ];
@@ -5422,7 +5511,7 @@
             var GREY_FONT = { name: 'Arial', size: 9, color: { argb: 'FF8C8C8C' } };
             totLabel(rSub, 'SUBTOTALE');
             set('D' + rSub, { formula: 'SUM(D' + firstItem + ':D' + lastItem + ')', result: q.totals.subtotal }, GREY_FONT, { numFmt: EURO });
-            totLabel(rDisc, 'SCONTO');
+            totLabel(rDisc, discountRowLabel(q.totals));
             set('D' + rDisc, q.totals.discount, GREY_FONT, { numFmt: EURO });
             totLabel(rVat, '(IVA)');
             set('D' + rVat, q.totals.vat / 100, GREY_FONT, { numFmt: '0%' });
@@ -5505,7 +5594,7 @@
             return {
                 package: getPackageType(),
                 client: { name: clientNameInput.value.trim(), contact: clientContactInput.value.trim() },
-                quote: { date: quoteDateInput.value, vat: getVat(), terms: quoteTermsInput.value },
+                quote: { date: quoteDateInput.value, vat: getVat(), terms: quoteTermsInput.value, discount: getCustomDiscountSetting() },
                 options: {
                     seo: seoCheck.checked, social: socialCheck.checked, uiux: animToggle.checked,
                     userArea: userAreaToggle.checked, blog: blogToggle.checked, forum: forumToggle.checked,
@@ -5628,6 +5717,11 @@
                 clientContactInput.value = String(c.contact || '');
                 quoteDateInput.value = /^\d{4}-\d{2}-\d{2}$/.test(q.date || '') ? q.date : todayIso();
                 quoteVatInput.value = Math.min(num(q.vat), 100);
+                var qd = q.discount || {};
+                quoteDiscTypeInput.value = qd.type === 'pct' ? 'pct' : 'eur';
+                quoteDiscValueInput.value = Math.max(num(qd.value), 0);
+                quoteDiscLabelInput.value = typeof qd.label === 'string' ? qd.label.slice(0, 60) : '';
+                updatePrice(); // lo sconto cambia il totale a schermo
                 quoteTermsInput.value = typeof q.terms === 'string' ? q.terms : DEFAULT_TERMS;
                 hoursExtraInput.value = num(s.hoursExtra);
                 projectHoursInput.value = num(s.projectHours);

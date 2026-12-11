@@ -4,13 +4,15 @@
 import { runWorkflow } from '../src/utils/workflowRunner.js'
 import { dueWorkflows, TICK_MS, CATCH_UP_MS } from '../src/utils/workflowSchedule.js'
 import { MAX_LOGS } from '../src/utils/engineMerge.js'
+import { dueInstallments, todayIso } from '../src/utils/subscriptions.js'
 
 // Quante scritture del motore si ricordano per aggiornare le finestre del CRM rimaste indietro.
 // Restano solo in memoria: contengono dati dei clienti, che sul disco sono cifrati.
 const MAX_JOURNAL = 2000
 
 // store: { read() → dati o null, write(dati), revision(), backup(), exportCopy() }
-export function createScheduler(store) {
+// hooks.digest(data, now): chiamata a ogni controllo (es. notifiche push delle scadenze)
+export function createScheduler(store, hooks = {}) {
   const journal = [] // { from, to, ops }
 
   // Lettura, modifica e scrittura senza pause in mezzo: nessun salvataggio può infilarsi
@@ -97,10 +99,29 @@ export function createScheduler(store) {
       l.workflowId === item.id && l.triggeredBy === item.eventType && new Date(l.startedAt).getTime() >= at)
   }
 
+  // Abbonamenti ricorrenti: una volta al giorno (e all'avvio) si creano le rate che stanno per scadere
+  let subscriptionsDay = null
+  function applySubscriptions(data, now) {
+    const today = todayIso(now)
+    if (subscriptionsDay === today) return
+    subscriptionsDay = today
+    let added = 0
+    for (const customer of data.customers || []) {
+      if (customer.archivedAt || !Array.isArray(customer.subscriptions) || !customer.subscriptions.length) continue
+      const result = dueInstallments(customer, today)
+      if (!result) continue
+      crmActions.updateCustomer(customer.id, { installments: result.installments, subscriptions: result.subscriptions })
+      added += result.added
+    }
+    if (added) console.log(`[CRM] Abbonamenti: create ${added} rate in scadenza`)
+  }
+
   function tick(now = new Date()) {
     try {
       const data = store.read()
       if (!data) { lastCheck = now; return }
+      try { applySubscriptions(data, now) } catch (e) { console.error(`[CRM] Abbonamenti non aggiornati: ${e.message}`) }
+      try { Promise.resolve(hooks.digest?.(data, now)).catch(e => console.error(`[CRM] Notifiche push non inviate: ${e.message}`)) } catch (e) { console.error(`[CRM] Notifiche push non inviate: ${e.message}`) }
       const lastRun = (id) => {
         const log = [...(data.workflowLogs || [])].reverse()
           .find(l => l.workflowId === id && l.triggeredBy === 'schedule.interval')

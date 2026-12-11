@@ -9,7 +9,7 @@
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.5.3-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.6.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -33,7 +33,9 @@
 ## Cosa fa
 
 - **Clienti** in vista Kanban (Prospect → In lavorazione → Completato → Sospeso), lista e tabella, con tag, logo e ricerca
-- **Finanza**: preventivi, rate e scadenze, transazioni recenti, dashboard con grafici e panoramica del business
+- **Finanza**: preventivi (con sconto a importo o percentuale), rate e scadenze, **abbonamenti ricorrenti** che creano da soli le rate, transazioni recenti, dashboard con grafici e panoramica del business
+- **Notifiche push** giornaliere delle scadenze (attività e rate), anche con il CRM chiuso
+- **Server MCP** di sola lettura, per consultare il CRM da un assistente AI
 - **Task** con priorità, scadenze e ricorrenza, matrice di Eisenhower e calendario
 - **Note** con editor ricco e grafo in stile Obsidian
 - **Ticket** per cliente e **fogli ore** con guadagno €/ora
@@ -137,6 +139,8 @@ Poi nelle impostazioni dell'app su Umbrel scegli la cartella, e nel CRM la selez
 - **Cifratura a riposo:** `crm_data.json`, le sue copie nei backup e i preventivi sono cifrati con AES-256-GCM. La chiave la dai tu e non sta nel codice né nei dati. Se la chiave manca o è sbagliata il server non parte, senza rovinare i dati.
 - **Credenziali dei clienti:** cifrate anche con la password master (AES-GCM, chiave da PBKDF2), quindi restano illeggibili anche a chi ha la chiave del server.
 - **Segreti:** le chiavi dei servizi AI restano sul server (`.env.local`), il browser parla solo con `/api/ai/*`. Il file `.env.local` e il calcolatore non sono cifrati.
+- **Notifiche push:** il server cifra il messaggio (RFC 8291) e lo manda solo ai servizi push noti (Google, Apple, Mozilla, Microsoft), senza seguire reindirizzamenti. Chiavi e dispositivi iscritti stanno in `crm_push.json` (cifrato come i dati). Servono https (o localhost); su iPhone e iPad il CRM va aggiunto alla schermata Home.
+- **Server MCP (sola lettura):** spento di default; si accende dalle Impostazioni → Sicurezza con la password master. Non esiste nessuno strumento che scrive o cancella. Le chiavi (`ucrm_…`) hanno un nome e una scadenza (30 giorni di default, massimo 365), si revocano subito e sul server resta solo l'impronta SHA-256 (`crm_mcp.json`). Escono solo campi scelti uno per uno: mai Accessi (credenziali), file, chiavi AI o password. Le richieste dal browser sono rifiutate (controllo Origin), c'è un limite di 60 richieste al minuto per chiave e un blocco dopo troppi tentativi sbagliati; ogni uso finisce nel registro e nel log. Indirizzo: `https://<il tuo indirizzo>/mcp`. Su Umbrel il percorso `/mcp` è dietro l'accesso di Umbrel, salvo che lo escludi nella configurazione del proxy.
 - Le note e le risposte dell'AI vengono ripulite con DOMPurify. Le richieste che modificano i dati richiedono un header interno e rifiutano le richieste cross-site.
 
 **Non sono cifrati:** i backup creati prima di attivare la cifratura (restano in chiaro dove sono), le configurazioni del calcolatore e `.env.local`.
@@ -190,8 +194,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.5.3-stable
-git push origin v2.5.3-stable
+git tag v2.6.0-stable
+git push origin v2.6.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.5.3-stable`, `2.5.3-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.6.0-stable`, `2.6.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

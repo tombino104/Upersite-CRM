@@ -9,6 +9,8 @@ import DockSettings from './DockSettings';
 import RestoreModal from './RestoreModal';
 import ManualModal from './ManualModal';
 import PasskeySettings from './PasskeySettings';
+import PushSettings from './PushSettings';
+import McpSettings from './McpSettings';
 
 // Schede delle Impostazioni: una sezione alla volta invece di un'unica pagina lunga
 const SETTINGS_TABS = [
@@ -537,6 +539,8 @@ export default function SettingsModal({ settings, updateSettings, onClose, setCu
                                 </form>
                             </div>
                             <PasskeySettings refreshKey={success} />
+                            <PushSettings />
+                            <McpSettings />
                                 </>
                             )}
 

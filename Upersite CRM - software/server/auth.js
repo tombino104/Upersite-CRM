@@ -287,5 +287,5 @@ export function createAuth({ readMasterPassword, writeMasterPassword, readUserna
     sendJson(res, 404, { error: 'Non trovato' })
   }
 
-  return { handle, isAllowed }
+  return { handle, isAllowed, checkPassword }
 }

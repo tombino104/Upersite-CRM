@@ -7,6 +7,8 @@
 import { createAiProxy } from './aiProxy.js'
 import { createAuth } from './auth.js'
 import { createScheduler } from './scheduler.js'
+import { createPush } from './push.js'
+import { createMcp } from './mcp.js'
 import { applyOps } from '../src/utils/engineMerge.js'
 import { isEnabled as encryptionEnabled, isEncrypted, encrypt, decryptIfNeeded, protect } from './vault.js'
 import crypto from 'crypto'
@@ -782,6 +784,20 @@ const passkeyStore = {
   write: (list) => writeStored(PASSKEYS_FILE, JSON.stringify(list, null, 2)),
 }
 
+// Notifiche push: chiavi del server e dispositivi iscritti, in un file a parte (cifrato come i dati)
+const PUSH_FILE = path.join(DATA_ROOT, 'crm_push.json')
+const pushStore = {
+  read: () => (fs.existsSync(PUSH_FILE) ? readJsonFile(PUSH_FILE) : null),
+  write: (state) => writeStored(PUSH_FILE, JSON.stringify(state, null, 2)),
+}
+
+// Server MCP (sola lettura): interruttore e chiavi di accesso (solo impronte), in un file a parte
+const MCP_FILE = path.join(DATA_ROOT, 'crm_mcp.json')
+const mcpStore = {
+  read: () => (fs.existsSync(MCP_FILE) ? readJsonFile(MCP_FILE) : null),
+  write: (state) => writeStored(MCP_FILE, JSON.stringify(state, null, 2)),
+}
+
 // File con le chiavi AI: lo legge e lo scrive solo il server. AI_ENV_FILE serve ai test per usare un file a parte.
 const AI_ENV_FILE = process.env.AI_ENV_FILE ? path.resolve(process.env.AI_ENV_FILE) : path.join(DATA_ROOT, '.env.local')
 
@@ -912,15 +928,84 @@ const engineStore = {
   },
 }
 
+// /api/mcp/*: gestione del server MCP dalle Impostazioni. Accenderlo e creare chiavi richiede la password master.
+function handleMcpAdmin(req, res, mcp, auth) {
+  res.setHeader('Content-Type', 'application/json')
+  res.setHeader('Cache-Control', 'no-store')
+  const route = req.url.split('?')[0].slice('/api/mcp/'.length)
+  const reply = (status, body) => { res.statusCode = status; res.end(JSON.stringify(body)) }
+  if (route === 'status' && req.method === 'GET') return reply(200, mcp.status())
+  if (req.method !== 'POST') return reply(404, { error: 'Non trovato' })
+  if (rejectForeignRequest(req, res)) return
+  const chunks = []
+  let size = 0
+  req.on('data', (c) => { size += c.length; if (size > 4096) req.destroy(); else chunks.push(c) })
+  req.on('end', async () => {
+    try {
+      let body
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}') } catch { return reply(400, { error: 'Richiesta non valida' }) }
+      if (route === 'revoke') { mcp.revokeToken(String(body.id || '')); return reply(200, mcp.status()) }
+      if (route === 'enable' || route === 'token') {
+        // Spegnere è sempre libero; accendere o creare una chiave richiede la password (la risposta d'errore la manda checkPassword)
+        if (!(route === 'enable' && body.enabled === false) && !(await auth.checkPassword(req, res, body.password))) return
+        if (route === 'enable') { mcp.setEnabled(body.enabled === true); return reply(200, mcp.status()) }
+        const token = mcp.createToken(body.name, body.days === undefined ? undefined : Number(body.days))
+        return reply(200, { ...mcp.status(), token })
+      }
+      reply(404, { error: 'Non trovato' })
+    } catch (e) {
+      if (!res.headersSent) reply(e.status || 500, { error: e.message || 'Errore' })
+    }
+  })
+}
+
+// /api/push/*: iscrizione di questo dispositivo alle notifiche, ora del riepilogo, prova
+function handlePush(req, res, push) {
+  res.setHeader('Content-Type', 'application/json')
+  res.setHeader('Cache-Control', 'no-store')
+  const route = req.url.split('?')[0].slice('/api/push/'.length)
+  const done = (promise) => Promise.resolve(promise).then(
+    (body) => res.end(JSON.stringify(body ?? { success: true })),
+    (e) => { res.statusCode = e.status || 500; res.end(JSON.stringify({ error: e.message || 'Errore' })) })
+  if (route === 'status' && req.method === 'GET') return done(push.status())
+  if (req.method !== 'POST') { res.statusCode = 404; res.end(JSON.stringify({ error: 'Non trovato' })); return }
+  if (rejectForeignRequest(req, res)) return
+  const chunks = []
+  let size = 0
+  req.on('data', (c) => { size += c.length; if (size > 8192) req.destroy(); else chunks.push(c) })
+  req.on('end', () => done((async () => {
+    let body
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}') } catch { throw Object.assign(new Error('Richiesta non valida'), { status: 400 }) }
+    if (route === 'subscribe') { push.subscribe(body.subscription, req.headers['user-agent']); return push.status() }
+    if (route === 'unsubscribe') { push.unsubscribe(body.endpoint); return push.status() }
+    if (route === 'settings') { push.setHour(Number(body.hour)); return push.status() }
+    if (route === 'test') {
+      if (!push.status().count) throw Object.assign(new Error('Nessun dispositivo iscritto: attiva prima le notifiche su questo dispositivo'), { status: 409 })
+      return push.sendAll({ title: 'Upersite CRM', body: 'Le notifiche funzionano.', tag: 'test' })
+    }
+    throw Object.assign(new Error('Non trovato'), { status: 404 })
+  })()))
+}
+
 // Middleware (req, res, next) per tutte le richieste /api/*; le altre passano a next().
 // middleware.scheduler: le automazioni a orario, da avviare con start()
 export function createApiMiddleware() {
   // Funzioni AI: il server inoltra le richieste ai servizi (LM Studio, Ollama, Gemini...) con le chiavi di .env.local
   const aiProxy = createAiProxy({ envFile: AI_ENV_FILE, rejectForeignRequest })
   const auth = createAuth({ readMasterPassword, writeMasterPassword, readUsername, writeUsername, passkeyStore })
-  const scheduler = createScheduler(engineStore)
+  const push = createPush({ store: pushStore })
+  const mcp = createMcp({ store: mcpStore, readData: () => (fs.existsSync(STORAGE_FILE) ? readJsonFile(STORAGE_FILE) : null) })
+  const scheduler = createScheduler(engineStore, { digest: (data, now) => push.maybeSendDigest(data, now) })
 
   const middleware = (req, res, next) => {
+        // Server MCP: ha chiavi proprie (non la sessione del CRM) e gestisce da solo i rifiuti
+        if (req.url.split('?')[0] === '/mcp') {
+          mcp.handle(req, res).catch((e) => {
+            console.error('[CRM] Errore del server MCP:', e.message)
+            if (!res.headersSent) { res.statusCode = 500; res.end(JSON.stringify({ error: 'Errore interno' })) }
+          })
+          return
+        }
         if (req.url.startsWith('/api/')) {
           if (rejectCrossSite(req, res)) return;
           // Login, logout e stato della sessione
@@ -942,6 +1027,10 @@ export function createApiMiddleware() {
         }
         if (req.url.startsWith('/api/ai/')) {
           aiProxy.handle(req, res);
+        } else if (req.url.startsWith('/api/mcp/')) {
+          handleMcpAdmin(req, res, mcp, auth);
+        } else if (req.url.startsWith('/api/push/')) {
+          handlePush(req, res, push);
         } else if (req.url === '/api/storage' && req.method === 'GET') {
           if (!fs.existsSync(STORAGE_FILE)) {
             res.end(JSON.stringify({}));
