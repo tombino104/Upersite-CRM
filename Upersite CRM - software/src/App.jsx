@@ -32,7 +32,7 @@ import { encryptPlainCredentials, clearCredentialKeys } from './utils/credential
 import { APP_VERSION, formatVersionDisplay, copyVersionToClipboard } from './utils/version';
 import { syncAISettings, setAIUsageListener, normalizeAISettings } from './utils/aiClient';
 import { recordUsage } from './utils/aiUsage';
-import { User, SquareCheck, Euro, TriangleAlert } from 'lucide-react';
+import { User, SquareCheck, Euro, TriangleAlert, CalendarDays, ListChecks, Ticket, Tag, List, LayoutGrid } from 'lucide-react';
 import MobileView from './components/MobileView';
 
 const PHONE_QUERY = '(max-width: 600px)';
@@ -727,6 +727,8 @@ export default function App() {
     );
   }
 
+  const openTicketsTotal = customers.reduce((count, customer) => count + (customer.tickets || []).filter(ticket => ticket.isOpen).length, 0);
+
   if (isPhone && !phoneFull) {
     return <MobileView customers={customers} onOpenFull={() => choosePhoneFull(true)} />;
   }
@@ -735,8 +737,8 @@ export default function App() {
     <div className="app-layout">
       {isPhone && (
         <button onClick={() => choosePhoneFull(false)} style={{
-          display: 'block', width: '100%', padding: '9px 12px', border: 'none', borderBottom: '1px solid var(--border-light)',
-          background: 'var(--bg-input)', color: 'var(--primary)', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer',
+          display: 'block', width: '100%', padding: '6px 12px', border: 'none', borderBottom: '1px solid var(--border-light)',
+          background: 'var(--bg-input)', color: 'var(--primary)', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer',
         }}>
           ‹ Torna alla vista semplice (sola lettura)
         </button>
@@ -770,7 +772,7 @@ export default function App() {
               </div>
             </div>
             <button
-              className="btn btn-ghost btn-icon-sm"
+              className="btn btn-ghost btn-icon-sm phone-hide"
               style={{ marginLeft: '12px', fontSize: '1.1rem', opacity: 0.8 }}
               onClick={() => setShowUserProfile(true)}
               title="Profilo Utente"
@@ -778,7 +780,7 @@ export default function App() {
               <User size={20} strokeWidth={1.75} aria-hidden="true" />
             </button>
             <button
-              className="btn btn-ghost btn-icon-sm"
+              className="btn btn-ghost btn-icon-sm phone-hide"
               style={{ marginLeft: '12px', fontSize: '1.1rem', opacity: 0.8 }}
               onClick={() => setShowCalendar(true)}
               title="Vista Calendario"
@@ -846,7 +848,7 @@ export default function App() {
         </div>
 
         <div className="app-header-right">
-          <div className="app-menu-wrapper" style={{ overflow: 'visible', marginRight: '16px' }}>
+          <div className="app-menu-wrapper phone-hide" style={{ overflow: 'visible', marginRight: '16px' }}>
             <button
               className="btn btn-secondary btn-sm"
               style={{ position: 'relative', overflow: 'visible', zIndex: 101 }}
@@ -861,7 +863,7 @@ export default function App() {
             </button>
           </div>
 
-          <div className="app-menu-wrapper" style={{ overflow: 'visible', marginRight: '16px' }}>
+          <div className="app-menu-wrapper phone-hide" style={{ overflow: 'visible', marginRight: '16px' }}>
             <button
               className="btn btn-secondary btn-sm"
               style={{ position: 'relative', overflow: 'visible', zIndex: 101 }}
@@ -916,7 +918,7 @@ export default function App() {
           </div>
 
           <button
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary btn-sm phone-hide"
             style={{ marginRight: '16px' }}
             onClick={() => setShowTagMenu(true)}
             title="Gestisci Tag"
@@ -927,7 +929,7 @@ export default function App() {
             </svg> Tag
           </button>
 
-          <div className="app-view-toggle">
+          <div className="app-view-toggle phone-hide">
             <button
               className={`app-view-btn ${viewMode === 'kanban' ? 'active' : ''}`}
               onClick={() => setViewMode('kanban')}
@@ -966,6 +968,26 @@ export default function App() {
             </button>
             {showExportMenu && (
               <div className="app-dropdown animate-scale-in">
+                <button className="app-dropdown-item phone-only" onClick={() => { setShowUserProfile(true); setShowExportMenu(false); }}>
+                  <User size={18} strokeWidth={1.75} aria-hidden="true" /> Profilo
+                </button>
+                <button className="app-dropdown-item phone-only" onClick={() => { setShowCalendar(true); setShowExportMenu(false); }}>
+                  <CalendarDays size={18} strokeWidth={1.75} aria-hidden="true" /> Calendario
+                </button>
+                <button className="app-dropdown-item phone-only" onClick={() => { setShowTaskFilter(true); setShowExportMenu(false); }}>
+                  <ListChecks size={18} strokeWidth={1.75} aria-hidden="true" /> Tutti i task
+                </button>
+                <button className="app-dropdown-item phone-only" onClick={() => { setShowTicketDashboard(true); setShowExportMenu(false); }}>
+                  <Ticket size={18} strokeWidth={1.75} aria-hidden="true" /> Ticket aperti{openTicketsTotal > 0 ? ` (${openTicketsTotal})` : ''}
+                </button>
+                <button className="app-dropdown-item phone-only" onClick={() => { setShowTagMenu(true); setShowExportMenu(false); }}>
+                  <Tag size={18} strokeWidth={1.75} aria-hidden="true" /> Tag
+                </button>
+                <button className="app-dropdown-item phone-only" onClick={() => { setViewMode(viewMode === 'kanban' ? 'list' : 'kanban'); setShowExportMenu(false); }}>
+                  {viewMode === 'kanban' ? <List size={18} strokeWidth={1.75} aria-hidden="true" /> : <LayoutGrid size={18} strokeWidth={1.75} aria-hidden="true" />}
+                  {viewMode === 'kanban' ? 'Vista elenco' : 'Vista per stato'}
+                </button>
+                <div className="app-dropdown-divider phone-only" />
                 <button className="app-dropdown-item" onClick={() => { setShowSettings(true); setShowExportMenu(false); }}>
                   <span className="material-symbols-outlined" style={{ marginRight: '8px', fontSize: '20px' }}>
                     settings
@@ -1499,6 +1521,50 @@ export default function App() {
 
           .app-main {
             padding: 16px 16px 96px;
+          }
+        }
+
+        /* ── Telefono: intestazione su una riga (logo, ricerca, notifiche, +, menu) ── */
+        @media (max-width: 600px) {
+          .app-header {
+            flex-wrap: nowrap;
+            align-items: center;
+            padding: 8px 10px;
+            gap: 8px;
+          }
+          .app-header-left { flex: none; }
+          .app-logo { gap: 0; }
+          .app-logo-icon { width: 34px; height: 34px; }
+          .app-header-center {
+            order: 0;
+            flex: 1 1 auto;
+            width: auto;
+            min-width: 0;
+          }
+          .app-search-input {
+            height: 38px;
+            padding-top: 0;
+            padding-bottom: 0;
+            font-size: 16px;
+          }
+          .app-header-right {
+            flex: none;
+            flex-wrap: nowrap;
+            gap: 6px;
+          }
+          .app-header-right .btn-primary {
+            width: 38px;
+            height: 38px;
+            min-height: 38px;
+            padding: 0;
+            justify-content: center;
+          }
+          .app-header-right .btn-icon { width: 34px; height: 38px; }
+          .app-header-right .btn-secondary { min-height: 38px; height: 38px; padding: 0 10px; }
+          .notif-dropdown { top: 58px !important; }
+          .app-dropdown-item { padding: 12px 16px; font-size: 0.95rem; }
+          .app-main {
+            padding: 10px 10px 92px;
           }
         }
         .notification-item:hover {

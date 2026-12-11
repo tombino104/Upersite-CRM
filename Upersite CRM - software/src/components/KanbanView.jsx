@@ -175,7 +175,11 @@ const KanbanView = memo(({ customers, onSelectCustomer, onUpdateCustomerStatus }
           .kanban-board { grid-template-columns: repeat(2, 1fr); }
         }
         @media (max-width: 600px) {
-          .kanban-board { grid-template-columns: 1fr; }
+          .kanban-board { grid-template-columns: 1fr; gap: 10px; min-height: 0; }
+          .kanban-board .kanban-column { border-width: 1px; border-radius: 12px; }
+          .kanban-board .kanban-column-header { padding: 8px 12px; }
+          .kanban-board .kanban-column-body { padding: 8px; gap: 6px; min-height: 0; }
+          .kanban-board .kanban-empty { padding: 12px; }
         }
 
         .kanban-column {

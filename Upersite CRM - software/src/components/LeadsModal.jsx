@@ -38,6 +38,20 @@ const css = `
 .lead-kpi { background: var(--bg-input); border-radius: 12px; padding: 8px 14px; }
 .lead-kpi b { display: block; font-size: 1.05rem; color: var(--text-primary); }
 .lead-kpi span { font-size: .7rem; color: var(--text-tertiary); }
+
+/* Telefono: titolo e chiusura in alto, comandi su una riga, numeri su una riga */
+@media (max-width: 600px) {
+  .lead-head { gap: 8px !important; margin-bottom: 10px !important; }
+  .lead-head h2 { flex: 1 1 calc(100% - 60px); font-size: 1.15rem !important; }
+  .lead-head .lead-close { order: 1; }
+  .lead-head .lead-views { order: 2; }
+  .lead-head .lead-spacer { display: none; }
+  .lead-head .lead-action { order: 3; font-size: .78rem; padding: 0 10px; }
+  .lead-kpis { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px !important; margin-bottom: 10px !important; }
+  .lead-kpi { padding: 6px 8px; min-width: 0; }
+  .lead-kpi b { font-size: .95rem; }
+  .lead-kpi span { display: block; font-size: .6rem; line-height: 1.2; }
+}
 `;
 
 function Field({ label, children, style }) {
@@ -220,20 +234,20 @@ export default function LeadsModal({
     <div className="modal-overlay animate-fade-in" onClick={onClose}>
       <style>{css}</style>
       <div className="modal-content animate-scale-in" style={{ maxWidth: 'none', width: '98vw', height: '94vh', maxHeight: '94vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 24 }} onClick={e => e.stopPropagation()}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+        <div className="lead-head" style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
           <h2 style={{ margin: 0, fontSize: '1.2rem' }}>🧲 Pipeline prospect</h2>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="lead-views" style={{ display: 'flex', gap: 6 }}>
             <button className={`btn btn-sm ${view === 'board' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setView('board')}>Fasi</button>
             <button className={`btn btn-sm ${view === 'list' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setView('list')}>Elenco</button>
           </div>
-          <div style={{ flex: 1 }} />
-          <button className="btn btn-secondary btn-sm" onClick={() => setShowSettings(s => !s)}>⚙️ Fonti e motivi</button>
-          <button className="btn btn-secondary btn-sm" onClick={onOpenArchive}>📦 Archivio</button>
-          <button className="btn btn-primary btn-sm" onClick={() => setEditing({ prospect: newProspect(generateId), isNew: true })}>+ Nuovo prospect</button>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
+          <div className="lead-spacer" style={{ flex: 1 }} />
+          <button className="btn btn-secondary btn-sm lead-action" onClick={() => setShowSettings(s => !s)}>⚙️ Fonti e motivi</button>
+          <button className="btn btn-secondary btn-sm lead-action" onClick={onOpenArchive}>📦 Archivio</button>
+          <button className="btn btn-primary btn-sm lead-action" onClick={() => setEditing({ prospect: newProspect(generateId), isNew: true })}>+ Nuovo prospect</button>
+          <button className="btn btn-ghost btn-sm lead-close" onClick={onClose}>✕</button>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+        <div className="lead-kpis" style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
           <div className="lead-kpi"><b>{prospects.length}</b><span>Prospect in pipeline</span></div>
           <div className="lead-kpi"><b>{eur(stats.pipelineValue)}</b><span>Valore in pipeline</span></div>
           <div className="lead-kpi"><b>{eur(stats.weightedPipeline)}</b><span>Valore pesato</span></div>

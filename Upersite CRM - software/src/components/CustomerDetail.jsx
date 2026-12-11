@@ -3158,7 +3158,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                     ) : (
 
-                        <button className="btn btn-ghost" onClick={() => { setArchiveKind(form.status === 'prospect' ? 'lost' : 'closed'); setArchiveReason(''); setShowArchive(true); }}><Archive size={16} strokeWidth={1.75} aria-hidden="true" /> Archivia</button>
+                        <button className="btn btn-ghost" title="Archivia" aria-label="Archivia" onClick={() => { setArchiveKind(form.status === 'prospect' ? 'lost' : 'closed'); setArchiveReason(''); setShowArchive(true); }}><Archive size={16} strokeWidth={1.75} aria-hidden="true" /> <span className="phone-hide">Archivia</span></button>
 
                     ))}
 
@@ -3222,11 +3222,11 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                             ) : (
 
-                                <button className="btn btn-ghost" style={{ color: 'var(--danger)' }}
+                                <button className="btn btn-ghost" style={{ color: 'var(--danger)' }} title="Elimina cliente" aria-label="Elimina cliente"
 
                                     onClick={() => confirmDelete('customer', form.id)}>
 
-                                    <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" /> Elimina cliente
+                                    <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" /> <span className="phone-hide">Elimina cliente</span>
 
                                 </button>
 

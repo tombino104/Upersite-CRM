@@ -466,6 +466,7 @@ export default function MonitorModal({ apiKey, onSaveApiKey, customers = [], onL
   return (
     <div
       ref={overlayRef}
+      className="phone-sheet-overlay"
       onClick={e => { if (e.target === overlayRef.current) onClose(); }}
       style={{
         position: 'fixed', inset: 0, zIndex: 1500,
@@ -474,7 +475,7 @@ export default function MonitorModal({ apiKey, onSaveApiKey, customers = [], onL
         animation: 'rmFadeIn 0.2s ease',
       }}
     >
-      <div style={{
+      <div className="phone-sheet" style={{
         background: 'var(--bg-primary, #fff)', borderRadius: 28,
         boxShadow: '0 40px 120px rgba(0,0,0,0.35), 0 0 0 1px rgba(16,185,129,0.1)',
         width: '96vw', maxWidth: tab === 'full' ? 1400 : 1080, height: tab === 'full' ? '93vh' : 'auto', maxHeight: '93vh',
@@ -482,7 +483,7 @@ export default function MonitorModal({ apiKey, onSaveApiKey, customers = [], onL
         animation: 'rmScaleIn 0.35s cubic-bezier(0.175,0.885,0.32,1.275)',
       }}>
         {/* Header */}
-        <div style={{
+        <div className="mon-head" style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap',
           padding: '18px 28px 14px',
           borderBottom: '1px solid var(--border-light, #e8e6de)',

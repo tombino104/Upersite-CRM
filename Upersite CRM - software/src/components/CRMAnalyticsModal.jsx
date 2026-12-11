@@ -316,6 +316,7 @@ export default function CRMAnalyticsModal({ customers = [], allCustomers = custo
   return (
     <div
       ref={overlayRef}
+      className="phone-sheet-overlay"
       onClick={e => { if (e.target === overlayRef.current) onClose(); }}
       style={{
         position: 'fixed', inset: 0, zIndex: 1500,
@@ -324,7 +325,7 @@ export default function CRMAnalyticsModal({ customers = [], allCustomers = custo
         animation: 'rmFadeIn 0.2s ease',
       }}
     >
-      <div style={{
+      <div className="phone-sheet" style={{
         background: 'var(--bg-primary, #fff)', borderRadius: 28,
         boxShadow: '0 40px 120px rgba(0,0,0,0.35), 0 0 0 1px rgba(31, 107, 79,0.1)',
         width: '96vw', maxWidth: 1180, maxHeight: '93vh', overflow: 'hidden',
@@ -334,7 +335,7 @@ export default function CRMAnalyticsModal({ customers = [], allCustomers = custo
         {/* Header */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: narrow ? '18px 16px 14px' : '28px 36px 20px',
+          padding: narrow ? '12px 14px 10px' : '28px 36px 20px',
           borderBottom: '1px solid var(--border-light, #e8e6de)',
           background: 'linear-gradient(135deg, rgba(31, 107, 79,0.04) 0%, transparent 60%)',
           flexShrink: 0,
@@ -343,7 +344,7 @@ export default function CRMAnalyticsModal({ customers = [], allCustomers = custo
             <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.14em', color: 'var(--primary, #1F6B4F)', textTransform: 'uppercase', marginBottom: 6 }}>
               Upersite CRM · Business Intelligence
             </div>
-            <h2 style={{ margin: 0, fontSize: narrow ? '1.45rem' : '2rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15 }}>
+            <h2 style={{ margin: 0, fontSize: narrow ? '1.25rem' : '2rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15 }}>
               Panoramica del Business
             </h2>
             <p style={{ margin: '6px 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>

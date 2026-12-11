@@ -1548,18 +1548,6 @@ body.custom-cursor-enabled [contenteditable] * {
     grid-template-columns: 1fr;
   }
 
-  /* Rete di sicurezza: nessuna finestra più larga dello schermo, anche quando la larghezza è scritta nel componente */
-  .modal-overlay {
-    padding: 8px;
-  }
-
-  .modal-content:not(.detail-modal) {
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box;
-    overflow-x: hidden;
-  }
-
   .modal-body {
     padding: 16px;
   }
@@ -1627,4 +1615,132 @@ body.custom-cursor-enabled [contenteditable] * {
   body {
     padding-top: env(safe-area-inset-top, 0px);
   }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   Telefono (fino a 600px): impaginazione compatta della versione completa.
+   Sul computer queste regole non valgono.
+   ══════════════════════════════════════════════════════════════════════ */
+.phone-only { display: none !important; }
+
+@media (max-width: 600px) {
+  /* Scala generale più piccola: tutto ciò che è in rem si riduce, gli spazi si stringono */
+  html { font-size: 14.5px; }
+  :root {
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-xl: 20px;
+    --space-2xl: 28px;
+    --radius-xl: 16px;
+    --radius-2xl: 18px;
+  }
+
+  .phone-hide { display: none !important; }
+  .phone-only { display: flex !important; }
+
+  /* ── Finestre: a tutto schermo come le schermate di un'app ── */
+  .modal-overlay {
+    padding: 0 !important;
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .modal-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    animation: phoneSheetIn 0.22s var(--ease-out) !important;
+  }
+
+  /* Le finestre con un margine interno grande lo riducono */
+  .modal-content[style*="padding: 2"], .modal-content[style*="padding: 3"] {
+    padding: 14px 14px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Le finestre piccole (conferme, domande) restano schede che salgono dal basso */
+  .modal-overlay:has(> .modal-content[style*="max-width: 3"]),
+  .modal-overlay:has(> .modal-content[style*="max-width: 4"]),
+  .modal-overlay:has(> .modal-content[style*="max-width: 5"]) {
+    align-items: flex-end !important;
+    background: rgba(23, 32, 28, 0.4);
+  }
+  .modal-content[style*="max-width: 3"],
+  .modal-content[style*="max-width: 4"],
+  .modal-content[style*="max-width: 5"] {
+    height: auto !important;
+    max-height: 92% !important;
+    border-radius: 18px 18px 0 0 !important;
+  }
+
+  .modal-header {
+    padding: 12px 14px !important;
+  }
+
+  .modal-content h2 { font-size: 1.2rem; }
+  .modal-content h3 { font-size: 1.1rem; }
+
+  /* Finestre con stile proprio (Panoramica, Monitoraggio, Calcolatore) */
+  .phone-sheet-overlay { align-items: stretch !important; padding-top: env(safe-area-inset-top, 0px); }
+  .phone-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Monitoraggio: titolo e pulsanti su una riga, schede sotto */
+  .mon-head { padding: 10px 12px !important; gap: 8px !important; }
+  .mon-head h2 { font-size: 1.2rem !important; }
+  .mon-head > div:first-child > div:first-child { display: none; }
+  .mon-head > div:nth-child(2) { order: 3; width: 100%; }
+
+  /* ── Schede dei clienti: compatte (le regole sono più specifiche di quelle della scheda) ── */
+  .app-main .customer-card {
+    padding: 10px 12px;
+    gap: 8px;
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  .app-main .customer-card:hover { transform: none; }
+  .app-main .customer-card-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    box-shadow: none;
+  }
+  .app-main .customer-card-top { gap: 10px; }
+  .app-main .customer-card-name { font-size: 0.95rem; }
+  .app-main .customer-card-meta { margin-top: 2px; }
+  .app-main .customer-card-meta .badge { font-size: 0.62rem; padding: 2px 7px; }
+  .app-main .customer-card-package,
+  .app-main .customer-card-tags,
+  .app-main .customer-card-hover-hint { display: none !important; }
+  .app-main .customer-card-finance { gap: 4px; padding-top: 6px; margin-top: 0; }
+  .app-main .customer-card-finance-row { font-size: 0.75rem; }
+  .app-main .customer-card .progress-bar { height: 4px; }
+
+  /* Scheda cliente: piè di pagina su una riga (archivia ed elimina diventano icone) */
+  .detail-modal .modal-footer { flex-wrap: nowrap; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .detail-modal .modal-footer .btn { padding: 0 12px; white-space: nowrap; }
+
+  /* ── Elementi generici più bassi ── */
+  .btn { min-height: 38px; }
+  .btn-sm { min-height: 34px; }
+  .badge { font-size: 0.65rem; }
+}
+
+@keyframes phoneSheetIn {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }

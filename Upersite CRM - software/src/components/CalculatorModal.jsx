@@ -708,6 +708,11 @@ const CALC_CSS = `
     border-top: 1px solid var(--border-light);
 }
 .ca-foot-hint { flex: 1; font-size: 0.82rem; color: var(--text-tertiary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+    .calc-shell { width: 100vw; height: 100%; border-radius: 0; box-shadow: none; }
+    .calc-overlay, .calc-overlay.modal-overlay { padding-top: env(safe-area-inset-top, 0px); }
+    .calc-head { padding: 8px 12px; }
+}
 @media (max-width: 520px) {
     .ca-stats, .ca-docs { grid-template-columns: 1fr; }
     .ca-foot-hint { display: none; }

@@ -2044,8 +2044,46 @@
     }
 
     @media (max-width: 700px) {
+        /* Telefono: margini stretti e i tre pacchetti affiancati */
+        .price-calculator {
+            padding: 10px;
+        }
+
+        .calc-header {
+            margin-bottom: 10px;
+        }
+
+        .calc-title {
+            font-size: 18px;
+        }
+
         .packages {
-            grid-template-columns: minmax(0, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .package {
+            padding: 8px 4px;
+        }
+
+        .package-name {
+            font-size: 13px;
+        }
+
+        .package-meta {
+            font-size: 10.5px;
+        }
+
+        .dashboard-grid {
+            gap: 10px;
+        }
+
+        .card {
+            padding: 12px;
+        }
+
+        .option {
+            padding: 6px 10px;
         }
 
         /* minmax(0, ...): senza, una colonna "1fr" non scende sotto la larghezza del suo contenuto e la pagina esce dallo schermo */
