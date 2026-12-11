@@ -114,9 +114,9 @@ export default function UserProfileModal({ isOpen, onClose, userProfile, onUpdat
                     <button className="btn btn-ghost btn-icon" onClick={handleCloseWithConfirm}>✕</button>
                 </div>
 
-                <div style={{ display: 'flex', gap: '24px' }}>
+                <div style={{ display: 'flex', gap: '24px', flexWrap: 'wrap' }}>
                     {/* Foto Profilo */}
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', margin: '0 auto' }}>
                         <div style={{ 
                             width: '120px', 
                             height: '120px', 
@@ -169,7 +169,7 @@ export default function UserProfileModal({ isOpen, onClose, userProfile, onUpdat
                     </div>
 
                     {/* Form Dati */}
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
                         <div>
                             <label style={{ display: 'block', marginBottom: '6px', fontWeight: 600, color: 'var(--text-primary)' }}>
                                 Nome Completo

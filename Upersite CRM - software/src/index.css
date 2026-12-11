@@ -1548,6 +1548,18 @@ body.custom-cursor-enabled [contenteditable] * {
     grid-template-columns: 1fr;
   }
 
+  /* Rete di sicurezza: nessuna finestra più larga dello schermo, anche quando la larghezza è scritta nel componente */
+  .modal-overlay {
+    padding: 8px;
+  }
+
+  .modal-content:not(.detail-modal) {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+
   .modal-body {
     padding: 16px;
   }

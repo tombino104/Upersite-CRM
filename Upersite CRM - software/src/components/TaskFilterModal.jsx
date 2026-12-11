@@ -357,7 +357,7 @@ export default function TaskFilterModal({ customers, onClose, onSelectCustomer }
     <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1200 }}>
       <div className="modal-content animate-scale-in" style={{ maxWidth: '1200px', width: '95vw', maxHeight: '90vh', padding: '24px' }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px 16px', flexWrap: 'wrap', minWidth: 0 }}>
             <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 6h18"></path>
@@ -399,7 +399,7 @@ export default function TaskFilterModal({ customers, onClose, onSelectCustomer }
         {/* Filters - Only show in list tab */}
         {activeTab === 'list' && (
           <div style={{ display: 'flex', gap: '16px', marginBottom: '20px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '200px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, flex: '1 1 160px' }}>
               <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Priorità</label>
               <div className="app-dropdown-wrapper">
                 <select 
@@ -415,7 +415,7 @@ export default function TaskFilterModal({ customers, onClose, onSelectCustomer }
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '250px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, flex: '1 1 160px' }}>
               <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Cliente</label>
               <div className="app-dropdown-wrapper">
                 <select 
@@ -535,7 +535,7 @@ export default function TaskFilterModal({ customers, onClose, onSelectCustomer }
                 <div style={{ fontSize: '0.9rem' }}>Prova a cambiare i filtri per vedere più risultati</div>
               </div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table className="task-list-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ background: 'var(--bg-input)', borderBottom: '2px solid var(--border)' }}>
                     <th style={{ padding: '12px', textAlign: 'left', fontWeight: 600, color: 'var(--text-primary)' }}>Task</th>
@@ -613,7 +613,7 @@ export default function TaskFilterModal({ customers, onClose, onSelectCustomer }
         ) : (
           /* Eisenhower Matrix */
           <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', minHeight: '400px' }}>
+            <div className="eisenhower-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', minHeight: '400px' }}>
               {/* Q1: Urgent + Important */}
               <div style={{ 
                 border: '2px solid var(--danger)', 
@@ -886,6 +886,17 @@ export default function TaskFilterModal({ customers, onClose, onSelectCustomer }
             white-space: normal;
             max-width: 300px;
             word-wrap: break-word;
+          }
+
+          @media (max-width: 600px) {
+            .eisenhower-grid { grid-template-columns: 1fr !important; min-height: 0 !important; }
+
+            /* Telefono: ogni riga diventa una scheda (task, cliente, priorità e scadenza), senza scorrere di lato */
+            .task-list-table thead { display: none; }
+            .task-list-table, .task-list-table tbody { display: block; width: 100%; }
+            .task-list-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 10px; }
+            .task-list-table td { display: block; padding: 0 !important; white-space: normal !important; max-width: none !important; }
+            .task-list-table td:nth-child(1) { flex: 1 1 100%; }
           }
 
           @media (max-width: 768px) {

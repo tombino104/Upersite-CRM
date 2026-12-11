@@ -287,6 +287,13 @@ function StatusRow({ label, count, total, color }) {
 export default function CRMAnalyticsModal({ customers = [], allCustomers = customers, onClose }) {
   const overlayRef = useRef(null);
   const [openExp, setOpenExp] = useState(null);
+  const [vw, setVw] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setVw(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const narrow = vw <= 600;
 
   useEffect(() => {
     const h = (e) => { if (e.key === 'Escape') onClose(); };
@@ -327,7 +334,7 @@ export default function CRMAnalyticsModal({ customers = [], allCustomers = custo
         {/* Header */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '28px 36px 20px',
+          padding: narrow ? '18px 16px 14px' : '28px 36px 20px',
           borderBottom: '1px solid var(--border-light, #e8e6de)',
           background: 'linear-gradient(135deg, rgba(31, 107, 79,0.04) 0%, transparent 60%)',
           flexShrink: 0,
@@ -336,7 +343,7 @@ export default function CRMAnalyticsModal({ customers = [], allCustomers = custo
             <div style={{ fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.14em', color: 'var(--primary, #1F6B4F)', textTransform: 'uppercase', marginBottom: 6 }}>
               Upersite CRM · Business Intelligence
             </div>
-            <h2 style={{ margin: 0, fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15 }}>
+            <h2 style={{ margin: 0, fontSize: narrow ? '1.45rem' : '2rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.15 }}>
               Panoramica del Business
             </h2>
             <p style={{ margin: '6px 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
@@ -354,14 +361,16 @@ export default function CRMAnalyticsModal({ customers = [], allCustomers = custo
         </div>
 
         {/* Body scrollabile */}
-        <div style={{ overflow: 'auto', flex: 1, padding: '28px 36px 32px' }}>
+        <div style={{ overflow: 'auto', flex: 1, padding: narrow ? '18px 14px 24px' : '28px 36px 32px' }}>
 
           {/* Riga principale: Radar + destra */}
-          <div style={{ display: 'flex', gap: 36, flexWrap: 'wrap', alignItems: 'flex-start', marginBottom: 32 }}>
+          <div style={{ display: 'flex', gap: narrow ? 20 : 36, flexWrap: 'wrap', alignItems: 'flex-start', marginBottom: 32 }}>
 
             {/* Radar */}
-            <div style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <RadarChart data={radarData} size={460} />
+            <div style={{ flex: '0 0 auto', maxWidth: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div style={narrow ? { padding: '0 34px' } : undefined}>
+                <RadarChart data={radarData} size={narrow ? Math.max(200, Math.min(460, vw - 135)) : 460} />
+              </div>
               {/* Legenda */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px', justifyContent: 'center', marginTop: 12 }}>
                 {radarData.map((d, i) => (

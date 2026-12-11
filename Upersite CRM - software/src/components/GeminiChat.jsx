@@ -577,12 +577,6 @@ ${JSON.stringify(dbSummary)}`;
                 .gemini-fab:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(23, 32, 28, 0.3); }
                 .gemini-fab.active { background: var(--text-primary); }
 
-                /* Telefono: pulsante più piccolo, sopra la barra dei pulsanti; finestra larga quanto lo schermo */
-                @media (max-width: 768px) {
-                    .gemini-chat-root { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); right: 12px; }
-                    .gemini-fab { width: 46px; height: 46px; font-size: 1.25rem; }
-                    .gemini-window { width: calc(100vw - 24px); height: min(600px, calc(100vh - 150px)); bottom: 58px; }
-                }
 
                 /* Window */
                 .gemini-window {
@@ -895,6 +889,15 @@ ${JSON.stringify(dbSummary)}`;
                 }
                 .gemini-input-area button:not(:disabled):hover {
                     transform: scale(1.08); filter: brightness(1.1);
+                }
+
+                /* Telefono: pulsante più piccolo, sopra la barra dei pulsanti; finestra larga quanto lo schermo */
+                @media (max-width: 768px) {
+                    .gemini-chat-root { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); right: 12px; }
+                    .gemini-fab { width: 46px; height: 46px; font-size: 1.25rem; }
+                    .gemini-window { width: calc(100vw - 24px); height: min(600px, calc(100vh - 150px)); bottom: 58px; }
+                    .gemini-window.fullscreen.open { width: calc(100vw - 16px); height: calc(100vh - 16px); top: 8px; left: 8px; }
+                    .gemini-history-panel { width: min(320px, 85vw); }
                 }
             `}</style>
         </div>

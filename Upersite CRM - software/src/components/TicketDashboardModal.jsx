@@ -74,7 +74,7 @@ export default function TicketDashboardModal({ customers, onClose, onSelectCusto
                 {/* Priority Filter */}
                 <div style={{ marginBottom: '20px' }}>
                     <label style={{ marginRight: '12px', fontSize: '0.9rem' }}>Filtra per priorità:</label>
-                    <div style={{ display: 'inline-flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
                         <button
                             className={`btn btn-sm ${priorityFilter === 'all' ? 'btn-primary' : 'btn-ghost'}`}
                             onClick={() => setPriorityFilter('all')}
