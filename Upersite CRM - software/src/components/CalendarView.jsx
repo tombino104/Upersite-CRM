@@ -126,7 +126,7 @@ export default function CalendarView({ customers, onClose, onSelectCustomer, ini
         </header>
 
         <main className="calendar-modal-body">
-          {view === 'Mese' && <MonthView date={currentDate} events={allEvents} onOpenClient={(customer) => {
+          {view === 'Mese' && <MonthView date={currentDate} events={allEvents} onPickDay={(d) => { setCurrentDate(d); setView('Giorno'); }} onOpenClient={(customer) => {
     onSelectCustomer(customer);
     handleClose();
     setTimeout(() => {
@@ -216,6 +216,22 @@ export default function CalendarView({ customers, onClose, onSelectCustomer, ini
         .event-card input:focus { border-color: var(--primary); }
         .event-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; }
 
+        /* Telefono: calendario a tutto schermo, intestazione su più righe, mese compatto, settimana in colonna */
+        @media (max-width: 768px) {
+          .calendar-overlay { padding: 0; }
+          .calendar-fullscreen-modal { width: 100vw; height: 100dvh; border-radius: 0; border: none; }
+          .calendar-modal-header { flex-wrap: wrap; gap: 10px; padding: 12px 14px; }
+          .modal-header-left { min-width: 0; flex: 1; gap: 12px; }
+          .modal-title { font-size: 1.15rem; letter-spacing: -0.5px; }
+          .modal-header-right { min-width: 0; order: 2; }
+          .modal-header-center { order: 3; width: 100%; flex-direction: column; align-items: stretch; gap: 8px; }
+          .nav-group { justify-content: space-between; }
+          .view-tabs { width: 100%; }
+          .view-tab { flex: 1; padding: 7px 4px; font-size: 0.75rem; }
+          .chip { padding: 5px 9px; }
+          .calendar-modal-body { padding: 10px; }
+          .event-card { width: 92vw; padding: 20px; border-radius: 22px; }
+        }
         .event-strip.global-event { border-color: #6fa88e; background: rgba(162, 155, 254, 0.1); }
         .w-event.global-event { border-color: #6fa88e; }
         .day-entry.global-event { border-color: #6fa88e; background: rgba(162, 155, 254, 0.05); }
@@ -224,7 +240,7 @@ export default function CalendarView({ customers, onClose, onSelectCustomer, ini
   );
 }
 
-function MonthView({ date, events, onOpenClient }) {
+function MonthView({ date, events, onOpenClient, onPickDay }) {
   const years = date.getFullYear();
   const months = date.getMonth();
   const firstDay = new Date(years, months, 1).getDay();
@@ -249,7 +265,8 @@ function MonthView({ date, events, onOpenClient }) {
           const dayEvents = cell.current ? events.filter(e => isSameDay(e.date, cell.date)) : [];
           const isToday = cell.current && isSameDay(cell.date, new Date());
           return (
-            <div key={idx} className={`grid-cell ${cell.current ? '' : 'faded'} ${isToday ? 'current-day' : ''}`}>
+            <div key={idx} className={`grid-cell ${cell.current ? '' : 'faded'} ${isToday ? 'current-day' : ''}`}
+              onClick={() => { if (cell.current && window.matchMedia?.('(max-width: 768px)').matches) onPickDay?.(cell.date); }}>
               <div className="cell-num">{cell.day}</div>
               <div className="cell-events">
                 {dayEvents.map(e => (
@@ -304,6 +321,15 @@ function MonthView({ date, events, onOpenClient }) {
         .event-strip.payment.overdue { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
         .event-strip.todo { border-color: var(--info); background: var(--info-bg); color: var(--info); }
         .event-strip.done { opacity: 0.4; text-decoration: line-through; }
+        @media (max-width: 768px) {
+          .grid-header-labels { gap: 3px; margin-bottom: 8px; }
+          .label-text { letter-spacing: 0; font-size: 0.6rem; }
+          .grid-scroll-body { gap: 3px; padding-right: 0; grid-auto-rows: minmax(58px, 1fr); }
+          .grid-cell { padding: 4px; border-radius: 10px; cursor: pointer; }
+          .cell-num { font-size: 0.75rem; margin-bottom: 3px; }
+          /* i titoli non entrano in una cella stretta: restano barrette colorate, il dettaglio è nel giorno */
+          .event-strip { pointer-events: none; font-size: 0; line-height: 0; height: 5px; min-height: 5px; padding: 0; border-radius: 3px; }
+        }
       `}</style>
     </div>
   );
@@ -368,6 +394,13 @@ function WeekView({ date, events, onOpenClient }) {
         .w-event.todo { border-color: var(--info); }
         .w-client { font-size: 0.6rem; font-weight: 800; color: var(--text-tertiary); text-transform: uppercase; margin-bottom: 3px; }
         .w-title { font-size: 0.8rem; font-weight: 700; color: var(--text-primary); white-space: normal; overflow: visible; text-overflow: initial; }
+        @media (max-width: 768px) {
+          .week-grid-compact { grid-template-columns: 1fr; gap: 10px; overflow-y: auto; align-content: start; }
+          .week-box { border-radius: 16px; flex: none; overflow: visible; }
+          .week-head { padding: 10px 14px; display: flex; align-items: baseline; gap: 10px; }
+          .w-date { font-size: 1.1rem; }
+          .week-list { flex: none; overflow: visible; padding: 8px 10px; }
+        }
       `}</style>
     </div>
   );
@@ -420,6 +453,14 @@ function DayView({ date, events, onOpenClient }) {
         .entry-client { font-size: 0.7rem; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 1.5px; }
         .entry-title { font-size: 1.2rem; font-weight: 700; color: var(--text-primary); white-space: normal; overflow: visible; text-overflow: initial; }
         .entry-go { font-size: 0.75rem; font-weight: 800; color: var(--text-tertiary); }
+        @media (max-width: 768px) {
+          .day-list-container { gap: 10px; }
+          .day-entry { gap: 12px; padding: 14px; border-radius: 20px; }
+          .day-entry:hover { transform: none; }
+          .entry-icon { flex: none; width: 40px; height: 40px; font-size: 1.2rem; border-radius: 12px; }
+          .entry-title { font-size: 1rem; }
+          .entry-go { display: none; }
+        }
       `}</style>
     </div>
   );

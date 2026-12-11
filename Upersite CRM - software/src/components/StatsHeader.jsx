@@ -123,10 +123,6 @@ const StatsHeader = memo(({ customers, onOpenCharts, onOpenClients, onOpenOverdu
           .stats-header { grid-template-columns: repeat(2, 1fr); }
         }
 
-        @media (max-width: 500px) {
-          .stats-header { grid-template-columns: 1fr; }
-        }
-
         .stat-card {
           display: flex;
           align-items: center;
@@ -179,6 +175,19 @@ const StatsHeader = memo(({ customers, onOpenCharts, onOpenClients, onOpenOverdu
           color: var(--text-secondary);
           font-weight: 500;
           margin-top: 2px;
+        }
+
+        /* Telefono: l'incasso a tutta larghezza e i tre contatori in fila, così i clienti compaiono subito sotto */
+        @media (max-width: 500px) {
+          .stats-header { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+          .stats-header .stat-card:nth-child(2) { grid-column: 1 / -1; order: -1; }
+          .stat-card { padding: 10px 12px; gap: 10px; }
+          .stat-card:not(:nth-child(2)) { flex-direction: column; align-items: flex-start; gap: 4px; }
+          .stat-card:not(:nth-child(2)) .stat-icon { display: none; }
+          .stat-icon { width: 34px; height: 34px; }
+          .stat-icon svg { width: 17px; height: 17px; }
+          .stat-value { font-size: 1.15rem; }
+          .stat-label { font-size: 0.7rem; margin-top: 0; }
         }
 
       `}</style>

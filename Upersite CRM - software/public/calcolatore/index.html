@@ -2045,11 +2045,23 @@
 
     @media (max-width: 700px) {
         .packages {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
         }
 
+        /* minmax(0, ...): senza, una colonna "1fr" non scende sotto la larghezza del suo contenuto e la pagina esce dallo schermo */
         .dashboard-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .card {
+            min-width: 0;
+        }
+
+        /* Le tabelle dei costi larghe scorrono da sole dentro la scheda invece di uscire dallo schermo */
+        .cost-table {
+            display: block;
+            max-width: 100%;
+            overflow-x: auto;
         }
 
         .card-pacchetti,

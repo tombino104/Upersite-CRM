@@ -82,6 +82,15 @@ export default function AutomationEditor({
   const [executionConditions, setExecutionConditions] = useState({ requireLogin: false, background: false });
   const [selectedNode, setSelectedNode] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  // Telefono: lista e canvas non entrano affiancati, si vede una cosa alla volta
+  const [narrow, setNarrow] = useState(() => window.matchMedia?.('(max-width: 700px)').matches ?? false);
+  useEffect(() => {
+    const mq = window.matchMedia?.('(max-width: 700px)');
+    if (!mq) return undefined;
+    const onChange = (e) => setNarrow(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const [activeTab, setActiveTab] = useState('editor');
   const [expandedCategories, setExpandedCategories] = useState({ Trigger: true, Condizioni: true, Azioni: true, Controllo: true });
   const [hasChanges, setHasChanges] = useState(false);
@@ -267,6 +276,8 @@ export default function AutomationEditor({
   if (!isOpen) return null;
 
   const showCanvas = isEditorActive;
+  // Il canvas a blocchi richiede uno schermo largo: sul telefono si vede la lista e un avviso
+  const canvasUsable = showCanvas && !narrow;
 
   return (
     <div style={{
@@ -285,7 +296,16 @@ export default function AutomationEditor({
         boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
       }}>
         {/* Logo + titolo sezione */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 160 }}>
+        {narrow && showCanvas && (
+          <button onClick={() => {
+            if (hasChanges && !window.confirm('Ci sono modifiche non salvate. Tornare alla lista le scarta: continuare?')) return;
+            setSelectedWorkflowId(null); setIsEditorActive(false); setSelectedNode(null); setHasChanges(false);
+          }} style={{
+            border: '1.5px solid #E2E0D8', background: '#F1F0EA', borderRadius: 8, padding: '6px 10px',
+            cursor: 'pointer', color: '#5E665F', fontSize: '0.78rem', fontWeight: 600, fontFamily: "'Inter', sans-serif",
+          }}>‹ Lista</button>
+        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: narrow ? 0 : 160 }}>
           <div style={{
             width: 32, height: 32, borderRadius: 10,
             background: '#1F6B4F',
@@ -297,10 +317,10 @@ export default function AutomationEditor({
         </div>
 
         {/* Separatore verticale */}
-        <div style={{ width: 1, height: 28, background: '#E2E0D8', margin: '0 4px' }} />
+        {!narrow && <div style={{ width: 1, height: 28, background: '#E2E0D8', margin: '0 4px' }} />}
 
         {/* Nome workflow (solo se canvas attivo) */}
-        {showCanvas && (
+        {canvasUsable && (
           <input
             value={workflowName}
             onChange={e => { setWorkflowName(e.target.value); markChanged(); }}
@@ -319,7 +339,7 @@ export default function AutomationEditor({
         <div style={{ flex: 1 }} />
 
         {/* Tabs */}
-        {showCanvas && (
+        {canvasUsable && (
           <div style={{ display: 'flex', background: '#F1F0EA', borderRadius: 10, padding: 3 }}>
             {['editor', 'logs'].map(tab => (
               <button key={tab} onClick={() => setActiveTab(tab)} style={{
@@ -337,7 +357,7 @@ export default function AutomationEditor({
         )}
 
         {/* Toggle attivo/disattivo */}
-        {showCanvas && (
+        {canvasUsable && (
           <button onClick={() => { setWorkflowEnabled(v => !v); markChanged(); }} style={{
             display: 'flex', alignItems: 'center', gap: 6,
             background: workflowEnabled ? 'rgba(58, 154, 107,0.08)' : 'rgba(194, 78, 54,0.08)',
@@ -352,7 +372,7 @@ export default function AutomationEditor({
         )}
 
         {/* Condizioni esecuzione */}
-        {showCanvas && (
+        {canvasUsable && (
           <div style={{ display: 'flex', gap: 4 }}>
             {[
               { key: 'requireLogin', label: 'Solo login', hint: 'Solo con l\'accesso fatto. Le automazioni a tempo girano sul server e partono sempre' },
@@ -375,7 +395,7 @@ export default function AutomationEditor({
         )}
 
         {/* Salva */}
-        {showCanvas && (
+        {canvasUsable && (
           <button onClick={handleSave} style={{
             display: 'flex', alignItems: 'center', gap: 6, padding: '7px 18px',
             borderRadius: 10, border: 'none', cursor: 'pointer',
@@ -404,9 +424,9 @@ export default function AutomationEditor({
 
         {/* ── Left: Lista Workflow ─────────────── */}
         <div style={{
-          width: SIDEBAR_W, background: '#fff',
-          borderRight: '1.5px solid #E2E0D8',
-          display: 'flex', flexDirection: 'column', flexShrink: 0,
+          width: narrow ? '100%' : SIDEBAR_W, background: '#fff',
+          borderRight: narrow ? 'none' : '1.5px solid #E2E0D8',
+          display: narrow && showCanvas ? 'none' : 'flex', flexDirection: 'column', flexShrink: 0,
         }}>
           <div style={{ padding: '12px' }}>
             <button onClick={handleNew} style={{
@@ -480,9 +500,17 @@ export default function AutomationEditor({
         </div>
 
         {/* ── Center: Canvas o Log ─────────────── */}
-        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden', display: narrow && !showCanvas ? 'none' : undefined }}>
           {activeTab === 'editor' ? (
-            showCanvas ? (
+            showCanvas && narrow ? (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 12, padding: 28, textAlign: 'center' }}>
+                <Zap size={28} color="#1F6B4F" />
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#17201C' }}>L'editor delle automazioni è per schermi grandi</div>
+                <div style={{ fontSize: '0.8rem', color: '#5E665F', lineHeight: 1.6 }}>
+                  I blocchi si collegano trascinandoli: dal computer o da un tablet. Le automazioni già create continuano a funzionare anche se il CRM è chiuso.
+                </div>
+              </div>
+            ) : showCanvas ? (
               /* Canvas React Flow */
               <div style={{ width: '100%', height: '100%' }}>
                 <ReactFlow
@@ -675,7 +703,7 @@ export default function AutomationEditor({
         </div>
 
         {/* ── Right: Libreria Blocchi ──────────── */}
-        {activeTab === 'editor' && showCanvas && (
+        {activeTab === 'editor' && canvasUsable && (
           <div style={{
             width: LIBRARY_W, background: '#fff',
             borderLeft: '1.5px solid #E2E0D8',

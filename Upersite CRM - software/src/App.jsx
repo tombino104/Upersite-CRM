@@ -33,6 +33,10 @@ import { APP_VERSION, formatVersionDisplay, copyVersionToClipboard } from './uti
 import { syncAISettings, setAIUsageListener, normalizeAISettings } from './utils/aiClient';
 import { recordUsage } from './utils/aiUsage';
 import { User, SquareCheck, Euro, TriangleAlert } from 'lucide-react';
+import MobileView from './components/MobileView';
+
+const PHONE_QUERY = '(max-width: 600px)';
+const PHONE_FULL_KEY = 'upersite_phone_full';
 
 /* ── Notification Component (Hoisted/Top-level) ── */
 const NotificationBell = memo(({ count, isOpen, setIsOpen, notifications, toggleRead, customers, setSelectedCustomer }) => {
@@ -73,7 +77,7 @@ const NotificationBell = memo(({ count, isOpen, setIsOpen, notifications, toggle
         )}
       </button>
       {isOpen && (
-        <div className="app-dropdown animate-scale-in" style={{ top: '44px', left: '-280px', width: '350px', padding: '0' }}>
+        <div className="app-dropdown notif-dropdown animate-scale-in" style={{ top: '44px', left: '-280px', width: '350px', padding: '0' }}>
           <div style={{ padding: '12px 16px', background: 'var(--bg-input)', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h4 style={{ margin: 0, fontSize: '0.85rem' }}>Notifiche aggiornate</h4>
             {count > 0 && (
@@ -291,6 +295,21 @@ export default function App() {
   const [calcRequest, setCalcRequest] = useState(null);
   const [showRecentTransactions, setShowRecentTransactions] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+
+  // Telefono: vista semplice in sola lettura; "versione completa" è una scelta che si ricorda
+  const [isPhone, setIsPhone] = useState(() => window.matchMedia?.(PHONE_QUERY).matches ?? false);
+  const [phoneFull, setPhoneFull] = useState(() => { try { return localStorage.getItem(PHONE_FULL_KEY) === '1'; } catch { return false; } });
+  useEffect(() => {
+    const mq = window.matchMedia?.(PHONE_QUERY);
+    if (!mq) return undefined;
+    const onChange = (e) => setIsPhone(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const choosePhoneFull = (full) => {
+    try { localStorage.setItem(PHONE_FULL_KEY, full ? '1' : '0'); } catch { /* browser senza archivio: vale solo per questa sessione */ }
+    setPhoneFull(full);
+  };
 
   const searchInputRef = useRef(null);
   const notifiedIdsRef = useRef(new Set());
@@ -708,8 +727,20 @@ export default function App() {
     );
   }
 
+  if (isPhone && !phoneFull) {
+    return <MobileView customers={customers} onOpenFull={() => choosePhoneFull(true)} />;
+  }
+
   return (
     <div className="app-layout">
+      {isPhone && (
+        <button onClick={() => choosePhoneFull(false)} style={{
+          display: 'block', width: '100%', padding: '9px 12px', border: 'none', borderBottom: '1px solid var(--border-light)',
+          background: 'var(--bg-input)', color: 'var(--primary)', fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer',
+        }}>
+          ‹ Torna alla vista semplice (sola lettura)
+        </button>
+      )}
       {saveIssue && (
         <div role="alert" style={{
           position: 'fixed', top: '12px', left: '50%', transform: 'translateX(-50%)', zIndex: 10000,
@@ -774,7 +805,7 @@ export default function App() {
               ref={searchInputRef}
               type="text"
               className="app-search-input"
-              placeholder="Cerca per nome, email o tag... (Premi Spazio)"
+              placeholder={window.matchMedia?.('(hover: none)').matches ? 'Cerca cliente, email o tag' : 'Cerca per nome, email o tag... (Premi Spazio)'}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               onFocus={() => setIsSearchFocused(true)}
@@ -1415,6 +1446,19 @@ export default function App() {
             flex-wrap: wrap;
             padding: 12px 16px;
             gap: 10px;
+            /* Sul telefono l'intestazione scorre via con la pagina: occuperebbe un quarto dello schermo */
+            position: static;
+          }
+
+          /* Le notifiche occupano la larghezza dello schermo invece di uscire a sinistra */
+          .notif-dropdown {
+            position: fixed !important;
+            left: 8px !important;
+            right: 8px !important;
+            top: 112px !important;
+            width: auto !important;
+            max-height: 70vh;
+            overflow-y: auto;
           }
 
           .app-header-center {

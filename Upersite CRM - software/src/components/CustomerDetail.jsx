@@ -26,7 +26,7 @@ import { generateId, sanitizePositiveNumber, formatBytes, saveFile, verifyMaster
 import { encryptSecret, decryptSecret } from '../utils/credentialVault';
 import { OPEN_STAGES, ARCHIVE_KINDS, DEFAULT_LEAD_SOURCES, DEFAULT_LOST_REASONS, stageOf, stageProbability, archiveKindLabel } from '../utils/leads';
 import { calculateNextDueDate } from '../utils/taskRecurrence';
-import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2 } from 'lucide-react';
+import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle } from 'lucide-react';
 
 const STATUSES = [
 
@@ -2610,6 +2610,32 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
 
                         <MonitorStatusBadge apiKey={settings?.uptimeRobotApiKey} monitorIds={form.uptimeMonitorIds} />
+
+                        {/* Contatto rapido: dal telefono parte la chiamata, WhatsApp o la mail con un tocco */}
+                        {(() => {
+                            const digits = String(form.phone || '').replace(/[^\d+]/g, '');
+                            const international = digits.startsWith('+') ? digits.slice(1) : digits.startsWith('00') ? digits.slice(2) : digits.length >= 9 && digits.startsWith('3') ? `39${digits}` : digits;
+                            const mail = String(form.email || '').trim();
+                            return (
+                                <>
+                                    {digits.length >= 6 && (
+                                        <a className="btn btn-ghost btn-icon detail-quick" href={`tel:${digits}`} title="Chiama" aria-label="Chiama">
+                                            <Phone size={18} strokeWidth={1.75} aria-hidden="true" />
+                                        </a>
+                                    )}
+                                    {international.length >= 8 && (
+                                        <a className="btn btn-ghost btn-icon detail-quick" href={`https://wa.me/${international}`} target="_blank" rel="noopener noreferrer" title="Scrivi su WhatsApp" aria-label="Scrivi su WhatsApp">
+                                            <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+                                        </a>
+                                    )}
+                                    {mail.includes('@') && (
+                                        <a className="btn btn-ghost btn-icon detail-quick" href={`mailto:${mail}`} title="Scrivi una mail" aria-label="Scrivi una mail">
+                                            <Mail size={18} strokeWidth={1.75} aria-hidden="true" />
+                                        </a>
+                                    )}
+                                </>
+                            );
+                        })()}
 
                         <button
 

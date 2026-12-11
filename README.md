@@ -9,7 +9,7 @@
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.6.1-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.7.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -36,6 +36,7 @@
 - **Finanza**: preventivi (con sconto a importo o percentuale), rate e scadenze, **abbonamenti ricorrenti** che creano da soli le rate, transazioni recenti, dashboard con grafici e panoramica del business
 - **Notifiche push** giornaliere delle scadenze (attività e rate), anche con il CRM chiuso
 - **Server MCP** di sola lettura, per consultare il CRM da un assistente AI
+- **Vista telefono** semplice e in sola lettura (Oggi, Clienti, Incassi, scheda cliente con chiama / WhatsApp / email); si può installare come app dalla schermata Home
 - **Task** con priorità, scadenze e ricorrenza, matrice di Eisenhower e calendario
 - **Note** con editor ricco e grafo in stile Obsidian
 - **Ticket** per cliente e **fogli ore** con guadagno €/ora
@@ -194,8 +195,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.6.1-stable
-git push origin v2.6.1-stable
+git tag v2.7.0-stable
+git push origin v2.7.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.6.1-stable`, `2.6.1-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.7.0-stable`, `2.7.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

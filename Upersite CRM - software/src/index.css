@@ -1558,3 +1558,61 @@ body.custom-cursor-enabled [contenteditable] * {
     padding: 14px 16px;
   }
 }
+
+/* ── Contatto rapido nella scheda cliente (chiama, WhatsApp, mail) ── */
+.detail-quick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+/* ── Telefono: la scheda cliente occupa tutto lo schermo ── */
+@media (max-width: 600px) {
+  .modal-overlay:has(> .detail-modal) {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .detail-modal {
+    max-width: none;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .detail-modal .modal-header {
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .detail-modal .modal-header h2 {
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+  }
+
+  .detail-modal .modal-footer {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Bersagli da toccare almeno 40px */
+  .detail-modal .btn-icon,
+  .detail-modal .btn-icon-sm {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* I campi a 16px evitano lo zoom automatico di iPhone quando si tocca un campo */
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+/* ── App installata sul telefono (schermata Home): rispetta la tacca in alto ── */
+@media (display-mode: standalone) {
+  body {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
