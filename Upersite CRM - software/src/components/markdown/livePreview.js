@@ -2,6 +2,7 @@
 // (#, **, [](), ...) si nascondono, tranne dove si trova il cursore o la selezione.
 // Si appoggia all'albero di sintassi di CodeMirror (@codemirror/lang-markdown).
 import { Decoration, ViewPlugin, WidgetType, EditorView } from '@codemirror/view';
+import { StateField, StateEffect } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 import { parseInternalHref } from '../../utils/noteMarkdown';
 
@@ -30,6 +31,9 @@ export const HighlightExtension = {
     }],
 };
 
+// Solo immagini incorporate o web: niente schemi strani (javascript:, file:)
+const SAFE_IMAGE_SRC = /^(data:image\/(png|jpe?g|gif|webp|svg\+xml|avif);base64,|https?:\/\/)/i;
+
 // ── Widget ──────────────────────────────────────────────────────────────────
 class BulletWidget extends WidgetType {
     eq() { return true; }
@@ -37,6 +41,17 @@ class BulletWidget extends WidgetType {
         const span = document.createElement('span');
         span.className = 'cm-md-bullet';
         span.textContent = '•';
+        return span;
+    }
+}
+
+class NumberWidget extends WidgetType {
+    constructor(text) { super(); this.text = text; }
+    eq(other) { return other.text === this.text; }
+    toDOM() {
+        const span = document.createElement('span');
+        span.className = 'cm-md-number';
+        span.textContent = this.text;
         return span;
     }
 }
@@ -54,6 +69,8 @@ class CheckboxWidget extends WidgetType {
     constructor(checked) { super(); this.checked = checked; }
     eq(other) { return other.checked === this.checked; }
     toDOM(view) {
+        const wrap = document.createElement('span');
+        wrap.className = 'cm-md-checkwrap';
         const box = document.createElement('input');
         box.type = 'checkbox';
         box.className = 'cm-md-check';
@@ -62,12 +79,13 @@ class CheckboxWidget extends WidgetType {
         box.addEventListener('mousedown', e => e.preventDefault());
         box.addEventListener('click', e => {
             e.preventDefault();
-            const pos = view.posAtDOM(box);
+            const pos = view.posAtDOM(wrap);
             const marker = view.state.doc.sliceString(pos, pos + 3);
             if (!/^\[[ xX]\]$/.test(marker)) return;
             view.dispatch({ changes: { from: pos, to: pos + 3, insert: marker[1] === ' ' ? '[x]' : '[ ]' } });
         });
-        return box;
+        wrap.appendChild(box);
+        return wrap;
     }
     ignoreEvent() { return true; }
 }
@@ -85,10 +103,152 @@ class ImageWidget extends WidgetType {
     }
 }
 
-// Solo immagini incorporate o web: niente schemi strani (javascript:, file:)
-const SAFE_IMAGE_SRC = /^(data:image\/(png|jpe?g|gif|webp|svg\+xml|avif);base64,|https?:\/\/)/i;
+// ── Tabelle ─────────────────────────────────────────────────────────────────
+function splitRow(line) {
+    let s = line.trim();
+    if (s.startsWith('|')) s = s.slice(1);
+    if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+    const cells = [];
+    let cur = '';
+    for (let i = 0; i < s.length; i++) {
+        if (s[i] === '\\' && s[i + 1] === '|') { cur += '|'; i++; } else if (s[i] === '|') { cells.push(cur.trim()); cur = ''; } else cur += s[i];
+    }
+    cells.push(cur.trim());
+    return cells;
+}
 
+const INLINE_RE = /\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`|\[([^\]]+)\]\(([^)\s]+)\)|==(.+?)==|~~(.+?)~~|<u>(.+?)<\/u>/g;
+
+function renderInline(parent, text) {
+    let last = 0;
+    let m;
+    INLINE_RE.lastIndex = 0;
+    while ((m = INLINE_RE.exec(text))) {
+        if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+        let el;
+        if (m[1] !== undefined) {
+            el = document.createElement('strong');
+            el.textContent = m[1];
+        } else if (m[2] !== undefined) {
+            el = document.createElement('em');
+            el.textContent = m[2];
+        } else if (m[3] !== undefined) {
+            el = document.createElement('code');
+            el.className = 'cm-md-code';
+            el.textContent = m[3];
+        } else if (m[4] !== undefined) {
+            el = document.createElement('span');
+            const internal = parseInternalHref(m[5]);
+            if (internal) {
+                el.className = 'cm-md-link cm-md-internal';
+                el.setAttribute('data-crm-type', internal.type);
+                el.setAttribute('data-crm-id', internal.id);
+            } else {
+                el.className = 'cm-md-link';
+                el.setAttribute('data-href', m[5]);
+            }
+            el.textContent = m[4];
+        } else if (m[6] !== undefined) {
+            el = document.createElement('mark');
+            el.className = 'cm-md-mark';
+            el.textContent = m[6];
+        } else if (m[7] !== undefined) {
+            el = document.createElement('s');
+            el.textContent = m[7];
+        } else {
+            el = document.createElement('u');
+            el.textContent = m[8];
+        }
+        parent.appendChild(el);
+        last = m.index + m[0].length;
+    }
+    if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+
+class TableWidget extends WidgetType {
+    constructor(text) { super(); this.text = text; }
+    eq(other) { return other.text === this.text; }
+    toDOM(view) {
+        const lines = this.text.split('\n').filter(l => l.trim());
+        const wrap = document.createElement('div');
+        wrap.className = 'cm-md-table-wrap';
+        wrap.title = 'Clic per modificare la tabella';
+        const table = document.createElement('table');
+        table.className = 'cm-md-table';
+        const header = splitRow(lines[0] || '');
+        const aligns = splitRow(lines[1] || '').map(c => (/^:-+:$/.test(c) ? 'center' : /-+:$/.test(c) ? 'right' : 'left'));
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        header.forEach((c, i) => {
+            const th = document.createElement('th');
+            th.style.textAlign = aligns[i] || 'left';
+            renderInline(th, c);
+            hr.appendChild(th);
+        });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        lines.slice(2).forEach(line => {
+            const tr = document.createElement('tr');
+            const cells = splitRow(line);
+            for (let i = 0; i < header.length; i++) {
+                const td = document.createElement('td');
+                td.style.textAlign = aligns[i] || 'left';
+                renderInline(td, cells[i] || '');
+                tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        wrap.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.cm-md-link')) return;
+            e.preventDefault();
+            const pos = view.posAtDOM(wrap);
+            view.dispatch({ selection: { anchor: pos } });
+            view.focus();
+        });
+        return wrap;
+    }
+    ignoreEvent() { return true; }
+}
+
+const setFocusEffect = StateEffect.define();
+
+function buildTables(state, focused) {
+    const decos = [];
+    const sel = state.selection.ranges;
+    syntaxTree(state).iterate({
+        enter: (ref) => {
+            if (ref.name !== 'Table') return;
+            const touched = focused && sel.some(r => r.from <= ref.to && r.to >= ref.from);
+            if (!touched) {
+                decos.push(Decoration.replace({ widget: new TableWidget(state.doc.sliceString(ref.from, ref.to)), block: true }).range(ref.from, ref.to));
+            }
+            return false;
+        },
+    });
+    return Decoration.set(decos, true);
+}
+
+// Le tabelle sono "blocchi": per CodeMirror devono arrivare da uno stato, non da un plugin
+export const tablePreview = StateField.define({
+    create(state) { return { focused: false, deco: buildTables(state, false) }; },
+    update(value, tr) {
+        let focused = value.focused;
+        let focusChanged = false;
+        for (const e of tr.effects) if (e.is(setFocusEffect)) { focused = e.value; focusChanged = true; }
+        if (!tr.docChanged && !tr.selection && !focusChanged && syntaxTree(tr.startState) === syntaxTree(tr.state)) return value;
+        return { focused, deco: buildTables(tr.state, focused) };
+    },
+    provide: f => EditorView.decorations.from(f, v => v.deco),
+});
+
+export const trackFocus = EditorView.focusChangeEffect.of((_state, focusing) => setFocusEffect.of(focusing));
+
+// ── Anteprima in linea e a righe ────────────────────────────────────────────
 const hide = Decoration.replace({});
+const FENCE_RE = /^\s*(```|~~~)/;
 
 export const livePreview = ViewPlugin.fromClass(class {
     constructor(view) {
@@ -105,11 +265,12 @@ export const livePreview = ViewPlugin.fromClass(class {
     build(view) {
         const { state } = view;
         const doc = state.doc;
+        const tree = syntaxTree(state);
         const decos = [];
         const atomic = [];
         const ranges = state.selection.ranges;
         const hasFocus = view.hasFocus;
-        // Senza focus (es. nota aperta in sola lettura) i simboli restano nascosti ovunque
+        // Senza focus (es. nota in sola lettura) i simboli restano nascosti ovunque
         const touches = (from, to) => hasFocus && ranges.some(r => r.from <= to && r.to >= from);
         const lineTouched = (from, to) => touches(doc.lineAt(from).from, doc.lineAt(Math.min(to, doc.length)).to);
         const addHide = (from, to) => {
@@ -118,29 +279,27 @@ export const livePreview = ViewPlugin.fromClass(class {
             decos.push(d);
             atomic.push(d);
         };
-        const addLines = (from, to, cls) => {
-            const first = doc.lineAt(from).number;
-            const last = doc.lineAt(Math.min(to, doc.length)).number;
-            for (let n = first; n <= last; n++) decos.push(Decoration.line({ class: cls }).range(doc.line(n).from));
+        const addWidget = (from, to, widget) => {
+            const d = Decoration.replace({ widget }).range(from, to);
+            decos.push(d);
+            atomic.push(d);
         };
+        const lineClass = (lineFrom, cls, attributes) => decos.push(Decoration.line({ class: cls, ...(attributes && { attributes }) }).range(lineFrom));
         const dim = (from, to) => { if (to > from) decos.push(Decoration.mark({ class: 'cm-md-syntax' }).range(from, to)); };
+        const spaceAfter = (pos) => (doc.sliceString(pos, pos + 1) === ' ' ? pos + 1 : pos);
 
         for (const { from, to } of view.visibleRanges) {
-            syntaxTree(state).iterate({
+            tree.iterate({
                 from, to,
                 enter: (ref) => {
                     const name = ref.name;
                     const nf = ref.from;
                     const nt = ref.to;
 
-                    let m = /^ATXHeading([1-6])$/.exec(name);
-                    if (m) {
-                        addLines(nf, nf, `cm-md-h cm-md-h${m[1]}`);
-                        return;
-                    }
+                    const hm = /^ATXHeading([1-6])$/.exec(name);
+                    if (hm) { lineClass(doc.lineAt(nf).from, `cm-md-h cm-md-h${hm[1]}`); return; }
                     if (name === 'HeaderMark') {
-                        if (!lineTouched(nf, nt)) addHide(nf, doc.sliceString(nt, nt + 1) === ' ' ? nt + 1 : nt);
-                        else dim(nf, nt);
+                        if (!lineTouched(nf, nt)) addHide(nf, spaceAfter(nt)); else dim(nf, nt);
                         return;
                     }
                     if (name === 'StrongEmphasis') { decos.push(Decoration.mark({ class: 'cm-md-strong' }).range(nf, nt)); return; }
@@ -150,8 +309,7 @@ export const livePreview = ViewPlugin.fromClass(class {
                     if (name === 'InlineCode') { decos.push(Decoration.mark({ class: 'cm-md-code' }).range(nf, nt)); return; }
                     if (name === 'EmphasisMark' || name === 'StrikethroughMark' || name === 'HighlightMark') {
                         const parent = ref.node.parent;
-                        if (parent && !touches(parent.from, parent.to)) addHide(nf, nt);
-                        else dim(nf, nt);
+                        if (parent && !touches(parent.from, parent.to)) addHide(nf, nt); else dim(nf, nt);
                         return;
                     }
                     if (name === 'CodeMark') {
@@ -163,55 +321,61 @@ export const livePreview = ViewPlugin.fromClass(class {
                     }
                     if (name === 'CodeInfo') { dim(nf, nt); return; }
                     if (name === 'FencedCode' || name === 'CodeBlock') {
-                        addLines(nf, nt, 'cm-md-codeblock');
+                        const first = doc.lineAt(nf).number;
+                        const last = doc.lineAt(Math.min(nt, doc.length)).number;
+                        const active = touches(nf, nt);
+                        const infoNode = name === 'FencedCode' ? ref.node.getChild('CodeInfo') : null;
+                        const lang = infoNode ? doc.sliceString(infoNode.from, infoNode.to).trim() : '';
+                        for (let n = first; n <= last; n++) {
+                            const line = doc.line(n);
+                            const isFence = name === 'FencedCode' && (n === first || n === last) && FENCE_RE.test(line.text);
+                            let cls = 'cm-md-codeblock';
+                            if (n === first) cls += ' cm-md-code-first';
+                            if (n === last) cls += ' cm-md-code-last';
+                            if (isFence && !active) { cls += ' cm-md-fence-hidden'; addHide(line.from, line.to); }
+                            lineClass(line.from, cls, n === first && lang ? { 'data-lang': lang } : undefined);
+                        }
                         return;
                     }
                     if (name === 'Blockquote') {
-                        addLines(nf, nt, 'cm-md-quote');
+                        const first = doc.lineAt(nf).number;
+                        const last = doc.lineAt(Math.min(nt, doc.length)).number;
+                        for (let n = first; n <= last; n++) lineClass(doc.line(n).from, 'cm-md-quote');
                         return;
                     }
                     if (name === 'QuoteMark') {
-                        if (!lineTouched(nf, nt)) addHide(nf, doc.sliceString(nt, nt + 1) === ' ' ? nt + 1 : nt);
-                        else dim(nf, nt);
+                        if (!touches(nf, nt)) addHide(nf, spaceAfter(nt)); else dim(nf, nt);
                         return;
                     }
                     if (name === 'ListMark') {
                         const item = ref.node.parent;
                         const list = item && item.parent;
                         const isTask = item && item.getChild('Task');
-                        if (isTask) {
-                            if (!lineTouched(nf, nt)) addHide(nf, doc.sliceString(nt, nt + 1) === ' ' ? nt + 1 : nt);
-                            else dim(nf, nt);
-                        } else if (list && list.name === 'BulletList') {
-                            if (!lineTouched(nf, nt)) {
-                                const d = Decoration.replace({ widget: new BulletWidget() }).range(nf, nt);
-                                decos.push(d);
-                                atomic.push(d);
-                            } else dim(nf, nt);
-                        } else {
-                            decos.push(Decoration.mark({ class: 'cm-md-olmark' }).range(nf, nt));
-                        }
+                        if (touches(nf, nt)) { dim(nf, nt); return; }
+                        const end = spaceAfter(nt);
+                        if (isTask) addHide(nf, end);
+                        else if (list && list.name === 'BulletList') addWidget(nf, end, new BulletWidget());
+                        else addWidget(nf, end, new NumberWidget(doc.sliceString(nf, nt)));
                         return;
                     }
                     if (name === 'TaskMarker') {
                         const checked = /x/i.test(doc.sliceString(nf, nt));
-                        if (!touches(nf, nt)) {
-                            const d = Decoration.replace({ widget: new CheckboxWidget(checked) }).range(nf, nt);
-                            decos.push(d);
-                            atomic.push(d);
-                        }
-                        if (checked) addLines(nf, nf, 'cm-md-done');
+                        if (!touches(nf, nt)) addWidget(nf, spaceAfter(nt), new CheckboxWidget(checked));
+                        else dim(nf, nt);
+                        if (checked) lineClass(doc.lineAt(nf).from, 'cm-md-done');
                         return;
                     }
                     if (name === 'HorizontalRule') {
-                        if (!lineTouched(nf, nt)) {
-                            const d = Decoration.replace({ widget: new RuleWidget() }).range(nf, nt);
-                            decos.push(d);
-                            atomic.push(d);
-                        } else dim(nf, nt);
+                        if (!lineTouched(nf, nt)) addWidget(nf, nt, new RuleWidget()); else dim(nf, nt);
                         return;
                     }
-                    if (name === 'Table') { addLines(nf, nt, 'cm-md-table-line'); return; }
+                    if (name === 'Table') {
+                        // Visibile come sorgente solo mentre ci scrivi dentro (altrimenti è un blocco, vedi tablePreview)
+                        const first = doc.lineAt(nf).number;
+                        const last = doc.lineAt(Math.min(nt, doc.length)).number;
+                        for (let n = first; n <= last; n++) lineClass(doc.line(n).from, 'cm-md-table-line');
+                        return;
+                    }
                     if (name === 'TableDelimiter') { dim(nf, nt); return; }
                     if (name === 'Image') {
                         const urlNode = ref.node.getChild('URL');
@@ -220,11 +384,7 @@ export const livePreview = ViewPlugin.fromClass(class {
                             const marks = ref.node.getChildren('LinkMark');
                             const alt = marks.length > 1 ? doc.sliceString(marks[0].to, marks[1].from) : '';
                             // Le immagini incorporate (base64) non si "aprono" mai: il sorgente sarebbe illeggibile
-                            if (src.startsWith('data:') || !touches(nf, nt)) {
-                                const d = Decoration.replace({ widget: new ImageWidget(src, alt) }).range(nf, nt);
-                                decos.push(d);
-                                atomic.push(d);
-                            }
+                            if (src.startsWith('data:') || !touches(nf, nt)) addWidget(nf, nt, new ImageWidget(src, alt));
                         }
                         return false;
                     }
@@ -238,36 +398,53 @@ export const livePreview = ViewPlugin.fromClass(class {
                         const internal = parseInternalHref(href);
                         const attributes = internal
                             ? { 'data-crm-type': internal.type, 'data-crm-id': internal.id }
-                            : { 'data-href': href };
+                            : { 'data-href': href, title: 'Cmd/Ctrl + clic per aprire' };
                         if (labelTo > labelFrom) {
                             decos.push(Decoration.mark({ class: internal ? 'cm-md-link cm-md-internal' : 'cm-md-link', attributes }).range(labelFrom, labelTo));
                         }
-                        if (!touches(nf, nt)) {
-                            addHide(nf, labelFrom);
-                            addHide(labelTo, nt);
-                        } else {
-                            dim(nf, labelFrom);
-                            dim(labelTo, nt);
-                        }
+                        if (!touches(nf, nt)) { addHide(nf, labelFrom); addHide(labelTo, nt); } else { dim(nf, labelFrom); dim(labelTo, nt); }
                         return false;
                     }
                 },
             });
 
-            // <u>sottolineato</u>: HTML in linea, l'unico che il Markdown non ha
             const startLine = doc.lineAt(from).number;
             const endLine = doc.lineAt(Math.min(to, doc.length)).number;
             for (let n = startLine; n <= endLine; n++) {
                 const line = doc.line(n);
-                if (!line.text.includes('<u>')) continue;
-                const re = /<u>(.+?)<\/u>/g;
-                let match;
-                while ((match = re.exec(line.text))) {
-                    const f = line.from + match.index;
-                    const t = f + match[0].length;
-                    decos.push(Decoration.mark({ class: 'cm-md-u' }).range(f + 3, t - 4));
-                    if (!touches(f, t)) { addHide(f, f + 3); addHide(t - 4, t); } else { dim(f, f + 3); dim(t - 4, t); }
+                const text = line.text;
+
+                // <u>sottolineato</u>: HTML in linea, l'unico che il Markdown non ha
+                if (text.includes('<u>')) {
+                    const re = /<u>(.+?)<\/u>/g;
+                    let match;
+                    while ((match = re.exec(text))) {
+                        const f = line.from + match.index;
+                        const t = f + match[0].length;
+                        decos.push(Decoration.mark({ class: 'cm-md-u' }).range(f + 3, t - 4));
+                        if (!touches(f, t)) { addHide(f, f + 3); addHide(t - 4, t); } else { dim(f, f + 3); dim(t - 4, t); }
+                    }
                 }
+
+                // Elenchi: rientro per livello e righe a capo allineate al testo (rientro "sospeso")
+                if (!text.trim() || text.trimStart().startsWith('>')) continue;
+                const ws = text.length - text.trimStart().length;
+                let node = tree.resolveInner(line.from + ws, 1);
+                let depth = 0;
+                let innermost = null;
+                for (; node; node = node.parent) {
+                    if (node.name === 'ListItem') { depth++; if (!innermost) innermost = node; }
+                }
+                if (!innermost) continue;
+                const isFirst = innermost.from === line.from + ws;
+                const ordered = innermost.parent && innermost.parent.name === 'OrderedList';
+                const task = !!innermost.getChild('Task');
+                const hang = task ? 1.75 : ordered ? 1.7 : 1.4;
+                const indent = (depth - 1) * 1.5;
+                lineClass(line.from, 'cm-md-li', {
+                    style: `padding-left:${(indent + hang).toFixed(2)}em;text-indent:${isFirst ? (-hang).toFixed(2) : 0}em`,
+                });
+                if (ws > 0 && !lineTouched(line.from, line.from)) addHide(line.from, line.from + ws);
             }
         }
 

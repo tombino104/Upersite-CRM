@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { EditorState, EditorSelection, Prec } from '@codemirror/state';
-import { EditorView, keymap, placeholder } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { EditorState, EditorSelection, Prec, StateField } from '@codemirror/state';
+import { EditorView, keymap, placeholder, showTooltip } from '@codemirror/view';
+import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { syntaxTree } from '@codemirror/language';
 import { autocompletion, completionKeymap, startCompletion, closeCompletion } from '@codemirror/autocomplete';
-import IconComponent from './IconComponent';
-import { livePreview, HighlightExtension } from './markdown/livePreview';
+import { livePreview, tablePreview, trackFocus, HighlightExtension } from './markdown/livePreview';
 import { aiTextService } from '../utils/aiTextService';
 import { getAIChoice, describeChoice, isLocalChoice } from '../utils/aiClient';
 import { htmlToMarkdown, internalLink, noteTitle, extractHeadings, toMarkdown, looksLikeHtml } from '../utils/noteMarkdown';
@@ -25,6 +25,61 @@ const AI_LANGUAGES = ['inglese', 'francese', 'spagnolo', 'tedesco', 'portoghese'
 
 // Estensioni che il CRM non apre mai da una nota (stessa lista di prima)
 const BLOCKED_OPEN_EXTENSIONS = /\.(exe|com|bat|cmd|scr|msi|msp|pif|cpl|dll|sys|drv|ps1|psm1|psd1|vbs|vbe|js|jse|wsf|wsh|ws|hta|py|pyw|lnk|url|website|appref-ms|application|settingcontent-ms|search-ms|library-ms|scf|jar|msc|chm|reg|inf|iso|img|vhd|vhdx|xll|xlam|xlsm|docm|pptm|one|diagcab|theme|gadget|msix|appx)$/i;
+
+// ── Icone (tracciati 24x24, stile linea) ────────────────────────────────────
+const ICONS = {
+  undo: 'M3 7v6h6 M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13',
+  redo: 'M21 7v6h-6 M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13',
+  bold: 'M6 4h8a4 4 0 0 1 0 8H6z M6 12h9a4 4 0 0 1 0 8H6z',
+  italic: 'M19 4h-9 M14 20H5 M15 4 9 20',
+  underline: 'M6 4v6a6 6 0 0 0 12 0V4 M4 20h16',
+  strike: 'M16 4H9a3 3 0 0 0-2.83 4 M14 12a4 4 0 0 1 0 8H6 M4 12h16',
+  mark: 'm9 11-6 6v3h9l3-3 M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4',
+  code: 'm16 18 6-6-6-6 M8 6l-6 6 6 6',
+  list: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',
+  ordered: 'M10 6h11 M10 12h11 M10 18h11 M4 6h1v4 M4 10h2 M6 18H4c0-1 2-2 2-3s-1-1.5-2-1',
+  task: 'm3 17 2 2 4-4 M3 7l2 2 4-4 M13 6h8 M13 12h8 M13 18h8',
+  quote: 'M10 11H6a1 1 0 0 1-1-1V8a3 3 0 0 1 3-3 M19 11h-4a1 1 0 0 1-1-1V8a3 3 0 0 1 3-3 M5 11v2a3 3 0 0 0 3 3 M14 11v2a3 3 0 0 0 3 3',
+  codeblock: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z m10 7 2 2-2 2 M9 10l-2 2 2 2',
+  rule: 'M4 12h16',
+  table: 'M12 3v18 M3 9h18 M3 15h18 M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
+  link: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+  note: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M9 13h6 M9 17h6',
+  image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M11 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z m10 6-3.09-3.09a2 2 0 0 0-2.82 0L6 21',
+  upload: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M12 18v-6 m-3 3 3-3 3 3',
+  sparkles: 'M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z',
+  index: 'M3 6h18 M7 12h14 M11 18h10',
+  maximize: 'M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3',
+  minimize: 'M8 3v3a2 2 0 0 1-2 2H3 M21 8h-3a2 2 0 0 1-2-2V3 M3 16h3a2 2 0 0 1 2 2v3 M16 21v-3a2 2 0 0 1 2-2h3',
+  close: 'M18 6 6 18 M6 6l12 12',
+};
+
+function Ico({ name, size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name].split(' M').map((d, i) => <path key={i} d={i === 0 ? d : `M${d}`} />)}
+    </svg>
+  );
+}
+
+function iconNode(name, size = 15) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  ICONS[name].split(' M').forEach((d, i) => {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', i === 0 ? d : `M${d}`);
+    svg.appendChild(p);
+  });
+  return svg;
+}
 
 // ── Comandi sul testo ───────────────────────────────────────────────────────
 
@@ -54,6 +109,7 @@ function toggleWrap(view, open, close = open) {
   view.focus();
 }
 
+// level 0 = testo normale (toglie il titolo)
 function setHeading(view, level) {
   const { state } = view;
   const changes = [];
@@ -67,7 +123,7 @@ function setHeading(view, level) {
       const line = state.doc.line(n);
       const m = /^(#{1,6})\s+/.exec(line.text);
       const current = m ? m[1].length : 0;
-      const prefix = current === level ? '' : `${'#'.repeat(level)} `;
+      const prefix = level === 0 || current === level ? '' : `${'#'.repeat(level)} `;
       changes.push({ from: line.from, to: line.from + (m ? m[0].length : 0), insert: prefix });
     }
   }
@@ -128,6 +184,10 @@ function insertCodeBlock(view) {
   }
 }
 
+function insertTable(view) {
+  insertBlock(view, '| Colonna 1 | Colonna 2 |\n| --- | --- |\n|  |  |', 2);
+}
+
 function insertLink(view) {
   const r = view.state.selection.main;
   const label = r.empty ? 'testo' : view.state.sliceDoc(r.from, r.to);
@@ -146,7 +206,8 @@ function parseCsv(text) {
   let row = [];
   let cell = '';
   let quoted = false;
-  const sep = (text.split('\n')[0].match(/;/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+  const firstLine = text.split('\n')[0];
+  const sep = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (quoted) {
@@ -201,25 +262,143 @@ function imageFileToDataUrl(file) {
   });
 }
 
+// Quali formattazioni sono attive dove si trova il cursore (per evidenziare i pulsanti della barra)
+const NO_FORMAT = { heading: 0, bold: false, italic: false, strike: false, mark: false, code: false, underline: false, bullet: false, ordered: false, task: false, quote: false, codeblock: false };
+
+function getActive(state) {
+  const pos = state.selection.main.head;
+  const tree = syntaxTree(state);
+  const active = { ...NO_FORMAT };
+  const visit = (node) => {
+    for (let n = node; n; n = n.parent) {
+      const h = /^ATXHeading([1-6])$/.exec(n.name);
+      if (h) active.heading = Number(h[1]);
+      else if (n.name === 'StrongEmphasis') active.bold = true;
+      else if (n.name === 'Emphasis') active.italic = true;
+      else if (n.name === 'Strikethrough') active.strike = true;
+      else if (n.name === 'Highlight') active.mark = true;
+      else if (n.name === 'InlineCode') active.code = true;
+      else if (n.name === 'Blockquote') active.quote = true;
+      else if (n.name === 'FencedCode' || n.name === 'CodeBlock') active.codeblock = true;
+      else if (n.name === 'ListItem' && !active.bullet && !active.ordered && !active.task) {
+        if (n.getChild('Task')) active.task = true;
+        else if (n.parent && n.parent.name === 'OrderedList') active.ordered = true;
+        else active.bullet = true;
+      }
+    }
+  };
+  visit(tree.resolveInner(pos, -1));
+  visit(tree.resolveInner(pos, 1));
+  const line = state.doc.lineAt(pos);
+  const re = /<u>(.+?)<\/u>/g;
+  let m;
+  while ((m = re.exec(line.text))) {
+    if (pos >= line.from + m.index && pos <= line.from + m.index + m[0].length) active.underline = true;
+  }
+  return active;
+}
+
 // ── Comandi "/" ─────────────────────────────────────────────────────────────
 
+const openImagePickerRef = { current: null };
+const openFilePickerRef = { current: null };
+
 const SLASH_COMMANDS = [
-  { id: 'titolo1', label: 'Titolo 1', run: v => setHeading(v, 1) },
-  { id: 'titolo2', label: 'Titolo 2', run: v => setHeading(v, 2) },
-  { id: 'titolo3', label: 'Titolo 3', run: v => setHeading(v, 3) },
-  { id: 'elenco', label: 'Elenco puntato', run: v => toggleLinePrefix(v, '- ', /^\s*[-*+]\s(?!\[)/) },
-  { id: 'numerato', label: 'Elenco numerato', run: v => toggleLinePrefix(v, '1. ', /^\s*\d+\.\s/) },
-  { id: 'todo', label: 'Checklist', run: v => toggleLinePrefix(v, '- [ ] ', /^\s*[-*+]\s\[[ xX]\]\s/) },
-  { id: 'citazione', label: 'Citazione', run: v => toggleLinePrefix(v, '> ', /^\s*>\s?/) },
-  { id: 'codice', label: 'Blocco di codice', run: v => insertCodeBlock(v) },
-  { id: 'separatore', label: 'Linea di separazione', run: v => insertBlock(v, '---') },
-  { id: 'tabella', label: 'Tabella', run: v => insertBlock(v, '| Colonna 1 | Colonna 2 |\n| --- | --- |\n|  |  |', 2) },
-  { id: 'evidenzia', label: 'Evidenzia', run: v => toggleWrap(v, '==') },
-  { id: 'link', label: 'Link esterno', run: v => insertLink(v) },
-  { id: 'nota', label: 'Collega una nota o un file', run: v => { insertAtCursor(v, '[['); startCompletion(v); } },
+  { id: 'titolo1', alias: 'h1', icon: 'H1', label: 'Titolo 1', run: v => setHeading(v, 1) },
+  { id: 'titolo2', alias: 'h2', icon: 'H2', label: 'Titolo 2', run: v => setHeading(v, 2) },
+  { id: 'titolo3', alias: 'h3', icon: 'H3', label: 'Titolo 3', run: v => setHeading(v, 3) },
+  { id: 'elenco', alias: 'lista puntata', icon: '•', label: 'Lista puntata', run: v => toggleLinePrefix(v, '- ', /^\s*[-*+]\s(?!\[)/) },
+  { id: 'numerato', alias: 'lista numerata', icon: '1.', label: 'Lista numerata', run: v => toggleLinePrefix(v, '1. ', /^\s*\d+\.\s/) },
+  { id: 'todo', alias: 'checklist', icon: '☑', label: 'Checklist / Todo', run: v => toggleLinePrefix(v, '- [ ] ', /^\s*[-*+]\s\[[ xX]\]\s/) },
+  { id: 'citazione', alias: 'quote', icon: '❝', label: 'Citazione', run: v => toggleLinePrefix(v, '> ', /^\s*>\s?/) },
+  { id: 'separatore', alias: 'divider linea', icon: '—', label: 'Separatore', run: v => insertBlock(v, '---') },
+  { id: 'immagine', alias: 'image', icon: '🖼', label: 'Immagine', run: () => openImagePickerRef.current?.() },
+  { id: 'link', alias: 'url', icon: '🔗', label: 'Link esterno', run: v => insertLink(v) },
+  { id: 'evidenzia', alias: 'highlight', icon: '🖍', label: 'Evidenzia', run: v => toggleWrap(v, '==') },
+  { id: 'codice', alias: 'code', icon: '{ }', label: 'Blocco codice', run: v => insertCodeBlock(v) },
+  { id: 'tabella', alias: 'table', icon: '▦', label: 'Tabella', run: v => insertTable(v) },
+  { id: 'importa', alias: 'import file csv html', icon: '⇪', label: 'Importa file (.md .txt .html .csv)', run: () => openFilePickerRef.current?.() },
+  { id: 'nota', alias: 'collega file', icon: '📝', label: 'Collega nota o file', run: v => { insertAtCursor(v, '[['); startCompletion(v); } },
 ];
 
-function Btn({ viewRef, icon, title, action, label }) {
+// Menu dei comandi, dei collegamenti e barra sul testo selezionato
+const editorTheme = EditorView.theme({
+  '.cm-tooltip.cm-tooltip-autocomplete': {
+    background: 'var(--bg-card)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-md)',
+    boxShadow: 'var(--shadow-lg)', padding: '8px', overflow: 'hidden', minWidth: '210px',
+  },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--font)', fontSize: '0.875rem', maxHeight: '300px', minWidth: '0' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': {
+    display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', borderRadius: '4px', color: 'var(--text-primary)', lineHeight: '1.4',
+  },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { background: 'var(--bg-input)', color: 'var(--text-primary)' },
+  '.cm-tooltip.cm-tooltip-autocomplete .cm-md-opt-icon': {
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minWidth: '22px', fontSize: '0.8rem', fontWeight: '700', color: 'var(--primary)',
+  },
+  '.cm-tooltip.cm-tooltip-autocomplete .cm-completionLabel': { fontFamily: 'var(--font)' },
+  '.cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon': { display: 'none' },
+  '.cm-tooltip.cm-tooltip-autocomplete .cm-completionMatchedText': { textDecoration: 'none', fontWeight: 'inherit', color: 'inherit' },
+  '.cm-tooltip.cm-md-floating': {
+    display: 'flex', alignItems: 'center', gap: '2px', padding: '4px', background: 'var(--bg-card)', border: '1px solid var(--border)',
+    borderRadius: '10px', boxShadow: 'var(--shadow-lg)',
+  },
+  '.cm-md-floating button': {
+    width: '28px', height: '28px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 'none', borderRadius: '7px',
+    background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0',
+  },
+  '.cm-md-floating button:hover': { background: 'var(--bg-hover)', color: 'var(--text-primary)' },
+  '.cm-md-floating button.on': { background: 'var(--primary-ghost)', color: 'var(--primary)' },
+  '.cm-md-floating .sep': { width: '1px', height: '16px', background: 'var(--border)', margin: '0 3px' },
+});
+
+// Barra che compare sopra il testo selezionato
+function selectionToolbar(getActions) {
+  const tips = (state) => {
+    const r = state.selection.main;
+    if (r.empty || r.to - r.from > 5000) return [];
+    if (getActive(state).codeblock) return [];
+    return [{
+      pos: r.from,
+      above: true,
+      strictSide: true,
+      arrow: false,
+      create(view) {
+        const dom = document.createElement('div');
+        dom.className = 'cm-md-floating';
+        const a = getActions();
+        const active = getActive(view.state);
+        const add = (icon, title, fn, on) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.title = title;
+          if (on) b.className = 'on';
+          b.appendChild(iconNode(icon));
+          b.addEventListener('mousedown', (e) => { e.preventDefault(); fn(view); });
+          dom.appendChild(b);
+        };
+        const sep = () => { const s = document.createElement('span'); s.className = 'sep'; dom.appendChild(s); };
+        add('bold', 'Grassetto', v => toggleWrap(v, '**'), active.bold);
+        add('italic', 'Corsivo', v => toggleWrap(v, '*'), active.italic);
+        add('underline', 'Sottolineato', v => toggleWrap(v, '<u>', '</u>'), active.underline);
+        add('strike', 'Barrato', v => toggleWrap(v, '~~'), active.strike);
+        add('mark', 'Evidenzia', v => toggleWrap(v, '=='), active.mark);
+        add('code', 'Codice', v => toggleWrap(v, '`'), active.code);
+        sep();
+        add('link', 'Link', v => insertLink(v));
+        add('sparkles', 'AI sul testo selezionato', () => a.openAI());
+        return { dom };
+      },
+    }];
+  };
+  const field = StateField.define({
+    create: tips,
+    update(value, tr) { return tr.docChanged || tr.selection ? tips(tr.state) : value; },
+    provide: f => showTooltip.computeN([f], state => state.field(f)),
+  });
+  return field;
+}
+
+function Btn({ viewRef, icon, label, title, action, on }) {
   const onMouseDown = (e) => {
     e.preventDefault();
     const view = viewRef.current;
@@ -228,8 +407,8 @@ function Btn({ viewRef, icon, title, action, label }) {
     action(view);
   };
   return (
-    <button type="button" className="md-btn" title={title} onMouseDown={onMouseDown}>
-      {icon ? <IconComponent name={icon} size={16} /> : label}
+    <button type="button" className={`md-btn ${on ? 'md-btn-on' : ''}`} title={title} aria-label={title} aria-pressed={on ? true : undefined} onMouseDown={onMouseDown}>
+      {icon ? <Ico name={icon} /> : label}
     </button>
   );
 }
@@ -243,7 +422,8 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
   const dirtyRef = useRef(false);
   const lastEmittedRef = useRef(null);
   const recentEmittedRef = useRef([]); // ultimi testi inviati al genitore: il loro "eco" in ritardo non deve riscrivere l'editor
-  const headingsTimerRef = useRef(null);
+  const metaTimerRef = useRef(null);
+  const activeRef = useRef(NO_FORMAT);
 
   const onChangeRef = useRef(onChange);
   const onDirtyRef = useRef(onDirtyChange);
@@ -257,6 +437,8 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
   filesRef.current = allFiles;
 
   const [headings, setHeadings] = useState([]);
+  const [stats, setStats] = useState({ words: 0, chars: 0 });
+  const [active, setActive] = useState(NO_FORMAT);
   const [showIndex, setShowIndex] = useState(true);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [message, setMessage] = useState('');
@@ -278,10 +460,17 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
     setTimeout(() => setMessage(m => (m === text ? '' : m)), 4000);
   }, []);
 
-  const scheduleHeadings = useCallback((doc) => {
-    clearTimeout(headingsTimerRef.current);
-    headingsTimerRef.current = setTimeout(() => setHeadings(extractHeadings(doc)), 150);
+  // Indice dei titoli e conteggio parole: aggiornati poco dopo l'ultimo tasto
+  const scheduleMeta = useCallback((doc) => {
+    clearTimeout(metaTimerRef.current);
+    metaTimerRef.current = setTimeout(() => {
+      setHeadings(extractHeadings(doc));
+      const words = (doc.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
+      setStats({ words, chars: doc.length });
+    }, 150);
   }, []);
+
+  const openAIRef = useRef(null);
 
   // ── Creazione dell'editor (una sola volta) ──
   useEffect(() => {
@@ -289,16 +478,19 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
     initialRef.current = startDoc;
     lastEmittedRef.current = startDoc;
 
-    const openLink = (el) => {
+    const openLink = (el, event) => {
       const type = el.getAttribute('data-crm-type');
       if (type) {
         const id = el.getAttribute('data-crm-id');
-        if (type === 'ospath') { openOsPath(id); return; }
+        if (type === 'ospath') { openOsPath(id); return true; }
         onLinkRef.current?.(id, type === 'folder' ? 'folder-nav' : type);
-        return;
+        return true;
       }
+      // I link esterni si aprono con Cmd/Ctrl + clic: il clic semplice serve a modificarli
+      if (!(event.metaKey || event.ctrlKey)) return false;
       const href = el.getAttribute('data-href');
-      if (href && /^(https?:|mailto:|tel:)/i.test(href)) window.open(href, '_blank', 'noopener,noreferrer');
+      if (href && /^(https?:|mailto:|tel:)/i.test(href)) { window.open(href, '_blank', 'noopener,noreferrer'); return true; }
+      return false;
     };
 
     const slashSource = (context) => {
@@ -308,9 +500,11 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
       return {
         from,
         validFor: /^\/[\wàèéìòù]*$/,
-        options: SLASH_COMMANDS.map(cmd => ({
-          label: `/${cmd.id}`,
-          detail: cmd.label,
+        options: SLASH_COMMANDS.map((cmd, i) => ({
+          boost: SLASH_COMMANDS.length - i, // mantiene l'ordine della lista, invece di quello alfabetico
+          label: `/${cmd.id} ${cmd.alias} ${cmd.label.toLowerCase()}`,
+          displayLabel: cmd.label,
+          type: cmd.icon,
           apply: (view, _completion, f, t) => {
             view.dispatch({ changes: { from: f, to: t, insert: '' } });
             cmd.run(view);
@@ -330,7 +524,7 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
         .slice(0, 40)
         .map(x => ({
           label: x.title,
-          detail: x.type === 'note' ? '📝 nota' : '📎 file',
+          type: x.type === 'note' ? '📝' : '📎',
           apply: (view, _completion, f, t) => {
             const link = internalLink(x.type, x.id, x.title);
             view.dispatch({ changes: { from: f, to: t, insert: link }, selection: { anchor: f + link.length } });
@@ -349,7 +543,15 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
         dirtyRef.current = dirty;
         onDirtyRef.current?.(dirty);
       }
-      scheduleHeadings(doc);
+      scheduleMeta(doc);
+    };
+
+    const refreshActive = (state) => {
+      const next = getActive(state);
+      if (JSON.stringify(next) !== JSON.stringify(activeRef.current)) {
+        activeRef.current = next;
+        setActive(next);
+      }
     };
 
     const view = new EditorView({
@@ -360,9 +562,27 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
           history(),
           markdown({ base: markdownLanguage, extensions: [HighlightExtension] }),
           livePreview,
+          tablePreview,
+          trackFocus,
+          editorTheme,
           EditorView.lineWrapping,
+          EditorView.contentAttributes.of({ spellcheck: 'true', autocorrect: 'on', 'aria-label': 'Testo della nota' }),
           placeholder('Scrivi in Markdown… (/ per i comandi, [[ per collegare una nota)'),
-          autocompletion({ override: [slashSource, linkSource], icons: false, activateOnTyping: true }),
+          autocompletion({
+            override: [slashSource, linkSource],
+            icons: false,
+            activateOnTyping: true,
+            addToOptions: [{
+              position: 20,
+              render: (completion) => {
+                const span = document.createElement('span');
+                span.className = 'cm-md-opt-icon';
+                span.textContent = completion.type || '';
+                return span;
+              },
+            }],
+          }),
+          selectionToolbar(() => ({ openAI: () => openAIRef.current?.() })),
           Prec.high(keymap.of([
             { key: 'Mod-b', run: v => { toggleWrap(v, '**'); return true; } },
             { key: 'Mod-i', run: v => { toggleWrap(v, '*'); return true; } },
@@ -374,11 +594,14 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
             { key: 'Mod-Shift-a', run: () => { openAIRef.current?.(); return true; } },
           ])),
           keymap.of([...completionKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
-          EditorView.updateListener.of(update => { if (update.docChanged) emit(update.view); }),
+          EditorView.updateListener.of(update => {
+            if (update.docChanged) emit(update.view);
+            if (update.docChanged || update.selectionSet) refreshActive(update.state);
+          }),
           EditorView.domEventHandlers({
             mousedown(event) {
               const el = event.target.closest?.('.cm-md-link');
-              if (el) { event.preventDefault(); openLink(el); return true; }
+              if (el && event.button === 0 && openLink(el, event)) { event.preventDefault(); return true; }
               return false;
             },
             paste(event, v) {
@@ -392,6 +615,14 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
               }
               const html = data.getData('text/html');
               const plain = data.getData('text/plain');
+              // Un indirizzo incollato sul testo selezionato lo trasforma in link
+              const sel = v.state.selection.main;
+              if (!sel.empty && /^https?:\/\/\S+$/.test(plain.trim())) {
+                event.preventDefault();
+                const label = v.state.sliceDoc(sel.from, sel.to);
+                insertAtCursor(v, `[${label}](${plain.trim()})`);
+                return true;
+              }
               // Testo copiato da una pagina web o da Word: si converte in Markdown
               if (html && html.length < 500000 && looksLikeHtml(html) && !/^\s*(#{1,6}\s|[-*]\s|\d+\.\s)/m.test(plain)) {
                 event.preventDefault();
@@ -413,10 +644,10 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
       }),
     });
     viewRef.current = view;
-    setHeadings(extractHeadings(startDoc));
+    scheduleMeta(startDoc);
 
     return () => {
-      clearTimeout(headingsTimerRef.current);
+      clearTimeout(metaTimerRef.current);
       aiAbortRef.current?.abort();
       view.destroy();
       viewRef.current = null;
@@ -439,8 +670,8 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
       dirtyRef.current = false;
       onDirtyRef.current?.(false);
     }
-    setHeadings(extractHeadings(incoming));
-  }, [value]);
+    scheduleMeta(incoming);
+  }, [value, scheduleMeta]);
 
   // Schermo intero: Esc per uscire
   useEffect(() => {
@@ -544,8 +775,9 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
     setAiOpen(true);
   }, [flash]);
 
-  const openAIRef = useRef(openAI);
   openAIRef.current = openAI;
+  openImagePickerRef.current = () => imageInputRef.current?.click();
+  openFilePickerRef.current = () => fileInputRef.current?.click();
 
   const runAITool = async (tool) => {
     if (!aiTarget) return;
@@ -620,45 +852,56 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
     view.focus();
   };
 
-  // ── Barra degli strumenti ──
   const aiChoice = getAIChoice('editor');
 
   return (
     <div className={`md-editor ${isFullScreen ? 'md-fullscreen' : ''}`}>
       <div className="md-toolbar" role="toolbar" aria-label="Formattazione nota">
-        <Btn viewRef={viewRef} label="H1" title="Titolo 1 (clic di nuovo per toglierlo)" action={v => setHeading(v, 1)} />
-        <Btn viewRef={viewRef} label="H2" title="Titolo 2" action={v => setHeading(v, 2)} />
-        <Btn viewRef={viewRef} label="H3" title="Titolo 3" action={v => setHeading(v, 3)} />
+        <Btn viewRef={viewRef} icon="undo" title="Annulla (Ctrl/Cmd+Z)" action={v => { undo(v); v.focus(); }} />
+        <Btn viewRef={viewRef} icon="redo" title="Ripeti (Ctrl/Cmd+Maiusc+Z)" action={v => { redo(v); v.focus(); }} />
         <span className="md-sep" />
-        <Btn viewRef={viewRef} icon="bold" title="Grassetto (Ctrl/Cmd+B)" action={v => toggleWrap(v, '**')} />
-        <Btn viewRef={viewRef} icon="italic" title="Corsivo (Ctrl/Cmd+I)" action={v => toggleWrap(v, '*')} />
-        <Btn viewRef={viewRef} icon="underline" title="Sottolineato (Ctrl/Cmd+U)" action={v => toggleWrap(v, '<u>', '</u>')} />
-        <Btn viewRef={viewRef} icon="strikethrough" title="Barrato" action={v => toggleWrap(v, '~~')} />
-        <Btn viewRef={viewRef} icon="highlight" title="Evidenzia (Ctrl/Cmd+Maiusc+H)" action={v => toggleWrap(v, '==')} />
-        <Btn viewRef={viewRef} icon="code" title="Codice in linea (Ctrl/Cmd+E)" action={v => toggleWrap(v, '`')} />
+        <select
+          className="md-select"
+          value={String(Math.min(active.heading, 3))}
+          title="Stile del paragrafo"
+          aria-label="Stile del paragrafo"
+          onChange={(e) => { const v = viewRef.current; if (v) setHeading(v, Number(e.target.value)); }}
+        >
+          <option value="0">Testo</option>
+          <option value="1">Titolo 1</option>
+          <option value="2">Titolo 2</option>
+          <option value="3">Titolo 3</option>
+        </select>
         <span className="md-sep" />
-        <Btn viewRef={viewRef} icon="listUnordered" title="Elenco puntato" action={v => toggleLinePrefix(v, '- ', /^\s*[-*+]\s(?!\[)/)} />
-        <Btn viewRef={viewRef} icon="listOrdered" title="Elenco numerato" action={v => toggleLinePrefix(v, '1. ', /^\s*\d+\.\s/)} />
-        <Btn viewRef={viewRef} icon="checklist" title="Checklist" action={v => toggleLinePrefix(v, '- [ ] ', /^\s*[-*+]\s\[[ xX]\]\s/)} />
-        <Btn viewRef={viewRef} icon="quote" title="Citazione" action={v => toggleLinePrefix(v, '> ', /^\s*>\s?/)} />
-        <Btn viewRef={viewRef} label="{ }" title="Blocco di codice" action={v => insertCodeBlock(v)} />
-        <Btn viewRef={viewRef} label="—" title="Linea di separazione" action={v => insertBlock(v, '---')} />
+        <Btn viewRef={viewRef} icon="bold" title="Grassetto (Ctrl/Cmd+B)" on={active.bold} action={v => toggleWrap(v, '**')} />
+        <Btn viewRef={viewRef} icon="italic" title="Corsivo (Ctrl/Cmd+I)" on={active.italic} action={v => toggleWrap(v, '*')} />
+        <Btn viewRef={viewRef} icon="underline" title="Sottolineato (Ctrl/Cmd+U)" on={active.underline} action={v => toggleWrap(v, '<u>', '</u>')} />
+        <Btn viewRef={viewRef} icon="strike" title="Barrato (Ctrl/Cmd+Maiusc+X)" on={active.strike} action={v => toggleWrap(v, '~~')} />
+        <Btn viewRef={viewRef} icon="mark" title="Evidenzia (Ctrl/Cmd+Maiusc+H)" on={active.mark} action={v => toggleWrap(v, '==')} />
+        <Btn viewRef={viewRef} icon="code" title="Codice in linea (Ctrl/Cmd+E)" on={active.code} action={v => toggleWrap(v, '`')} />
+        <span className="md-sep" />
+        <Btn viewRef={viewRef} icon="list" title="Lista puntata" on={active.bullet} action={v => toggleLinePrefix(v, '- ', /^\s*[-*+]\s(?!\[)/)} />
+        <Btn viewRef={viewRef} icon="ordered" title="Lista numerata" on={active.ordered} action={v => toggleLinePrefix(v, '1. ', /^\s*\d+\.\s/)} />
+        <Btn viewRef={viewRef} icon="task" title="Checklist" on={active.task} action={v => toggleLinePrefix(v, '- [ ] ', /^\s*[-*+]\s\[[ xX]\]\s/)} />
+        <Btn viewRef={viewRef} icon="quote" title="Citazione" on={active.quote} action={v => toggleLinePrefix(v, '> ', /^\s*>\s?/)} />
+        <span className="md-sep" />
+        <Btn viewRef={viewRef} icon="codeblock" title="Blocco di codice" on={active.codeblock} action={v => insertCodeBlock(v)} />
+        <Btn viewRef={viewRef} icon="table" title="Tabella" action={v => insertTable(v)} />
         <span className="md-sep" />
         <Btn viewRef={viewRef} icon="link" title="Link esterno (Ctrl/Cmd+K)" action={v => insertLink(v)} />
         <Btn viewRef={viewRef} icon="note" title="Collega una nota o un file ([[ )" action={v => { insertAtCursor(v, '[['); startCompletion(v); }} />
-        <button type="button" className="md-btn" title="Inserisci un'immagine" onMouseDown={(e) => { e.preventDefault(); imageInputRef.current?.click(); }}>
-          <IconComponent name="image" size={16} />
+        <button type="button" className="md-btn" title="Inserisci un'immagine" aria-label="Inserisci un'immagine" onMouseDown={(e) => { e.preventDefault(); imageInputRef.current?.click(); }}>
+          <Ico name="image" />
         </button>
-        <button type="button" className="md-btn" title="Importa un file (.md, .txt, .html, .csv)" onMouseDown={(e) => { e.preventDefault(); fileInputRef.current?.click(); }}>📄</button>
         <span className="md-spacer" />
         <button type="button" className="md-btn md-btn-ai" title="Strumenti AI sul testo selezionato, o su tutta la nota (Ctrl/Cmd+Maiusc+A)" onMouseDown={(e) => { e.preventDefault(); openAI(); }}>
-          <IconComponent name="sparkles" size={16} /> AI
+          <Ico name="sparkles" /> <span>AI</span>
         </button>
-        <button type="button" className={`md-btn ${showIndex ? 'md-btn-on' : ''}`} title="Mostra/Nascondi l'indice dei titoli" onMouseDown={(e) => { e.preventDefault(); setShowIndex(s => !s); }}>
-          📑
+        <button type="button" className={`md-btn ${showIndex ? 'md-btn-on' : ''}`} title="Mostra/Nascondi l'indice dei titoli" aria-label="Indice dei titoli" aria-pressed={showIndex} onMouseDown={(e) => { e.preventDefault(); setShowIndex(s => !s); }}>
+          <Ico name="index" />
         </button>
-        <button type="button" className="md-btn" title={isFullScreen ? 'Esci dallo schermo intero (Esc)' : 'Schermo intero'} onMouseDown={(e) => { e.preventDefault(); setIsFullScreen(f => !f); }}>
-          {isFullScreen ? '🗗' : '⛶'}
+        <button type="button" className="md-btn" title={isFullScreen ? 'Esci dallo schermo intero (Esc)' : 'Schermo intero'} aria-label="Schermo intero" onMouseDown={(e) => { e.preventDefault(); setIsFullScreen(f => !f); }}>
+          <Ico name={isFullScreen ? 'minimize' : 'maximize'} />
         </button>
         <input ref={imageInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageInput} />
         <input ref={fileInputRef} type="file" accept=".txt,.md,.markdown,.html,.htm,.csv" style={{ display: 'none' }} onChange={handleFileImport} />
@@ -667,15 +910,15 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
       <div className="md-body">
         <div ref={hostRef} className="md-host" />
 
-        {showIndex && headings.length > 0 && (
+        {showIndex && headings.length > 1 && (
           <div className="md-index">
             <div className="md-index-pills">
-              {headings.map((h, i) => <span key={`${h.from}-${i}`} className={`md-pill md-pill-${h.level}`} />)}
+              {headings.map((h, i) => <span key={`${h.from}-${i}`} className={`md-pill md-pill-${Math.min(h.level, 3)}`} />)}
             </div>
             <div className="md-index-panel">
-              <div className="md-index-title">📑 Indice</div>
+              <div className="md-index-title">Indice</div>
               {headings.map((h, i) => (
-                <button key={`${h.from}-${i}`} type="button" className={`md-index-item md-index-l${h.level}`} onClick={() => goToHeading(h)} title={h.text}>
+                <button key={`${h.from}-${i}`} type="button" className={`md-index-item md-index-l${Math.min(h.level, 3)}`} onClick={() => goToHeading(h)} title={h.text}>
                   {h.text}
                 </button>
               ))}
@@ -689,8 +932,8 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
       {aiOpen && (
         <div className="md-ai">
           <div className="md-ai-head">
-            <strong>✨ AI · {aiTarget?.whole ? 'tutta la nota' : 'testo selezionato'}</strong>
-            <button type="button" className="md-btn" onClick={closeAI} title="Chiudi">✕</button>
+            <strong><Ico name="sparkles" size={14} /> AI · {aiTarget?.whole ? 'tutta la nota' : 'testo selezionato'}</strong>
+            <button type="button" className="md-btn" onClick={closeAI} title="Chiudi" aria-label="Chiudi"><Ico name="close" size={14} /></button>
           </div>
           <div className="md-ai-source" title={aiTarget?.text}>{aiTarget?.text.length > 160 ? `${aiTarget.text.slice(0, 160)}…` : aiTarget?.text}</div>
           <div className="md-ai-tools">
@@ -725,75 +968,101 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
         </div>
       )}
 
+      <div className="md-status">
+        <span>{stats.words} {stats.words === 1 ? 'parola' : 'parole'} · {stats.chars} caratteri</span>
+        <span className="md-status-hint">/ comandi · [[ collega una nota · testo selezionato per formattare</span>
+      </div>
+
       <style>{`
-        .md-editor { position: relative; display: flex; flex-direction: column; border: 2px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); transition: border-color var(--duration-fast); }
+        .md-editor { position: relative; display: flex; flex-direction: column; border: 2px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); transition: border-color var(--duration-fast); min-width: 0; }
         .md-editor:focus-within { border-color: var(--primary-light); }
         .md-fullscreen { position: fixed; inset: 0; z-index: 3000; border-radius: 0; border: none; background: var(--bg-card); }
-        .md-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--border-light); background: var(--bg-input); border-radius: var(--radius-md) var(--radius-md) 0 0; }
-        .md-btn { min-width: 30px; height: 30px; padding: 0 7px; border: none; border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+
+        .md-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--border-light); background: var(--bg-input); border-radius: calc(var(--radius-md) - 2px) calc(var(--radius-md) - 2px) 0 0; }
+        .md-btn { min-width: 28px; height: 28px; padding: 0 6px; border: none; border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: background var(--duration-fast), color var(--duration-fast); }
         .md-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
         .md-btn-on { background: var(--primary-ghost); color: var(--primary); }
         .md-btn-ai { color: var(--primary); }
-        .md-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+        .md-sep { width: 1px; height: 16px; background: var(--border); margin: 0 3px; flex-shrink: 0; }
         .md-spacer { flex: 1; }
+        .md-select { height: 30px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-secondary); font-family: var(--font); font-size: 0.8rem; font-weight: 600; padding: 0 6px; cursor: pointer; }
+        .md-select:hover { background: var(--bg-hover); color: var(--text-primary); }
+
         .md-body { position: relative; display: flex; flex: 1; min-height: 0; }
         .md-host { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-        .md-host .cm-editor { flex: 1; min-height: 320px; max-height: 68vh; background: transparent; color: var(--text-primary); font-family: var(--font); font-size: 0.98rem; }
-        .md-fullscreen .md-host .cm-editor { max-height: none; height: 100%; }
+        .md-host .cm-editor { flex: 1; min-height: 300px; max-height: 70vh; background: transparent; color: var(--text-primary); font-family: var(--font); font-size: 0.97rem; }
+        .md-fullscreen .md-body { overflow: hidden; }
         .md-fullscreen .md-host { height: 100%; }
+        .md-fullscreen .md-host .cm-editor { max-height: none; height: 100%; }
         .md-host .cm-editor.cm-focused { outline: none; }
-        .md-host .cm-scroller { font-family: inherit; line-height: 1.65; overflow: auto; padding: 8px 44px 8px 8px; }
-        .md-host .cm-content { padding: 12px 14px; caret-color: var(--primary); }
-        .md-host .cm-line { padding: 1px 0; }
+        .md-host .cm-scroller { font-family: inherit; line-height: 1.7; overflow: auto; padding: 14px 44px 28px 12px; }
+        .md-host .cm-content { padding: 0 14px; caret-color: var(--primary); max-width: 860px; margin: 0 auto; min-height: 260px; }
+        .md-fullscreen .md-host .cm-content { padding: 0 24px; }
+        .md-host .cm-line { padding: 1px 2px; }
         .md-host .cm-placeholder { color: var(--text-tertiary); }
-        .md-host .cm-cursor { border-left-color: var(--primary); }
+        .md-host .cm-cursor { border-left: 2px solid var(--primary); }
         .md-host .cm-selectionBackground, .md-host .cm-focused .cm-selectionBackground { background: var(--primary-ghost) !important; }
 
-        .md-host .cm-md-h { font-weight: 700; line-height: 1.3; }
-        .md-host .cm-md-h1 { font-size: 1.7em; margin-top: 0.5em; }
-        .md-host .cm-md-h2 { font-size: 1.4em; margin-top: 0.4em; }
-        .md-host .cm-md-h3 { font-size: 1.18em; margin-top: 0.3em; }
-        .md-host .cm-md-h4, .md-host .cm-md-h5, .md-host .cm-md-h6 { font-size: 1.05em; }
+        .md-host .cm-md-h { font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+        .md-host .cm-md-h1 { font-size: 1.85em; padding-top: 0.55em !important; padding-bottom: 0.1em !important; }
+        .md-host .cm-md-h2 { font-size: 1.42em; padding-top: 0.5em !important; }
+        .md-host .cm-md-h3 { font-size: 1.2em; padding-top: 0.4em !important; }
+        .md-host .cm-md-h4, .md-host .cm-md-h5, .md-host .cm-md-h6 { font-size: 1.05em; padding-top: 0.3em !important; }
+        .md-host .cm-line.cm-md-h:first-child { padding-top: 1px !important; }
         .md-host .cm-md-strong { font-weight: 700; }
         .md-host .cm-md-em { font-style: italic; }
         .md-host .cm-md-strike { text-decoration: line-through; opacity: 0.7; }
-        .md-host .cm-md-u { text-decoration: underline; }
-        .md-host .cm-md-mark { background: #fde68a; color: #1f2937; border-radius: 3px; padding: 0 2px; }
-        .md-host .cm-md-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: var(--bg-hover); border-radius: 4px; padding: 1px 5px; }
-        .md-host .cm-md-syntax { color: var(--text-tertiary); font-weight: 400; }
-        .md-host .cm-md-link { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-        .md-host .cm-md-internal { font-weight: 600; text-decoration: none; background: var(--primary-ghost); border-radius: 6px; padding: 1px 6px; }
-        .md-host .cm-md-quote { border-left: 3px solid var(--primary-light); padding-left: 12px !important; color: var(--text-secondary); }
-        .md-host .cm-md-codeblock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: var(--bg-hover); padding-left: 12px !important; }
-        .md-host .cm-md-table-line { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; }
-        .md-host .cm-md-done { color: var(--text-tertiary); text-decoration: line-through; }
-        .md-host .cm-md-bullet { color: var(--primary); font-weight: 700; display: inline-block; width: 1.2em; }
-        .md-host .cm-md-olmark { color: var(--primary); font-weight: 700; }
-        .md-host .cm-md-check { margin: 0 8px 0 0; width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; vertical-align: -2px; }
-        .md-host .cm-md-hr { display: block; height: 0; border-top: 2px solid var(--border); margin: 0.7em 0; }
-        .md-host .cm-md-img { display: block; max-width: 100%; max-height: 420px; border-radius: 8px; margin: 6px 0; }
+        .md-host .cm-md-u { text-decoration: underline; text-underline-offset: 2px; }
+        .md-host .cm-md-mark, .md-host .cm-md-table .cm-md-mark { background: #fde68a; color: #1f2937; border-radius: 3px; padding: 0 2px; }
+        .md-host .cm-md-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: var(--bg-hover); border-radius: 5px; padding: 1px 6px; }
+        .md-host .cm-md-syntax { color: var(--text-tertiary); font-weight: 400; font-style: normal; }
+        .md-host .cm-md-link { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; cursor: text; }
+        .md-host .cm-md-internal { font-weight: 600; text-decoration: none; background: var(--primary-ghost); border-radius: 6px; padding: 1px 7px; cursor: pointer; }
+        .md-host .cm-md-quote { border-left: 3px solid var(--primary-light); padding-left: 14px !important; margin-left: 2px; color: var(--text-secondary); background: linear-gradient(90deg, var(--primary-ghost), transparent 70%); }
 
-        .md-host .cm-tooltip-autocomplete { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg); overflow: hidden; }
-        .md-host .cm-tooltip-autocomplete ul { font-family: var(--font); max-height: 260px; }
-        .md-host .cm-tooltip-autocomplete li { padding: 5px 10px; }
-        .md-host .cm-tooltip-autocomplete li[aria-selected] { background: var(--primary-ghost); color: var(--primary); }
-        .md-host .cm-completionDetail { margin-left: 10px; font-style: normal; opacity: 0.7; }
+        .md-host .cm-md-codeblock { position: relative; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.87em; line-height: 1.6; background: var(--bg-input); padding: 0 14px !important; border-left: 1px solid var(--border-light); border-right: 1px solid var(--border-light); }
+        .md-host .cm-md-code-first { border-top: 1px solid var(--border-light); border-radius: 10px 10px 0 0; padding-top: 6px !important; }
+        .md-host .cm-md-code-last { border-bottom: 1px solid var(--border-light); border-radius: 0 0 10px 10px; padding-bottom: 6px !important; }
+        .md-host .cm-md-code-first.cm-md-code-last { border-radius: 10px; }
+        .md-host .cm-md-code-first[data-lang]::after { content: attr(data-lang); position: absolute; right: 12px; top: 4px; font-size: 0.72rem; color: var(--text-tertiary); font-family: var(--font); }
+        .md-host .cm-md-fence-hidden { height: 10px; line-height: 10px; padding-top: 0 !important; padding-bottom: 0 !important; overflow: hidden; }
+        .md-host .cm-md-table-line { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86em; background: var(--bg-input); padding: 0 12px !important; }
+        .md-host .cm-md-done { color: var(--text-tertiary); }
+        .md-host .cm-md-done .cm-md-checkwrap ~ * { text-decoration: line-through; }
 
-        .md-index { position: absolute; right: 6px; top: 12px; z-index: 5; display: flex; flex-direction: column; align-items: flex-end; }
-        .md-index-pills { display: flex; flex-direction: column; gap: 5px; padding: 8px 5px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; }
+        .md-host .cm-md-bullet, .md-host .cm-md-number, .md-host .cm-md-checkwrap { text-indent: 0; display: inline-block; box-sizing: border-box; }
+        .md-host .cm-md-bullet { width: 1.4em; color: var(--primary); font-weight: 700; text-align: center; padding-right: 0.35em; }
+        .md-host .cm-md-number { width: 1.7em; color: var(--primary); font-weight: 600; text-align: left; padding-right: 0.35em; font-variant-numeric: tabular-nums; }
+        .md-host .cm-md-checkwrap { width: 1.75em; vertical-align: baseline; }
+        .md-host .cm-md-check { margin: 0; width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; vertical-align: -3px; }
+        .md-host .cm-md-hr { display: block; height: 0; border-top: 2px solid var(--border); margin: 0.5em 0; }
+        .md-host .cm-md-img { display: block; max-width: 100%; max-height: 460px; border-radius: 10px; margin: 8px 0; border: 1px solid var(--border-light); }
+
+        .md-host .cm-md-table-wrap { margin: 10px 0; overflow-x: auto; cursor: text; }
+        .md-host .cm-md-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.92em; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+        .md-host .cm-md-table th, .md-host .cm-md-table td { padding: 7px 12px; border-bottom: 1px solid var(--border-light); border-right: 1px solid var(--border-light); vertical-align: top; }
+        .md-host .cm-md-table th { background: var(--bg-input); font-weight: 700; }
+        .md-host .cm-md-table tr:last-child td { border-bottom: none; }
+        .md-host .cm-md-table th:last-child, .md-host .cm-md-table td:last-child { border-right: none; }
+
+        .md-index { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; align-items: flex-end; }
+        .md-index-pills { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding: 8px 6px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; }
         .md-pill { height: 3px; border-radius: 2px; background: var(--border); }
         .md-pill-1 { width: 16px; } .md-pill-2 { width: 11px; } .md-pill-3 { width: 7px; }
-        .md-index-panel { display: none; position: absolute; right: 100%; top: 0; margin-right: 8px; width: 260px; max-height: 360px; overflow-y: auto; padding: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg); }
+        .md-index-panel { display: none; position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 8px; width: 260px; max-height: 360px; overflow-y: auto; padding: 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg); }
         .md-index:hover .md-index-panel { display: block; }
-        .md-index-title { font-size: 0.75rem; font-weight: 700; color: var(--text-tertiary); margin-bottom: 6px; }
+        .md-index-title { font-size: 0.7rem; font-weight: 700; color: var(--text-tertiary); margin-bottom: 6px; text-transform: uppercase; }
         .md-index-item { display: block; width: 100%; text-align: left; border: none; background: transparent; padding: 5px 8px; border-radius: 8px; color: var(--text-primary); font-size: 0.85rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .md-index-item:hover { background: var(--primary-ghost); color: var(--primary); }
         .md-index-l2 { padding-left: 20px; } .md-index-l3 { padding-left: 32px; font-size: 0.8rem; }
 
         .md-message { padding: 6px 12px; font-size: 0.8rem; color: var(--danger); border-top: 1px solid var(--border-light); }
+        .md-status { display: flex; justify-content: space-between; gap: 12px; padding: 5px 12px; font-size: 0.72rem; color: var(--text-tertiary); border-top: 1px solid var(--border-light); }
+        .md-status-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .md-ai { border-top: 1px solid var(--border-light); padding: 12px; background: var(--bg-input); display: flex; flex-direction: column; gap: 8px; max-height: 45vh; overflow: auto; border-radius: 0 0 var(--radius-md) var(--radius-md); }
+        .md-ai { border-top: 1px solid var(--border-light); padding: 12px; background: var(--bg-input); display: flex; flex-direction: column; gap: 8px; max-height: 45vh; overflow: auto; }
         .md-ai-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+        .md-ai-head strong { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); }
         .md-ai-source { font-size: 0.78rem; color: var(--text-tertiary); white-space: pre-wrap; border-left: 3px solid var(--border); padding-left: 8px; }
         .md-ai-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
         .md-ai-tool { border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); border-radius: 8px; padding: 5px 10px; font-size: 0.8rem; cursor: pointer; }
@@ -808,8 +1077,12 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
         .md-ai-error { font-size: 0.8rem; color: var(--danger); }
         .md-ai-result { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--font); font-size: 0.88rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; max-height: 220px; overflow: auto; }
         .md-ai-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        @media (max-width: 700px) {
+          .md-status-hint { display: none; }
+          .md-host .cm-scroller { padding-right: 28px; }
+        }
       `}</style>
     </div>
   );
 }
-
