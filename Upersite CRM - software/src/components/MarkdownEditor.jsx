@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { EditorState, EditorSelection, Prec, StateField } from '@codemirror/state';
+import { EditorState, EditorSelection, Prec, StateField, Compartment } from '@codemirror/state';
 import { EditorView, keymap, placeholder, showTooltip, drawSelection } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
@@ -53,6 +53,7 @@ const ICONS = {
   minimize: 'M8 3v3a2 2 0 0 1-2 2H3 M21 8h-3a2 2 0 0 1-2-2V3 M3 16h3a2 2 0 0 1 2 2v3 M16 21v-3a2 2 0 0 1 2-2h3',
   close: 'M18 6 6 18 M6 6l12 12',
   plus: 'M12 5v14 M5 12h14',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   pen: 'M12 20h9 M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z',
   summarize: 'M17 6H3 M21 12H3 M15 18H3',
   wand: 'M15 4V2 M15 16v-2 M8 9h2 M20 9h2 M17.8 11.8 19 13 M15 9h.01 M17.8 6.2 19 5 M3 21l9-9 M12.2 6.2 11 5',
@@ -367,7 +368,7 @@ const editorTheme = EditorView.theme({
 function selectionToolbar(getActions) {
   const tips = (state) => {
     const r = state.selection.main;
-    if (r.empty || r.to - r.from > 5000) return [];
+    if (state.readOnly || r.empty || r.to - r.from > 5000) return [];
     if (getActive(state).codeblock) return [];
     return [{
       pos: r.from,
@@ -404,7 +405,7 @@ function selectionToolbar(getActions) {
   };
   const field = StateField.define({
     create: tips,
-    update(value, tr) { return tr.docChanged || tr.selection ? tips(tr.state) : value; },
+    update(value, tr) { return tr.docChanged || tr.selection || tr.reconfigured ? tips(tr.state) : value; },
     provide: f => showTooltip.computeN([f], state => state.field(f)),
   });
   return field;
@@ -468,6 +469,15 @@ function MenuItem({ viewRef, close, icon, text, hint, on, action, className = ''
   );
 }
 
+const MODE_KEY = 'upersite_note_mode';
+// Una nota vuota si apre sempre in modifica; per le altre vale l'ultima scelta (lettura o modifica)
+function initialMode(value) {
+  try {
+    if (value && String(value).trim() && localStorage.getItem(MODE_KEY) === 'read') return 'read';
+  } catch { /* storage non disponibile */ }
+  return 'edit';
+}
+
 function findActiveHeading(list, head) {
   let idx = -1;
   for (let i = 0; i < list.length; i++) { if (list[i].from <= head) idx = i; else break; }
@@ -499,6 +509,10 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
 
   const [headings, setHeadings] = useState([]);
   const [activeHeading, setActiveHeading] = useState(-1);
+  const [mode, setMode] = useState(() => initialMode(value));
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const roCompRef = useRef(null);
   const headingsRef = useRef([]);
   const [stats, setStats] = useState({ words: 0, chars: 0 });
   const [active, setActive] = useState(NO_FORMAT);
@@ -551,8 +565,8 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
         onLinkRef.current?.(id, type === 'folder' ? 'folder-nav' : type);
         return true;
       }
-      // I link esterni si aprono con Cmd/Ctrl + clic: il clic semplice serve a modificarli
-      if (!(event.metaKey || event.ctrlKey)) return false;
+      // I link esterni si aprono con Cmd/Ctrl + clic (il clic semplice serve a modificarli); in lettura basta il clic
+      if (!(event.metaKey || event.ctrlKey || modeRef.current === 'read')) return false;
       const href = el.getAttribute('data-href');
       if (href && /^(https?:|mailto:|tel:)/i.test(href)) { window.open(href, '_blank', 'noopener,noreferrer'); return true; }
       return false;
@@ -630,11 +644,13 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
       }
     };
 
+    roCompRef.current = new Compartment();
     const view = new EditorView({
       parent: hostRef.current,
       state: EditorState.create({
         doc: startDoc,
         extensions: [
+          roCompRef.current.of(EditorState.readOnly.of(modeRef.current === 'read')),
           history(),
           markdown({ base: markdownLanguage, extensions: [HighlightExtension] }),
           livePreview,
@@ -661,14 +677,14 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
           }),
           selectionToolbar(() => ({ openAI: () => openAIRef.current?.() })),
           Prec.high(keymap.of([
-            { key: 'Mod-b', run: v => { toggleWrap(v, '**'); return true; } },
-            { key: 'Mod-i', run: v => { toggleWrap(v, '*'); return true; } },
-            { key: 'Mod-u', run: v => { toggleWrap(v, '<u>', '</u>'); return true; } },
-            { key: 'Mod-Shift-x', run: v => { toggleWrap(v, '~~'); return true; } },
-            { key: 'Mod-Shift-h', run: v => { toggleWrap(v, '=='); return true; } },
-            { key: 'Mod-e', run: v => { toggleWrap(v, '`'); return true; } },
-            { key: 'Mod-k', run: v => { insertLink(v); return true; } },
-            { key: 'Mod-Shift-a', run: () => { openAIRef.current?.(); return true; } },
+            { key: 'Mod-b', run: v => { if (v.state.readOnly) return false; toggleWrap(v, '**'); return true; } },
+            { key: 'Mod-i', run: v => { if (v.state.readOnly) return false; toggleWrap(v, '*'); return true; } },
+            { key: 'Mod-u', run: v => { if (v.state.readOnly) return false; toggleWrap(v, '<u>', '</u>'); return true; } },
+            { key: 'Mod-Shift-x', run: v => { if (v.state.readOnly) return false; toggleWrap(v, '~~'); return true; } },
+            { key: 'Mod-Shift-h', run: v => { if (v.state.readOnly) return false; toggleWrap(v, '=='); return true; } },
+            { key: 'Mod-e', run: v => { if (v.state.readOnly) return false; toggleWrap(v, '`'); return true; } },
+            { key: 'Mod-k', run: v => { if (v.state.readOnly) return false; insertLink(v); return true; } },
+            { key: 'Mod-Shift-a', run: v => { if (v.state.readOnly) return false; openAIRef.current?.(); return true; } },
           ])),
           keymap.of([...completionKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
           EditorView.updateListener.of(update => {
@@ -689,6 +705,7 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
               return false;
             },
             paste(event, v) {
+              if (v.state.readOnly) return false;
               const data = event.clipboardData;
               if (!data) return false;
               const imageFile = Array.from(data.files || []).find(f => f.type.startsWith('image/'));
@@ -717,6 +734,7 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
               return false;
             },
             drop(event, v) {
+              if (v.state.readOnly) return false;
               const imageFile = Array.from(event.dataTransfer?.files || []).find(f => f.type.startsWith('image/'));
               if (!imageFile) return false;
               event.preventDefault();
@@ -756,6 +774,14 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
     }
     scheduleMeta(incoming);
   }, [value, scheduleMeta]);
+
+  // Lettura / modifica
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !roCompRef.current) return;
+    view.dispatch({ effects: roCompRef.current.reconfigure(EditorState.readOnly.of(mode === 'read')) });
+    if (mode === 'read') closeCompletion(view);
+  }, [mode]);
 
   // Schermo intero: Esc per uscire
   useEffect(() => {
@@ -927,21 +953,59 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
 
   const aiPreferBelow = aiLastTool === 'summarize' || aiLastTool === 'ideas' || (aiTarget?.whole && aiLastTool !== 'rewrite' && aiLastTool !== 'improve' && aiLastTool !== 'grammar' && aiLastTool !== 'translate');
 
+  // ── Lettura / modifica ──
+  const switchMode = (next) => {
+    if (next === modeRef.current) return;
+    try { localStorage.setItem(MODE_KEY, next); } catch { /* storage non disponibile */ }
+    if (next === 'read') {
+      cancelAI();
+      setAiOpen(false);
+      viewRef.current?.contentDOM.blur();
+    }
+    setMode(next);
+    if (next === 'edit') requestAnimationFrame(() => viewRef.current?.focus());
+  };
+
   // ── Indice dei titoli ──
   const goToHeading = (h) => {
     const view = viewRef.current;
     if (!view) return;
     const pos = Math.min(h.from, view.state.doc.length);
-    view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'start', yMargin: 24 }) });
+    const scroller = view.scrollDOM;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const targetTop = () => {
+      const docOffset = view.documentTop - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      return Math.max(0, Math.round(docOffset + view.lineBlockAt(pos).top - 28));
+    };
+    view.dispatch({ selection: { anchor: pos } });
     view.focus();
+    scroller.scrollTo({ top: targetTop(), behavior: reduce ? 'auto' : 'smooth' });
+    // Per note lunghe le altezze delle righe lontane sono stimate: a scorrimento finito si corregge
+    setTimeout(() => {
+      if (!viewRef.current) return;
+      const fix = targetTop();
+      if (Math.abs(fix - scroller.scrollTop) > 6) scroller.scrollTo({ top: fix, behavior: reduce ? 'auto' : 'smooth' });
+      const node = view.domAtPos(pos).node;
+      const line = (node.nodeType === 3 ? node.parentElement : node)?.closest?.('.cm-line');
+      if (line) { line.classList.add('md-flash'); setTimeout(() => line.classList.remove('md-flash'), 1400); }
+    }, reduce ? 0 : 520);
   };
 
   const aiChoice = getAIChoice('editor');
 
   return (
-    <div className={`md-editor ${isFullScreen ? 'md-fullscreen' : ''}`}>
+    <div className={`md-editor ${isFullScreen ? 'md-fullscreen' : ''} ${mode === 'read' ? 'md-reading' : ''}`}>
       <div className="md-toolbar" role="toolbar" aria-label="Formattazione nota">
         <div className="md-tb-inner">
+          <div className="md-seg" role="group" aria-label="Modalità">
+            <button type="button" className={mode === 'edit' ? 'on' : ''} aria-pressed={mode === 'edit'} title="Modifica la nota" onMouseDown={(e) => { e.preventDefault(); switchMode('edit'); }}>
+              <Ico name="pen" size={14} /> Modifica
+            </button>
+            <button type="button" className={mode === 'read' ? 'on' : ''} aria-pressed={mode === 'read'} title="Lettura: testo pulito, senza modifiche accidentali" onMouseDown={(e) => { e.preventDefault(); switchMode('read'); }}>
+              <Ico name="eye" size={14} /> Lettura
+            </button>
+          </div>
+          {mode === 'edit' && (<>
           <div className="md-grp">
             <Btn viewRef={viewRef} icon="undo" title="Annulla (Ctrl/Cmd+Z)" action={v => { undo(v); v.focus(); }} />
             <Btn viewRef={viewRef} icon="redo" title="Ripeti (Ctrl/Cmd+Maiusc+Z)" action={v => { redo(v); v.focus(); }} />
@@ -995,6 +1059,7 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
           <button type="button" className="md-btn md-btn-ai" title="Strumenti AI sul testo selezionato, o su tutta la nota (Ctrl/Cmd+Maiusc+A)" onMouseDown={(e) => { e.preventDefault(); openAI(); }}>
             <Ico name="sparkles" size={16} /> <span>AI</span>
           </button>
+          </>)}
         </div>
 
         <button type="button" className="md-btn md-tb-corner" title={isFullScreen ? 'Esci dallo schermo intero (Esc)' : 'Schermo intero'} aria-label="Schermo intero" onMouseDown={(e) => { e.preventDefault(); setIsFullScreen(f => !f); }}>
@@ -1028,34 +1093,31 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
 
       {message && <div className="md-message">{message}</div>}
 
-      {aiOpen && (
+      {aiOpen && mode === 'edit' && (
         <div className="md-ai" role="region" aria-label="Assistente AI">
           <div className="md-ai-head">
-            <span className="md-ai-badge"><Ico name="sparkles" size={16} /></span>
-            <div className="md-ai-titles">
-              <strong>Assistente AI</strong>
-              <span>{aiTarget?.whole ? 'Lavora su tutta la nota' : 'Lavora sul testo selezionato'}</span>
-            </div>
-            <button type="button" className="md-btn" onClick={closeAI} title="Chiudi" aria-label="Chiudi"><Ico name="close" size={15} /></button>
+            <span className="md-ai-badge"><Ico name="sparkles" size={13} /></span>
+            <strong>AI</strong>
+            <span className="md-ai-scope" title={aiTarget?.text}>{aiTarget?.whole ? 'tutta la nota' : 'testo selezionato'}</span>
+            <span className="md-ai-model" title={`${describeChoice(aiChoice)} · ${isLocalChoice(aiChoice) ? 'locale' : 'cloud'}`}>
+              <span className={`md-ai-dot ${isLocalChoice(aiChoice) ? 'md-ai-dot-local' : ''}`} />
+              <span>{describeChoice(aiChoice)}</span>
+            </span>
+            <button type="button" className="md-btn md-ai-close" onClick={closeAI} title="Chiudi" aria-label="Chiudi"><Ico name="close" size={14} /></button>
           </div>
-          <blockquote className="md-ai-source" title={aiTarget?.text}>{aiTarget?.text.length > 220 ? `${aiTarget.text.slice(0, 220)}…` : aiTarget?.text}</blockquote>
           <div className="md-ai-tools">
             {AI_TOOLS.map(t => (
               <button key={t.id} type="button" title={t.title || t.label} className={`md-ai-tool ${aiLastTool === t.id && (aiLoading || aiResult) ? 'md-ai-tool-on' : ''}`} disabled={aiLoading} onClick={() => runAITool(t.id)}>
-                <Ico name={t.icon} size={15} /> {t.label}
+                <Ico name={t.icon} size={14} /> {t.label}
               </button>
             ))}
-          </div>
-          <div className="md-ai-translate">
-            <span className="md-ai-translate-label"><Ico name="globe" size={15} /> Traduci in</span>
-            <select value={aiLang} onChange={e => setAiLang(e.target.value)} disabled={aiLoading} aria-label="Lingua di destinazione">
-              {AI_LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}
-            </select>
-            <button type="button" className="md-ai-tool md-ai-go" disabled={aiLoading} onClick={() => runAITool('translate')}>Traduci</button>
-          </div>
-          <div className="md-ai-model">
-            <span className={`md-ai-dot ${isLocalChoice(aiChoice) ? 'md-ai-dot-local' : ''}`} />
-            {describeChoice(aiChoice)} · {isLocalChoice(aiChoice) ? 'locale' : 'cloud'}
+            <span className="md-ai-translate">
+              <Ico name="globe" size={14} />
+              <select value={aiLang} onChange={e => setAiLang(e.target.value)} disabled={aiLoading} aria-label="Lingua di destinazione">
+                {AI_LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}
+              </select>
+              <button type="button" className="md-ai-tool md-ai-go" disabled={aiLoading} onClick={() => runAITool('translate')}>Traduci</button>
+            </span>
           </div>
           {aiLoading && (
             <div className="md-ai-status">
@@ -1067,13 +1129,12 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
           {aiError && <div className="md-ai-error">{aiError}</div>}
           {aiResult && (
             <div className="md-ai-resultbox">
-              <div className="md-ai-resultlabel">Risultato</div>
               <pre className="md-ai-result">{aiResult}</pre>
               {aiTruncated && <div className="md-ai-error">La risposta è stata troncata dal servizio AI.</div>}
               <div className="md-ai-actions">
-                <button type="button" className={`md-ai-tool ${aiPreferBelow ? '' : 'md-ai-primary'}`} onClick={() => applyAI('replace')}><Ico name="replace" size={15} /> Sostituisci</button>
-                <button type="button" className={`md-ai-tool ${aiPreferBelow ? 'md-ai-primary' : ''}`} onClick={() => applyAI('below')}><Ico name="below" size={15} /> Aggiungi sotto</button>
-                <button type="button" className="md-ai-tool" onClick={copyAI}><Ico name={aiCopied ? 'check' : 'copy'} size={15} /> {aiCopied ? 'Copiato' : 'Copia'}</button>
+                <button type="button" className={`md-ai-tool ${aiPreferBelow ? '' : 'md-ai-primary'}`} onClick={() => applyAI('replace')}><Ico name="replace" size={14} /> Sostituisci</button>
+                <button type="button" className={`md-ai-tool ${aiPreferBelow ? 'md-ai-primary' : ''}`} onClick={() => applyAI('below')}><Ico name="below" size={14} /> Aggiungi sotto</button>
+                <button type="button" className="md-ai-tool" onClick={copyAI}><Ico name={aiCopied ? 'check' : 'copy'} size={14} /> {aiCopied ? 'Copiato' : 'Copia'}</button>
               </div>
             </div>
           )}
@@ -1082,7 +1143,7 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
 
       <div className="md-status">
         <span>{stats.words} {stats.words === 1 ? 'parola' : 'parole'} · {stats.chars} caratteri</span>
-        <span className="md-status-hint">/ o \ comandi · [[ collega una nota · testo selezionato per formattare</span>
+        <span className="md-status-hint">{mode === 'read' ? 'Modalità lettura · i link si aprono con un clic' : '/ o \\ comandi · [[ collega una nota · testo selezionato per formattare'}</span>
       </div>
 
       <style>{`
@@ -1191,39 +1252,36 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
         .md-status { display: flex; justify-content: space-between; gap: 12px; padding: 5px 12px; font-size: 0.72rem; color: var(--text-tertiary); border-top: 1px solid var(--border-light); }
         .md-status-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .md-ai { border-top: 1px solid var(--border-light); padding: 14px 16px 16px; background: linear-gradient(180deg, var(--bg-input), var(--bg-card)); display: flex; flex-direction: column; gap: 12px; max-height: 52vh; overflow: auto; animation: mdSlideUp .26s cubic-bezier(.2,.8,.2,1); }
-        .md-ai-head { display: flex; align-items: center; gap: 10px; }
-        .md-ai-badge { width: 32px; height: 32px; border-radius: 10px; background: var(--primary-ghost); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .md-ai-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-        .md-ai-titles strong { font-size: 0.92rem; color: var(--text-primary); }
-        .md-ai-titles span { font-size: 0.75rem; color: var(--text-tertiary); }
-        .md-ai-source { margin: 0; padding: 8px 12px; border-left: 3px solid var(--primary-light); border-radius: 0 10px 10px 0; background: var(--bg-card); font-size: 0.82rem; font-style: italic; color: var(--text-secondary); white-space: pre-wrap; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-        .md-ai-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .md-fullscreen .md-ai-tools { grid-template-columns: repeat(6, 1fr); }
-        .md-ai-tool { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); border-radius: 10px; padding: 8px 12px; font-family: var(--font); font-size: 0.83rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform .14s ease, background .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease; }
-        .md-ai-tool:hover:not(:disabled) { border-color: var(--primary-light); color: var(--primary); background: var(--primary-ghost); transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0,0,0,.06); }
-        .md-ai-tool:active:not(:disabled) { transform: scale(.97); box-shadow: none; }
+        .md-ai { border-top: 1px solid var(--border-light); padding: 8px 12px 10px; background: var(--bg-input); display: flex; flex-direction: column; gap: 8px; max-height: 34vh; overflow: auto; animation: mdSlideUp .26s cubic-bezier(.2,.8,.2,1); }
+        .md-ai-head { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+        .md-ai-head strong { font-size: 0.84rem; color: var(--text-primary); }
+        .md-ai-badge { width: 22px; height: 22px; border-radius: 7px; background: var(--primary-ghost); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .md-ai-scope { font-size: 0.72rem; color: var(--text-secondary); padding: 2px 9px; border-radius: 20px; background: var(--bg-card); border: 1px solid var(--border-light); white-space: nowrap; }
+        .md-ai-model { margin-left: auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--text-tertiary); }
+        .md-ai-model > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+        .md-ai-close { min-width: 24px; height: 24px; padding: 0; }
+        .md-ai-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .md-ai-tool { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); border-radius: 8px; padding: 4px 10px; font-family: var(--font); font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: transform .14s ease, background .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease; }
+        .md-ai-tool:hover:not(:disabled) { border-color: var(--primary-light); color: var(--primary); background: var(--primary-ghost); transform: translateY(-1px); }
+        .md-ai-tool:active:not(:disabled) { transform: scale(.97); }
         .md-ai-tool:disabled { opacity: 0.5; cursor: default; }
         .md-ai-tool-on { border-color: var(--primary-light); color: var(--primary); background: var(--primary-ghost); }
         .md-ai-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
         .md-ai-primary:hover:not(:disabled) { color: #fff; background: var(--primary); filter: brightness(1.06); }
-        .md-ai-translate { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; }
-        .md-ai-translate-label { display: inline-flex; align-items: center; gap: 7px; font-size: 0.83rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
-        .md-ai-translate select { flex: 1; min-width: 0; height: 34px; border: 1px solid var(--border-light); border-radius: 8px; padding: 0 8px; font-family: var(--font); font-size: 0.85rem; text-transform: capitalize; background: var(--bg-input); color: var(--text-primary); cursor: pointer; }
-        .md-ai-go { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .md-ai-translate { display: inline-flex; align-items: center; gap: 4px; padding: 2px 2px 2px 9px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 9px; color: var(--text-secondary); }
+        .md-ai-translate select { height: 24px; border: none; background: transparent; padding: 0 2px; font-family: var(--font); font-size: 0.78rem; text-transform: capitalize; color: var(--text-primary); cursor: pointer; }
+        .md-ai-go { background: var(--primary); border-color: var(--primary); color: #fff; padding: 3px 9px; }
         .md-ai-go:hover:not(:disabled) { background: var(--primary); color: #fff; filter: brightness(1.06); }
-        .md-ai-model { display: flex; align-items: center; gap: 7px; font-size: 0.72rem; color: var(--text-tertiary); }
-        .md-ai-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); }
+        .md-ai-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); flex-shrink: 0; }
         .md-ai-dot-local { background: #3fb950; }
-        .md-ai-status { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; font-size: 0.84rem; color: var(--text-secondary); overflow: hidden; animation: mdFade .2s ease; }
-        .md-ai-status .md-ai-tool { margin-left: auto; padding: 4px 10px; }
-        .md-ai-spin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--primary); animation: mdSpin .7s linear infinite; flex-shrink: 0; }
+        .md-ai-status { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 10px; font-size: 0.8rem; color: var(--text-secondary); overflow: hidden; animation: mdFade .2s ease; }
+        .md-ai-status .md-ai-tool { margin-left: auto; padding: 3px 9px; }
+        .md-ai-spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--primary); animation: mdSpin .7s linear infinite; flex-shrink: 0; }
         .md-ai-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--primary), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: mdBar 1.2s ease-in-out infinite; }
-        .md-ai-error { padding: 9px 12px; border-radius: 10px; background: rgba(220, 53, 69, .08); font-size: 0.82rem; color: var(--danger); animation: mdFade .2s ease; }
-        .md-ai-resultbox { display: flex; flex-direction: column; gap: 8px; animation: mdSlideUp .26s cubic-bezier(.2,.8,.2,1); }
-        .md-ai-resultlabel { font-size: 0.7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-tertiary); }
-        .md-ai-result { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--font); font-size: 0.9rem; line-height: 1.55; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; max-height: 220px; overflow: auto; }
-        .md-ai-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .md-ai-error { padding: 6px 10px; border-radius: 8px; background: rgba(220, 53, 69, .08); font-size: 0.78rem; color: var(--danger); animation: mdFade .2s ease; }
+        .md-ai-resultbox { display: flex; flex-direction: column; gap: 6px; animation: mdSlideUp .26s cubic-bezier(.2,.8,.2,1); }
+        .md-ai-result { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--font); font-size: 0.85rem; line-height: 1.5; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; max-height: 150px; overflow: auto; }
+        .md-ai-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
         /* Animazioni */
         @keyframes mdPop { from { opacity: 0; transform: translateY(-5px) scale(.97); } to { opacity: 1; transform: none; } }
@@ -1249,6 +1307,18 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
         .md-host .cm-md-check:active { transform: scale(.85); }
         .md-host .cm-md-check:checked { animation: mdCheck .25s cubic-bezier(.3,1.6,.5,1); }
         @keyframes mdCheck { 0% { transform: scale(.8); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        .md-seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 10px; }
+        .md-seg button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: none; border-radius: 8px; background: transparent; color: var(--text-secondary); font-family: var(--font); font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: background .2s ease, color .2s ease, transform .1s ease; }
+        .md-seg button:hover:not(.on) { color: var(--text-primary); background: var(--bg-hover); }
+        .md-seg button:active { transform: scale(.96); }
+        .md-seg button.on { background: var(--primary); color: #fff; }
+        .md-reading .cm-cursorLayer { display: none !important; }
+        .md-reading .cm-content { cursor: auto; }
+        .md-reading .md-host .cm-content { max-width: 760px; font-size: 1.06rem; }
+        .md-reading .md-host .cm-scroller { line-height: 1.85; }
+        .md-host .cm-content { transition: max-width .25s ease; }
+        .md-host .cm-line.md-flash { animation: mdFlash 1.3s ease-out; border-radius: 6px; }
+        @keyframes mdFlash { 0% { background: color-mix(in srgb, var(--primary) 24%, transparent); } 100% { background: transparent; } }
         @media (prefers-reduced-motion: reduce) {
           .md-editor *, .md-editor *::before, .md-editor *::after { animation: none !important; transition: none !important; }
         }

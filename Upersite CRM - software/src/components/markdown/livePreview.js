@@ -221,7 +221,7 @@ function buildTables(state, focused) {
     syntaxTree(state).iterate({
         enter: (ref) => {
             if (ref.name !== 'Table') return;
-            const touched = focused && sel.some(r => r.from <= ref.to && r.to >= ref.from);
+            const touched = focused && !state.readOnly && sel.some(r => r.from <= ref.to && r.to >= ref.from);
             if (!touched) {
                 decos.push(Decoration.replace({ widget: new TableWidget(state.doc.sliceString(ref.from, ref.to)), block: true }).range(ref.from, ref.to));
             }
@@ -238,7 +238,7 @@ export const tablePreview = StateField.define({
         let focused = value.focused;
         let focusChanged = false;
         for (const e of tr.effects) if (e.is(setFocusEffect)) { focused = e.value; focusChanged = true; }
-        if (!tr.docChanged && !tr.selection && !focusChanged && syntaxTree(tr.startState) === syntaxTree(tr.state)) return value;
+        if (!tr.docChanged && !tr.selection && !focusChanged && !tr.reconfigured && syntaxTree(tr.startState) === syntaxTree(tr.state)) return value;
         return { focused, deco: buildTables(tr.state, focused) };
     },
     provide: f => EditorView.decorations.from(f, v => v.deco),
@@ -257,6 +257,7 @@ export const livePreview = ViewPlugin.fromClass(class {
 
     update(update) {
         if (update.docChanged || update.viewportChanged || update.selectionSet || update.focusChanged
+            || update.transactions.some(t => t.reconfigured)
             || syntaxTree(update.startState) !== syntaxTree(update.state)) {
             this.build(update.view);
         }
@@ -269,7 +270,8 @@ export const livePreview = ViewPlugin.fromClass(class {
         const decos = [];
         const atomic = [];
         const ranges = state.selection.ranges;
-        const hasFocus = view.hasFocus;
+        // In sola lettura i simboli restano nascosti ovunque, anche se l'editor ha il focus
+        const hasFocus = view.hasFocus && !state.readOnly;
         // Senza focus (es. nota in sola lettura) i simboli restano nascosti ovunque
         const touches = (from, to) => hasFocus && ranges.some(r => r.from <= to && r.to >= from);
         const lineTouched = (from, to) => touches(doc.lineAt(from).from, doc.lineAt(Math.min(to, doc.length)).to);
