@@ -2420,7 +2420,10 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
         } else if (type === 'subscription') {
 
+            // Con l'abbonamento spariscono anche le rate create da lui e non ancora pagate
+            // (altrimenti restano tra le rate da pagare e nel grafico "da incassare"); quelle già pagate restano come storico
             update('subscriptions', (form.subscriptions || []).filter(s => s.id !== id));
+            update('installments', (form.installments || []).filter(i => !(i.subscriptionId === id && !i.paid)));
 
         } else if (type === 'credential') {
 
@@ -2981,7 +2984,9 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                                             ? "Sei sicuro di voler eliminare questa cartella?"
 
-                                            : "Sei sicuro di voler eliminare questo elemento?"}
+                                            : deleteTarget.type === 'subscription'
+                                                ? "Eliminare l'abbonamento? Le rate non ancora pagate che ha creato verranno eliminate; quelle già pagate restano."
+                                                : "Sei sicuro di voler eliminare questo elemento?"}
 
                                 </p>
 
@@ -4082,7 +4087,7 @@ const SubscriptionsBlock = React.memo(({ form, update, confirmDelete }) => {
                             </span>
                         </div>
                         <button className="btn btn-ghost btn-sm" onClick={() => toggle(s.id)}>{s.active === false ? 'Riattiva' : 'Pausa'}</button>
-                        <button className="btn btn-ghost btn-icon-sm" title="Elimina l'abbonamento (le rate già create restano)" onClick={() => confirmDelete('subscription', s.id)}>✕</button>
+                        <button className="btn btn-ghost btn-icon-sm" title="Elimina l'abbonamento e le sue rate non ancora pagate" onClick={() => confirmDelete('subscription', s.id)}>✕</button>
                     </div>
                 );
             })}
