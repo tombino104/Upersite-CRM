@@ -180,7 +180,9 @@ export function placeFromOsm(el, generateId) {
     category: categoryOf(t),
     lat, lng,
     address: addressOf(t),
-    phone: t.phone || t['contact:phone'] || '',
+    phone: t.phone || t['contact:phone'] || t['contact:mobile'] || '',
+    email: t.email || t['contact:email'] || '',
+    openingHours: t.opening_hours || '',
     website,
     social,
     // OpenStreetMap dice già se hanno un sito; quelle senza vanno comunque controllate a mano
@@ -218,6 +220,45 @@ export function mergeOsmPlaces(existing = [], found = []) {
   const known = new Set(existing.map(p => p.osmId).filter(Boolean));
   const added = found.filter(p => !known.has(p.osmId));
   return { places: [...existing, ...added], added };
+}
+
+// Indirizzo più vicino a un punto, per le attività che su OpenStreetMap non ce l'hanno
+export async function reverseGeocode(lat, lng, signal) {
+  const res = await fetch(`/api/map/reverse?lat=${lat}&lng=${lng}`, { signal, headers: { Accept: 'application/json' } });
+  if (!res.ok) return '';
+  return (await res.json()).address || '';
+}
+
+// Etichette rapide per le attività: dicono che tipo di occasione è
+export const PLACE_TAGS = [
+  { id: 'old-site', label: 'Sito migliorabile', color: '#C77D1A', hint: 'Brutto, datato o fatto male' },
+  { id: 'no-mobile', label: 'Non va da telefono', color: '#B4532A', hint: 'Si legge male o si rompe sullo smartphone' },
+  { id: 'broken-site', label: 'Sito non funziona', color: '#B42318', hint: 'Non si apre, errori, dominio scaduto' },
+  { id: 'social-only', label: 'Solo social', color: '#7A4FB5', hint: 'Ha solo Facebook o Instagram' },
+  { id: 'no-booking', label: 'Senza prenotazioni online', color: '#2F6FA8', hint: 'Potrebbe servirgli prenotare o vendere dal sito' },
+  { id: 'agency', label: 'Ha già un\'agenzia', color: '#5F6B66', hint: 'Seguito da qualcun altro' },
+  { id: 'call-back', label: 'Da richiamare', color: '#1F8A5B', hint: 'Ricontattare più avanti' },
+  { id: 'interested', label: 'Interessato', color: '#2FAE76', hint: 'Ha mostrato interesse' },
+  { id: 'not-interested', label: 'Non interessato', color: '#8A8F8C', hint: 'Ha detto di no' },
+];
+export const TAG_BY_ID = Object.fromEntries(PLACE_TAGS.map(t => [t.id, t]));
+
+// Etichette messe a mano più quella automatica "Senza https" (sito che si apre con http://)
+export function tagsOf(p) {
+  const tags = (p.tags || []).filter(id => TAG_BY_ID[id]).map(id => TAG_BY_ID[id]);
+  if (/^http:\/\//i.test(p.website || '')) tags.push({ id: 'no-https', label: 'Senza https', color: '#B42318', auto: true });
+  return tags;
+}
+
+// Dati condivisi con la scheda cliente: se l'attività è collegata a un cliente, valgono quelli del cliente
+// (così modificandoli da una parte si vedono uguali anche dall'altra)
+export const SHARED_FIELDS = ['phone', 'email', 'website', 'address'];
+
+export function placeView(p, customer) {
+  if (!customer) return p;
+  const out = { ...p };
+  for (const k of SHARED_FIELDS) if (customer[k]) out[k] = customer[k];
+  return out;
 }
 
 // Ricerca di un luogo (città, via) per spostare la mappa: passa anche questa dal server

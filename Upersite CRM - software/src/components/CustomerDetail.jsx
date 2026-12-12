@@ -2761,7 +2761,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                         {activeTab === 'general' && linkedPlaces.length > 0 && (
                             <Suspense fallback={null}>
-                                <CustomerMapCard places={linkedPlaces} onOpenMap={onOpenMap} />
+                                <CustomerMapCard places={linkedPlaces} address={form.address} onOpenMap={onOpenMap} />
                             </Suspense>
                         )}
 
@@ -3448,6 +3448,24 @@ const GeneralSection = React.memo(({ form, update, updateWith, formatPhone, onCo
 
                 </div>
 
+                <div className="detail-group">
+
+                    <label className="input-label">Indirizzo</label>
+
+                    <DebouncedInput
+
+                        className="input"
+
+                        value={form.address || ''}
+
+                        onChange={val => update('address', val)}
+
+                        placeholder="Via Roma 1, Treviso"
+
+                    />
+
+                </div>
+
             </div>
 
             <div className="detail-row">
@@ -3532,7 +3550,12 @@ const GeneralSection = React.memo(({ form, update, updateWith, formatPhone, onCo
 
                                 <option value="">—</option>
 
-                                {(settings?.leadSources?.length ? settings.leadSources : DEFAULT_LEAD_SOURCES).map(src => <option key={src} value={src}>{src}</option>)}
+                                {(() => {
+                                    const list = settings?.leadSources?.length ? settings.leadSources : DEFAULT_LEAD_SOURCES;
+                                    // Una fonte che non è più nell'elenco (es. "Mappa") resta visibile
+                                    return (form.leadSource && !list.includes(form.leadSource) ? [...list, form.leadSource] : list)
+                                        .map(src => <option key={src} value={src}>{src}</option>);
+                                })()}
 
                             </select>
 

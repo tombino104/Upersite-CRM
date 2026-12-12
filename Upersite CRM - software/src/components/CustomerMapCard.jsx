@@ -7,7 +7,7 @@ import { STATUS_BY_ID, statusOf, TILE_URL, OSM_ATTRIBUTION } from '../utils/mapP
 // Piccola mappa in fondo alla scheda "Informazioni" del cliente:
 // mostra dove si trova l'attività collegata dalla Mappa attività.
 
-export default function CustomerMapCard({ places, onOpenMap }) {
+export default function CustomerMapCard({ places, address, onOpenMap }) {
   const el = useRef(null);
   const first = places[0];
 
@@ -39,7 +39,7 @@ export default function CustomerMapCard({ places, onOpenMap }) {
       <div className="cmap-head">
         <div className="cmap-title"><MapPin size={15} /> Posizione</div>
         <div className="cmap-addr">
-          {places.length === 1 ? (first.address || first.name || 'Attività sulla mappa') : `${places.length} attività collegate`}
+          {places.length === 1 ? (address || first.address || first.name || 'Attività sulla mappa') : `${places.length} attività collegate`}
         </div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenMap?.(first.id)}>Apri nella mappa</button>
       </div>

@@ -20,7 +20,13 @@ function appVersion() {
 const USER_AGENT = `Upersite-CRM/${appVersion()} (+https://github.com/tombino104/Upersite-CRM)`
 const TILE_URL = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
-const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
+const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse'
+// Il server principale è spesso sovraccarico: se non risponde si provano quelli di riserva
+const OVERPASS_SERVERS = [
+  { url: 'https://overpass-api.de/api/interpreter', timeout: 90000 },
+  { url: 'https://overpass.private.coffee/api/interpreter', timeout: 45000 },
+  { url: 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', timeout: 45000 },
+]
 
 const TILE_CACHE_MAX = 1500 // circa 20-30 MB
 const TILE_TTL_MS = 7 * 24 * 3600 * 1000
@@ -95,28 +101,33 @@ export function createMapProxy({ rejectForeignRequest }) {
     return p
   }
 
-  // ---------- Ricerca dei luoghi: al massimo una al secondo ----------
+  // ---------- Ricerca dei luoghi e degli indirizzi (Nominatim): al massimo una al secondo ----------
   let lastSearch = 0
   let searchChain = Promise.resolve()
   const searchCache = new Map()
-  function search(q) {
-    const key = q.toLowerCase()
+  function nominatim(key, url) {
     if (searchCache.has(key)) return Promise.resolve(searchCache.get(key))
     const run = searchChain.then(async () => {
       const wait = lastSearch + 1100 - Date.now()
       if (wait > 0) await new Promise(r => setTimeout(r, wait))
       lastSearch = Date.now()
-      const url = `${NOMINATIM_URL}?format=jsonv2&limit=1&accept-language=it&q=${encodeURIComponent(q)}`
       const r = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 15000)
-      if (!r.ok) throw Object.assign(new Error('Ricerca del luogo non riuscita'), { status: 502 })
+      if (!r.ok) {
+        console.error(`[CRM] Mappa: Nominatim ha risposto ${r.status}`)
+        throw Object.assign(new Error('Ricerca del luogo non riuscita: riprova tra poco.'), { status: 502 })
+      }
       const json = await r.json()
       searchCache.set(key, json)
-      if (searchCache.size > 200) searchCache.delete(searchCache.keys().next().value)
+      if (searchCache.size > 500) searchCache.delete(searchCache.keys().next().value)
       return json
     })
     searchChain = run.catch(() => {})
     return run
   }
+  const search = q => nominatim(`q:${q.toLowerCase()}`,
+    `${NOMINATIM_URL}?format=jsonv2&limit=1&accept-language=it&q=${encodeURIComponent(q)}`)
+  const reverse = (lat, lng) => nominatim(`r:${lat.toFixed(5)},${lng.toFixed(5)}`,
+    `${NOMINATIM_REVERSE_URL}?format=jsonv2&zoom=18&addressdetails=1&accept-language=it&lat=${lat}&lon=${lng}`)
 
   // ---------- Ricerca delle attività: una alla volta ----------
   let placesBusy = false
@@ -124,21 +135,35 @@ export function createMapProxy({ rejectForeignRequest }) {
     if (placesBusy) throw Object.assign(new Error('Sto già cercando le attività: aspetta che finisca.'), { status: 429 })
     placesBusy = true
     try {
-      const r = await fetchWithTimeout(OVERPASS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-        body: 'data=' + encodeURIComponent(overpassQuery(b)),
-      }, 60000)
-      if (r.status === 429 || r.status === 504) throw Object.assign(new Error('OpenStreetMap è occupato in questo momento: riprova tra un minuto.'), { status: 503 })
-      if (!r.ok) throw Object.assign(new Error(`OpenStreetMap ha risposto con un errore (${r.status}).`), { status: 502 })
-      const json = await r.json()
-      return { elements: Array.isArray(json.elements) ? json.elements : [] }
+      const body = 'data=' + encodeURIComponent(overpassQuery(b))
+      for (const server of OVERPASS_SERVERS) {
+        const host = new URL(server.url).host
+        try {
+          const r = await fetchWithTimeout(server.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+            body,
+          }, server.timeout)
+          const text = await r.text()
+          let json = null
+          try { json = JSON.parse(text) } catch { /* risposta non JSON: pagina di errore */ }
+          // Overpass a volte risponde 200 con una pagina di errore o un "remark" di errore
+          if (r.ok && json && Array.isArray(json.elements) && !/error/i.test(json.remark || '')) {
+            return { elements: json.elements, server: host }
+          }
+          console.error(`[CRM] Mappa: ${host} ha risposto ${r.status}${json?.remark ? ` (${json.remark.slice(0, 120)})` : ''}`)
+        } catch (e) {
+          console.error(`[CRM] Mappa: ${host} non risponde (${e.name === 'AbortError' ? 'tempo scaduto' : e.message})`)
+        }
+      }
+      throw Object.assign(new Error('I server di OpenStreetMap sono sovraccarichi in questo momento. Riprova tra qualche minuto, magari su un\'area più piccola.'), { status: 503 })
     } finally {
       placesBusy = false
     }
   }
 
   const fail = (res, e) => {
+    if (!e.status) console.error('[CRM] Mappa:', e.name === 'AbortError' ? 'tempo scaduto' : e.message)
     const status = e.name === 'AbortError' ? 504 : (e.status || 502)
     const message = e.name === 'AbortError' ? 'OpenStreetMap non ha risposto in tempo: riprova.' : (e.status ? e.message : 'OpenStreetMap non raggiungibile da Umbrel.')
     if (!res.headersSent) sendJson(res, status, { error: message })
@@ -167,6 +192,22 @@ export function createMapProxy({ rejectForeignRequest }) {
       const q = (url.searchParams.get('q') || '').trim()
       if (!q || q.length > 200) { sendJson(res, 400, { error: 'Scrivi un luogo da cercare' }); return }
       try { sendJson(res, 200, await search(q)) } catch (e) { fail(res, e) }
+      return
+    }
+
+    if (route === 'reverse' && req.method === 'GET') {
+      const lat = Number(url.searchParams.get('lat'))
+      const lng = Number(url.searchParams.get('lng'))
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        sendJson(res, 400, { error: 'Posizione non valida' }); return
+      }
+      try {
+        const json = await reverse(lat, lng)
+        const a = json?.address || {}
+        const street = [a.road || a.pedestrian || a.square, a.house_number].filter(Boolean).join(' ')
+        const city = a.city || a.town || a.village || a.hamlet || a.municipality || ''
+        sendJson(res, 200, { address: [street, city].filter(Boolean).join(', ') })
+      } catch (e) { fail(res, e) }
       return
     }
 

@@ -21,7 +21,7 @@ export const ARCHIVE_KINDS = [
   { id: 'other', label: 'Altro' },
 ];
 
-export const DEFAULT_LEAD_SOURCES = ['Passaparola', 'Sito web', 'Social', 'Google', 'Altro'];
+export const DEFAULT_LEAD_SOURCES = ['Passaparola', 'Sito web', 'Social', 'Google', 'Mappa', 'Altro'];
 export const DEFAULT_LOST_REASONS = ['Prezzo', 'Tempi', 'Ha scelto un altro', 'Nessuna risposta', 'Altro'];
 
 // Giorni senza movimento dopo cui un prospect viene segnalato come fermo

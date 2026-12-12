@@ -1239,10 +1239,12 @@ export default function App() {
           <MapModal
             places={settings.map?.places || []}
             view={settings.map?.view}
+            showZones={settings.map?.showZones !== false}
             focusId={mapFocusId}
             customers={allCustomers}
             onChangeMap={fn => updateSettings(prev => ({ map: fn(prev.map || {}) }))}
             onAddCustomer={addCustomer}
+            onUpdateCustomer={updateCustomer}
             onOpenCustomer={c => { setShowMap(false); setMapFocusId(null); setSelectedCustomer(c); }}
             onClose={() => { setShowMap(false); setMapFocusId(null); }}
           />
