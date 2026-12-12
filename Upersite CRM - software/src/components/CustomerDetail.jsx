@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 
 
@@ -27,6 +27,8 @@ import { encryptSecret, decryptSecret } from '../utils/credentialVault';
 import { OPEN_STAGES, ARCHIVE_KINDS, DEFAULT_LEAD_SOURCES, DEFAULT_LOST_REASONS, stageOf, stageProbability, archiveKindLabel } from '../utils/leads';
 import { calculateNextDueDate } from '../utils/taskRecurrence';
 import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle } from 'lucide-react';
+// Mini mappa dell'attività collegata (Leaflet si carica solo se serve)
+const CustomerMapCard = lazy(() => import('./CustomerMapCard'));
 
 const STATUSES = [
 
@@ -1909,7 +1911,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
 });
 
-export default function CustomerDetail({ customer, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator }) {
+export default function CustomerDetail({ customer, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap }) {
 
     const [form, setForm] = useState(customer || {
 
@@ -1956,6 +1958,12 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
     const [archiveReason, setArchiveReason] = useState('');
 
     const [activeTab, setActiveTab] = useState('general');
+    // Attività della Mappa collegate a questo cliente
+    const mapPlaces = settings?.map?.places;
+    const linkedPlaces = useMemo(
+        () => (customer?.id ? (mapPlaces || []).filter(p => p.customerId === customer.id) : []),
+        [mapPlaces, customer?.id],
+    );
 
     const [showTimesheet, setShowTimesheet] = useState(false);
 
@@ -2750,6 +2758,12 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
                     <>
 
                         {activeTab === 'general' && <GeneralSection form={form} update={update} updateWith={updateWith} formatPhone={formatPhone} onCompleteWithUnpaid={() => { setPendingStatus('completed'); setShowPaymentWarning(true); }} allTags={allTags} newTag={newTag} setNewTag={setNewTag} settings={settings} />}
+
+                        {activeTab === 'general' && linkedPlaces.length > 0 && (
+                            <Suspense fallback={null}>
+                                <CustomerMapCard places={linkedPlaces} onOpenMap={onOpenMap} />
+                            </Suspense>
+                        )}
 
                         {activeTab === 'config' && <ConfigSection form={form} onOpenInCalculator={onOpenInCalculator ? () => onOpenInCalculator(form) : null} />}
 

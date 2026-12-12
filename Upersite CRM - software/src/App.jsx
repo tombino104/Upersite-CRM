@@ -1,5 +1,5 @@
 import logoUrl from './assets/logo.svg';
-import React, { useState, useCallback, useEffect, useRef, useMemo, memo } from 'react';
+import React, { useState, useCallback, useEffect, useRef, useMemo, memo, lazy, Suspense } from 'react';
 import Login from './components/Login';
 import StatsHeader from './components/StatsHeader';
 import KanbanView from './components/KanbanView';
@@ -23,6 +23,8 @@ import CalculatorModal from './components/CalculatorModal';
 import LeadsModal from './components/LeadsModal';
 import ArchiveModal from './components/ArchiveModal';
 import ToolboxModal from './components/ToolboxModal';
+// La mappa (Leaflet) si carica solo quando la si apre
+const MapModal = lazy(() => import('./components/MapModal'));
 import FloatingDock from './components/FloatingDock';
 import { resolveDock } from './components/dockItems.js';
 import { useCustomers, useInactivityTimeout, useSearch } from './hooks/useCustomers';
@@ -291,6 +293,8 @@ export default function App() {
   const [showLeads, setShowLeads] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
   const [showToolbox, setShowToolbox] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [mapFocusId, setMapFocusId] = useState(null);
   // Configurazione da aprire nel calcolatore ("Apri nel calcolatore" dalla scheda cliente)
   const [calcRequest, setCalcRequest] = useState(null);
   const [showRecentTransactions, setShowRecentTransactions] = useState(false);
@@ -1081,6 +1085,7 @@ export default function App() {
           updateCustomer={updateCustomer}
           onClose={() => { setSelectedCustomer(null); setShowNew(false); }}
           onOpenInCalculator={openInCalculator}
+          onOpenMap={placeId => { setMapFocusId(placeId); setShowMap(true); }}
         />
       )}
 
@@ -1229,6 +1234,21 @@ export default function App() {
         />
       )}
 
+      {showMap && (
+        <Suspense fallback={null}>
+          <MapModal
+            places={settings.map?.places || []}
+            view={settings.map?.view}
+            focusId={mapFocusId}
+            customers={allCustomers}
+            onChangeMap={fn => updateSettings(prev => ({ map: fn(prev.map || {}) }))}
+            onAddCustomer={addCustomer}
+            onOpenCustomer={c => { setShowMap(false); setMapFocusId(null); setSelectedCustomer(c); }}
+            onClose={() => { setShowMap(false); setMapFocusId(null); }}
+          />
+        </Suspense>
+      )}
+
       {showAnalytics && (
         <CRMAnalyticsModal
           customers={customers}
@@ -1275,6 +1295,7 @@ export default function App() {
           leads: () => setShowLeads(true),
           archive: () => setShowArchive(true),
           toolbox: () => setShowToolbox(true),
+          map: () => { setMapFocusId(null); setShowMap(true); },
         }}
       />
 
