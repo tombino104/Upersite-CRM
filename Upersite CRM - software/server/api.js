@@ -996,7 +996,8 @@ export function createApiMiddleware() {
   const auth = createAuth({ readMasterPassword, writeMasterPassword, readUsername, writeUsername, passkeyStore })
   const push = createPush({ store: pushStore })
   const mcp = createMcp({ store: mcpStore, readData: () => (fs.existsSync(STORAGE_FILE) ? readJsonFile(STORAGE_FILE) : null) })
-  const mapProxy = createMapProxy({ rejectForeignRequest })
+  // I confini dei comuni già scaricati restano in una cartella di cache accanto ai dati
+  const mapProxy = createMapProxy({ rejectForeignRequest, cacheDir: path.join(DATA_ROOT, '.cache', 'mappa') })
   const scheduler = createScheduler(engineStore, { digest: (data, now) => push.maybeSendDigest(data, now) })
 
   const middleware = (req, res, next) => {

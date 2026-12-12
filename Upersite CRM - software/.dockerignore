@@ -20,3 +20,4 @@ secrets
 Dockerfile
 docker-compose*.yml
 .dockerignore
+.cache

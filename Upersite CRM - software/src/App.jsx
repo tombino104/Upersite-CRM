@@ -25,6 +25,9 @@ import ArchiveModal from './components/ArchiveModal';
 import ToolboxModal from './components/ToolboxModal';
 // La mappa (Leaflet) si carica solo quando la si apre
 const MapModal = lazy(() => import('./components/MapModal'));
+// Valori vuoti stabili: evitano di ridisegnare la mappa a ogni salvataggio
+const EMPTY_OBJECT = {};
+const EMPTY_LIST = [];
 import FloatingDock from './components/FloatingDock';
 import { resolveDock } from './components/dockItems.js';
 import { useCustomers, useInactivityTimeout, useSearch } from './hooks/useCustomers';
@@ -1239,7 +1242,9 @@ export default function App() {
           <MapModal
             places={settings.map?.places || []}
             view={settings.map?.view}
-            showZones={settings.map?.showZones !== false}
+            layers={settings.map?.layers || (settings.map?.showZones === false ? { zones: false } : undefined)}
+            comuniMeta={settings.map?.comuni || EMPTY_OBJECT}
+            searched={settings.map?.searched || EMPTY_LIST}
             focusId={mapFocusId}
             customers={allCustomers}
             onChangeMap={fn => updateSettings(prev => ({ map: fn(prev.map || {}) }))}

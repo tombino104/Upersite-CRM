@@ -1,6 +1,7 @@
 // Upersite CRM — Mappa delle attività della zona (settings.map)
 // Ogni attività ha uno stato: chi ha già un sito, chi no, quelle fatte da me e quelle ancora da guardare.
-// La mappa è divisa in zone di circa 1 km: una zona è "conquistata" quando tutte le sue attività sono revisionate.
+// La mappa è divisa in zone di circa 1 km e nei comuni: zone e comuni si conquistano revisionando tutte le loro attività
+// (e almeno una a mano: cercare da solo non basta).
 // Punti ed esperienza si calcolano dalle attività, quindi non vanno salvati a parte.
 
 export const PLACE_STATUSES = [
@@ -40,13 +41,37 @@ export function computeZones(places = []) {
     if (isReviewedByMe(p)) z.byMe += 1;
     if (statusOf(p) === 'mine') z.mine += 1;
   }
-  for (const z of zones.values()) z.conquered = z.total > 0 && z.reviewed === z.total;
+  for (const z of zones.values()) z.conquered = isConquered(z);
   return zones;
 }
 
+// Conquistata: nessuna attività ancora da vedere e almeno una revisionata a mano
+// (una zona dove la ricerca ha trovato solo attività con il sito non si conquista da sola)
+export const isConquered = a => a.total > 0 && a.reviewed === a.total && a.byMe > 0;
+
+// Comuni: le attività sanno in che comune sono (comuneId); i nomi stanno in settings.map.comuni
+export function computeComuni(places = [], meta = {}) {
+  const comuni = new Map();
+  for (const p of places) {
+    if (!p.comuneId) continue;
+    const id = String(p.comuneId);
+    if (!comuni.has(id)) comuni.set(id, { id, name: meta[id]?.name || 'Comune', total: 0, reviewed: 0, byMe: 0, mine: 0 });
+    const c = comuni.get(id);
+    c.total += 1;
+    if (isReviewed(p)) c.reviewed += 1;
+    if (isReviewedByMe(p)) c.byMe += 1;
+    if (statusOf(p) === 'mine') c.mine += 1;
+  }
+  for (const c of comuni.values()) {
+    c.conquered = isConquered(c);
+    c.searchedAt = meta[c.id]?.searchedAt || '';
+  }
+  return comuni;
+}
+
 // Esperienza: 10 punti per attività revisionata a mano, 50 per ogni sito fatto da me,
-// 30 per zona conquistata (se almeno una delle sue attività l'hai revisionata tu)
-export const XP = { reviewed: 10, mine: 50, zone: 30 };
+// 30 per zona conquistata, 100 per comune conquistato
+export const XP = { reviewed: 10, mine: 50, zone: 30, comune: 100 };
 
 const LEVEL_TITLES = [
   'Esploratore',
@@ -58,13 +83,14 @@ const LEVEL_TITLES = [
   'Leggenda locale',
 ];
 
-export function computeProgress(places = []) {
+export function computeProgress(places = [], comuniMeta = {}) {
   const zones = computeZones(places);
+  const comuni = computeComuni(places, comuniMeta);
   const reviewed = places.filter(isReviewedByMe).length;
   const mine = places.filter(p => statusOf(p) === 'mine').length;
   const conquered = [...zones.values()].filter(z => z.conquered).length;
-  const scoredZones = [...zones.values()].filter(z => z.conquered && z.byMe > 0).length;
-  const xp = reviewed * XP.reviewed + mine * XP.mine + scoredZones * XP.zone;
+  const comuniConquered = [...comuni.values()].filter(c => c.conquered).length;
+  const xp = reviewed * XP.reviewed + mine * XP.mine + conquered * XP.zone + comuniConquered * XP.comune;
   // Livello n a partire da 50·(n-1)² punti: 0, 50, 200, 450, 800…
   const level = Math.floor(Math.sqrt(xp / 50)) + 1;
   const from = 50 * (level - 1) ** 2;
@@ -75,6 +101,7 @@ export function computeProgress(places = []) {
     title: LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)],
     reviewed, mine, total: places.length,
     zonesTotal: zones.size, conquered, zones,
+    comuniTotal: comuni.size, comuniConquered, comuni,
   };
 }
 
@@ -82,28 +109,33 @@ export function computeProgress(places = []) {
 export function nextMission(places = []) {
   const zones = [...computeZones(places).values()].filter(z => !z.conquered);
   if (!zones.length) return null;
-  zones.sort((a, b) => (a.total - a.reviewed) - (b.total - b.reviewed) || b.total - a.total);
+  const missing = z => z.total - z.reviewed || 1; // tutte revisionate ma nessuna da te: ne basta una
+  zones.sort((a, b) => missing(a) - missing(b) || b.total - a.total);
   const z = zones[0];
-  return { ...z, missing: z.total - z.reviewed, bounds: zoneBounds(z.key) };
+  return { ...z, missing: missing(z), needsMe: z.reviewed === z.total, bounds: zoneBounds(z.key) };
 }
 
 // ---------- Ricerca attività su OpenStreetMap (Overpass) ----------
 
 // Massimo di attività per ricerca: oltre, conviene avvicinarsi e cercare un pezzo alla volta
 export const OSM_LIMIT = 500;
+// Ricerca in tutto un comune: il limite è più alto perché l'area è precisa
+export const OSM_AREA_LIMIT = 2500;
 
 // Pezzi di mappa: li scarica il server del CRM da OpenStreetMap (e li tiene da parte qualche giorno)
 export const TILE_URL = '/api/map/tile/{z}/{x}/{y}.png';
 export const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
 // Solo attività con un nome: negozi, locali, artigiani, uffici, alberghi, palestre, studi medici…
-export function overpassQuery({ south, west, north, east }) {
-  const bb = `${south},${west},${north},${east}`;
+// Si cerca in un rettangolo ({ south, west, north, east }) o dentro i confini di un comune ({ area: id della relazione OSM })
+export function overpassQuery(where) {
+  const byArea = Number.isInteger(where.area);
+  const bb = byArea ? 'area.a' : `${where.south},${where.west},${where.north},${where.east}`;
   const amenity = 'restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten|pharmacy|dentist|doctors|clinic|veterinary|car_rental|car_wash|driving_school|kindergarten|language_school|music_school|dancing_school|nightclub|theatre|cinema|bicycle_rental|marketplace|childcare|events_venue|studio';
   const tourism = 'hotel|guest_house|hostel|motel|apartment|chalet|camp_site|museum|gallery';
   const leisure = 'fitness_centre|sports_centre|dance|spa|swimming_pool|horse_riding|escape_game|bowling_alley';
-  return `[out:json][timeout:25];
-(
+  return `[out:json][timeout:${byArea ? 80 : 25}];
+${byArea ? `area(id:${3600000000 + where.area})->.a;\n` : ''}(
   nwr["name"]["shop"](${bb});
   nwr["name"]["craft"](${bb});
   nwr["name"]["office"~"^(company|estate_agent|lawyer|accountant|architect|insurance|travel_agent|financial|consulting|it|tax_advisor|notary|engineer|advertising_agency|coworking)$"](${bb});
@@ -113,7 +145,7 @@ export function overpassQuery({ south, west, north, east }) {
   nwr["name"]["healthcare"](${bb});
   nwr["name"]["beauty"](${bb});
 );
-out center tags ${OSM_LIMIT};`;
+out center tags ${byArea ? OSM_AREA_LIMIT : OSM_LIMIT};`;
 }
 
 const CATEGORY_LABELS = {
@@ -212,7 +244,7 @@ export async function fetchOsmPlaces(bounds, generateId, signal) {
   const places = elements
     .map(el => placeFromOsm(el, generateId))
     .filter(p => p && !seen.has(p.osmId) && seen.add(p.osmId));
-  return { places, capped: elements.length >= OSM_LIMIT };
+  return { places, capped: elements.length >= (Number.isInteger(bounds.area) ? OSM_AREA_LIMIT : OSM_LIMIT) };
 }
 
 // Unisce le attività trovate a quelle già salvate: quelle già presenti (stesso elemento OSM) restano come sono
@@ -269,8 +301,67 @@ export async function geocode(query, signal) {
   const [hit] = await res.json();
   if (!hit) return null;
   const bb = (hit.boundingbox || []).map(Number);
+  const rings = geojsonRings(hit.geojson);
   return {
     lat: Number(hit.lat), lng: Number(hit.lon),
     bounds: bb.length === 4 ? [[bb[0], bb[2]], [bb[1], bb[3]]] : null,
+    name: hit.name || '',
+    // Un'area con i suoi confini (comune, città…): si disegna il contorno e si può cercare dentro
+    area: hit.osm_type === 'relation' && rings.length
+      ? { id: Number(hit.osm_id), name: hit.name || '', rings, bbox: bb.length === 4 ? [bb[0], bb[2], bb[1], bb[3]] : ringsBbox(rings) }
+      : null,
   };
+}
+
+// ---------- Confini dei comuni ----------
+
+// I confini arrivano a quadrati di 0,25° (circa 25 km): il server li tiene da parte, così la seconda volta sono immediati
+export const COMUNI_CELL = 0.25;
+export const COMUNI_MIN_ZOOM = 11;
+
+export function comuniCells(b) {
+  const keys = [];
+  const c = b.getCenter();
+  for (let i = Math.floor(b.getSouth() / COMUNI_CELL); i <= Math.floor(b.getNorth() / COMUNI_CELL); i++) {
+    for (let j = Math.floor(b.getWest() / COMUNI_CELL); j <= Math.floor(b.getEast() / COMUNI_CELL); j++) {
+      const d = ((i + 0.5) * COMUNI_CELL - c.lat) ** 2 + ((j + 0.5) * COMUNI_CELL - c.lng) ** 2;
+      keys.push({ key: `${i}_${j}`, d });
+    }
+  }
+  return keys.sort((a, b) => a.d - b.d).map(k => k.key);
+}
+
+export async function fetchComuniCell(key, signal) {
+  const res = await fetch(`/api/map/bounds?cell=${encodeURIComponent(key)}`, { signal, headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(await errorText(res, 'Confini dei comuni non disponibili.'));
+  return (await res.json()).comuni || [];
+}
+
+function geojsonRings(g) {
+  if (!g) return [];
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  return polys.flatMap(poly => poly.slice(0, 1)).map(ring => ring.map(([lng, lat]) => [lat, lng]));
+}
+
+export function ringsBbox(rings) {
+  let s = 90, w = 180, n = -90, e = -180;
+  for (const ring of rings) for (const [lat, lng] of ring) {
+    if (lat < s) s = lat; if (lat > n) n = lat; if (lng < w) w = lng; if (lng > e) e = lng;
+  }
+  return [s, w, n, e];
+}
+
+// Il punto è dentro il comune? (bordo esterno dei suoi pezzi)
+export function inComune(lat, lng, c) {
+  const [s, w, n, e] = c.bbox;
+  if (lat < s || lat > n || lng < w || lng > e) return false;
+  let inside = false;
+  for (const ring of c.rings) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [yi, xi] = ring[i];
+      const [yj, xj] = ring[j];
+      if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+  }
+  return inside;
 }

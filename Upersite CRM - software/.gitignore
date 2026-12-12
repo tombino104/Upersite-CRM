@@ -36,3 +36,6 @@ crm_mcp.json*
 /backups/
 /secrets/
 .env
+
+# Cache della mappa (confini dei comuni già scaricati)
+.cache/

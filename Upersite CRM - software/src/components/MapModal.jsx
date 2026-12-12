@@ -3,24 +3,28 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   X, Search, Plus, ChevronLeft, ExternalLink, Phone, Trash2, Trophy, Target, LoaderCircle, UserPlus, LocateFixed, ScanSearch,
-  SquareDashed, Map as MapIcon, Table2, Download, Mail, Clock, Grid3x3,
+  SquareDashed, Map as MapIcon, Table2, Download, Mail, Clock, Layers, Landmark,
 } from 'lucide-react';
 import { generateId } from '../utils/storage';
 import { newProspect } from '../utils/leads';
 import {
   PLACE_STATUSES, STATUS_BY_ID, statusOf, computeProgress, nextMission, zoneBounds, zoneKey,
   fetchOsmPlaces, mergeOsmPlaces, geocode, reverseGeocode, placeView, SHARED_FIELDS, TILE_URL, OSM_ATTRIBUTION,
-  PLACE_TAGS, tagsOf,
+  PLACE_TAGS, tagsOf, inComune, comuniCells, fetchComuniCell, COMUNI_MIN_ZOOM,
 } from '../utils/mapPlaces';
 import MAP_CSS from './mapModalCss';
+import LinkFrame from './LinkFrame';
 
 // Mappa delle attività della zona (issue #9): chi ha già un sito, chi no, i siti fatti da me,
 // con le zone da conquistare revisionando tutte le attività che contengono.
-// Dati in settings.map = { places: [...], view: { center, zoom }, showZones }
+// Dati in settings.map = { places: [...], view: { center, zoom }, layers: { zones, comuni, searched },
+//   comuni: { [id]: { name, searchedAt } }, searched: [{ s, w, n, e, at }] }
 
 const DEFAULT_VIEW = { center: [42.5, 12.5], zoom: 6 };
 const MAX_AREA_DEG = 0.15; // lato massimo dell'area di ricerca (circa 15 km), lo stesso limite del server
 const LIST_LIMIT = 150;
+const SEARCHED_MAX = 300; // aree cercate che restano disegnate (le più vecchie si tolgono)
+const LAYER_LABELS = { comuni: 'Confini dei comuni', zones: 'Zone di gioco (1 km)', searched: 'Aree già cercate' };
 const TABLE_LIMIT = 400;
 
 const customerLabel = c => c.company && c.name && c.company !== c.name ? `${c.name} · ${c.company}` : (c.name || c.company || 'Senza nome');
@@ -33,6 +37,25 @@ const canHover = () => typeof window !== 'undefined' && !!window.matchMedia?.('(
 
 const googleMapsUrl = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address ? `${p.name} ${p.address}` : `${p.lat},${p.lng}`)}`;
 const streetViewUrl = p => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lng}`;
+// Versioni fatte apposta per stare dentro altre pagine (nessuna chiave o account necessari)
+const mapsQuery = p => (p.address ? `${p.name} ${p.address}` : `${p.lat},${p.lng}`);
+const googleMapsEmbed = p => `https://maps.google.com/maps?q=${encodeURIComponent(mapsQuery(p))}&z=17&output=embed`;
+const streetViewEmbed = p => `https://www.google.com/maps?layer=c&cbll=${p.lat},${p.lng}&cbp=11,0,0,0,0&output=svembed`;
+
+// Collegamento da aprire nella finestra interna del CRM
+function frameLink(kind, p) {
+  if (kind === 'maps') return { url: googleMapsUrl(p), embedUrl: googleMapsEmbed(p), title: `${p.name || 'Attività'} · Google Maps` };
+  if (kind === 'street') {
+    return {
+      url: streetViewUrl(p), embedUrl: streetViewEmbed(p), title: `${p.name || 'Attività'} · Street View`,
+      hint: 'Se dice «non disponibile», qui non ci sono foto: «Apri fuori» cerca il punto più vicino.',
+    };
+  }
+  if (kind === 'social') return { url: p.social, title: `${p.name || 'Attività'} · Social` };
+  return { url: p.website, title: p.name || 'Sito' };
+}
+// Con Cmd/Ctrl o il tasto centrale si apre comunque in una scheda nuova del browser
+const wantsNewTab = e => e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1;
 
 // Icone (stesse forme di lucide) per la scheda sulla mappa, che è HTML semplice
 const ICON = {
@@ -44,20 +67,20 @@ const ICON = {
 const svg = name => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
 
 // Scheda dell'attività sulla mappa, in stile Mappe: nome, stato, pulsanti rapidi e dati
-function buildCard(v, customer, onDetails) {
+function buildCard(v, customer, onDetails, onLink) {
   const st = STATUS_BY_ID[statusOf(v)];
   const site = safeUrl(v.website);
   const actions = [
-    site ? `<a class="mp-act" href="${esc(site)}" target="_blank" rel="noopener noreferrer">${svg('globe')}<span>Sito</span></a>` : '',
+    site ? `<a class="mp-act" data-frame="site" href="${esc(site)}" target="_blank" rel="noopener noreferrer">${svg('globe')}<span>Sito</span></a>` : '',
     v.phone ? `<a class="mp-act" href="tel:${esc(v.phone.replace(/\s/g, ''))}">${svg('phone')}<span>Chiama</span></a>` : '',
-    `<a class="mp-act" href="${esc(googleMapsUrl(v))}" target="_blank" rel="noopener noreferrer">${svg('pin')}<span>Google Maps</span></a>`,
-    `<a class="mp-act" href="${esc(streetViewUrl(v))}" target="_blank" rel="noopener noreferrer">${svg('camera')}<span>Street View</span></a>`,
+    `<a class="mp-act" data-frame="maps" href="${esc(googleMapsUrl(v))}" target="_blank" rel="noopener noreferrer">${svg('pin')}<span>Google Maps</span></a>`,
+    `<a class="mp-act" data-frame="street" href="${esc(streetViewUrl(v))}" target="_blank" rel="noopener noreferrer">${svg('camera')}<span>Street View</span></a>`,
   ].join('');
   const rows = [];
   if (v.address) rows.push(`<div class="mp-row"><b>Indirizzo</b><span>${esc(v.address)}${v.addressApprox ? ' <em>(approssimativo)</em>' : ''}</span></div>`);
   if (v.phone) rows.push(`<div class="mp-row"><b>Telefono</b><span>${esc(v.phone)}</span></div>`);
   if (v.email) rows.push(`<div class="mp-row"><b>Email</b><span>${esc(v.email)}</span></div>`);
-  rows.push(`<div class="mp-row"><b>Sito</b><span>${site ? `<a href="${esc(site)}" target="_blank" rel="noopener noreferrer">${esc(siteHost(site))} ↗</a>` : '<i class="mp-nosite">Nessun sito registrato</i>'}</span></div>`);
+  rows.push(`<div class="mp-row"><b>Sito</b><span>${site ? `<a data-frame="site" href="${esc(site)}" target="_blank" rel="noopener noreferrer">${esc(siteHost(site))} ↗</a>` : '<i class="mp-nosite">Nessun sito registrato</i>'}</span></div>`);
   if (v.openingHours) rows.push(`<div class="mp-row"><b>Orari</b><span>${esc(v.openingHours)}</span></div>`);
   if (customer) {
     const cs = CUSTOMER_STATUS[customer.status];
@@ -75,11 +98,17 @@ function buildCard(v, customer, onDetails) {
     <div class="mp-rows">${rows.join('')}</div>
     <button type="button" class="mp-more">Apri la scheda completa ›</button>`;
   node.querySelector('.mp-more').addEventListener('click', onDetails);
+  node.addEventListener('click', e => {
+    const a = e.target.closest('a[data-frame]');
+    if (!a || wantsNewTab(e)) return;
+    e.preventDefault();
+    onLink(a.dataset.frame);
+  });
   return node;
 }
 
 export default function MapModal({
-  places = [], view, focusId, showZones = true, customers = [],
+  places = [], view, focusId, layers: layersPref, comuniMeta = {}, searched = [], customers = [],
   onChangeMap, onAddCustomer, onUpdateCustomer, onOpenCustomer, onClose,
 }) {
   const overlayRef = useRef(null);
@@ -87,6 +116,12 @@ export default function MapModal({
   const mapRef = useRef(null);
   const markersRef = useRef(null);
   const zonesRef = useRef(null);
+  const comuniLayerRef = useRef(null);
+  const searchedRef = useRef(null);
+  const highlightRef = useRef(null);
+  const cellsRef = useRef(new Set());
+  const comuniGeoRef = useRef(new Map());
+  const openComuneAtRef = useRef(null);
   const cardEl = useRef(null);
   const areaRectRef = useRef(null);
   const placesRef = useRef(places);
@@ -111,13 +146,25 @@ export default function MapModal({
   const [sort, setSort] = useState({ key: 'status', dir: 1 });
   const [cardId, setCardId] = useState(null);
   const [tagFilter, setTagFilter] = useState('');
+  const [comuniGeo, setComuniGeo] = useState(() => new Map());
+  const [comuniLoading, setComuniLoading] = useState(false);
+  const [comuneCard, setComuneCard] = useState(null);
+  const [showLayers, setShowLayers] = useState(false);
+  const [frame, setFrame] = useState(null);
+  const openFrame = (kind, p) => e => {
+    if (wantsNewTab(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setFrame(frameLink(kind, p));
+  };
+  const layers = { zones: true, comuni: true, searched: true, ...(layersPref || {}) };
   const hasTag = p => !tagFilter || tagsOf(p).some(t => t.id === tagFilter);
 
   useEffect(() => { placesRef.current = places; }, [places]);
   useEffect(() => { addModeRef.current = addMode; }, [addMode]);
   useEffect(() => { onChangeMapRef.current = onChangeMap; }, [onChangeMap]);
 
-  const progress = useMemo(() => computeProgress(places), [places]);
+  const progress = useMemo(() => computeProgress(places, comuniMeta), [places, comuniMeta]);
   const mission = useMemo(() => nextMission(places), [places]);
   const customersById = useMemo(() => Object.fromEntries(customers.map(c => [c.id, c])), [customers]);
   const sortedCustomers = useMemo(() => [...customers].sort((a, b) => customerLabel(a).localeCompare(customerLabel(b), 'it')), [customers]);
@@ -156,10 +203,13 @@ export default function MapModal({
       const before = placesRef.current;
       const target = before.find(p => p.id === id);
       const after = before.map(p => (p.id === id ? { ...p, ...patch } : p));
-      const pb = computeProgress(before);
-      const pa = computeProgress(after);
+      const pb = computeProgress(before, comuniMeta);
+      const pa = computeProgress(after, comuniMeta);
       const key = target ? zoneKey(target.lat, target.lng) : null;
-      if (key && !pb.zones.get(key)?.conquered && pa.zones.get(key)?.conquered) {
+      const cid = target?.comuneId ? String(target.comuneId) : null;
+      if (cid && !pb.comuni.get(cid)?.conquered && pa.comuni.get(cid)?.conquered) {
+        showToast(`👑 Comune di ${pa.comuni.get(cid).name} conquistato! +100 punti`, 'win');
+      } else if (key && !pb.zones.get(key)?.conquered && pa.zones.get(key)?.conquered) {
         showToast('🏆 Zona conquistata! +30 punti', 'win');
       } else if (pa.level > pb.level) {
         showToast(`⭐ Livello ${pa.level}: ${pa.title}!`, 'win');
@@ -196,12 +246,14 @@ export default function MapModal({
     // Zoom a piccoli passi: con la rotellina e il trackpad si avvicina in modo continuo, senza scatti
     const map = L.map(mapEl.current, {
       preferCanvas: true, zoomControl: true,
-      zoomSnap: 0.1, zoomDelta: 0.5, wheelPxPerZoomLevel: 110, wheelDebounceTime: 15,
+      zoomSnap: 0.1, zoomDelta: 0.5, wheelPxPerZoomLevel: 55, wheelDebounceTime: 8,
     }).setView(start.center, start.zoom);
     L.tileLayer(TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(map);
-    map.createPane('zones');
-    map.getPane('zones').style.zIndex = 350;
+    // Tutto sullo stesso disegno (canvas): comuni e zone sotto, puntini sopra
+    searchedRef.current = L.layerGroup().addTo(map);
+    comuniLayerRef.current = L.layerGroup().addTo(map);
     zonesRef.current = L.layerGroup().addTo(map);
+    highlightRef.current = L.layerGroup().addTo(map);
     markersRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
@@ -216,8 +268,12 @@ export default function MapModal({
     });
     map.on('click', e => {
       if (addModeRef.current) createAtRef.current?.(e.latlng);
-      else setCardId(null);
+      else { setCardId(null); setComuneCard(null); }
+      setShowLayers(false);
     });
+    const syncZoomClass = () => mapEl.current?.classList.toggle('far', map.getZoom() < 12);
+    map.on('zoomend', syncZoomClass);
+    syncZoomClass();
     setBounds(map.getBounds());
 
     const ro = new ResizeObserver(() => map.invalidateSize());
@@ -230,7 +286,7 @@ export default function MapModal({
 
   // Scheda sulla mappa, ferma nell'angolo come in Mappe: resta aperta finché non la chiudi,
   // clicchi sulla mappa o passi su un'altra attività
-  const openCard = place => { if (place) setCardId(place.id); };
+  const openCard = place => { if (place) { setCardId(place.id); setComuneCard(null); } };
   useEffect(() => { openCardRef.current = openCard; });
   const cardPlace = cardId ? places.find(p => p.id === cardId) : null;
   useEffect(() => {
@@ -239,7 +295,8 @@ export default function MapModal({
     host.replaceChildren();
     if (!cardPlace) return;
     const customer = customersById[cardPlace.customerId];
-    host.appendChild(buildCard(placeView(cardPlace, customer), customer, () => select(cardPlace.id)));
+    const v = placeView(cardPlace, customer);
+    host.appendChild(buildCard(v, customer, () => select(cardPlace.id), kind => setFrame(frameLink(kind, v))));
   }, [cardPlace, customersById]);
 
   // Zone: verdi quelle conquistate, velate e tratteggiate quelle ancora da sbloccare
@@ -247,18 +304,126 @@ export default function MapModal({
     const layer = zonesRef.current;
     if (!layer) return;
     layer.clearLayers();
-    if (!showZones) return;
+    if (!layers.zones) return;
     for (const z of progress.zones.values()) {
       const rect = L.rectangle(zoneBounds(z.key), z.conquered
-        ? { pane: 'zones', color: '#1F8A5B', weight: 2.5, fillColor: '#2FAE76', fillOpacity: 0.12 }
-        : { pane: 'zones', color: '#B7791F', weight: 1.5, dashArray: '6 5', fillColor: '#2B2F2C', fillOpacity: 0.18 });
+        ? { color: '#1F8A5B', weight: 2.5, fillColor: '#2FAE76', fillOpacity: 0.12 }
+        : { color: '#B7791F', weight: 1.5, dashArray: '6 5', fillColor: '#2B2F2C', fillOpacity: 0.16 });
       rect.bindTooltip(z.conquered
         ? `🏆 Zona conquistata · ${z.total} attività${z.mine ? ` · ${z.mine} tuoi siti` : ''}`
-        : `Zona di gioco (circa 1 km): ${z.reviewed} di ${z.total} attività revisionate`, { sticky: true });
-      rect.on('click', e => { if (addModeRef.current) createAtRef.current?.(e.latlng); });
+        : z.reviewed === z.total
+          ? `Zona di gioco: revisiona almeno un'attività per conquistarla`
+          : `Zona di gioco (circa 1 km): ${z.reviewed} di ${z.total} attività revisionate`, { sticky: true });
+      rect.on('click', e => {
+        L.DomEvent.stopPropagation(e);
+        if (addModeRef.current) createAtRef.current?.(e.latlng);
+        else openComuneAtRef.current?.(e.latlng);
+      });
       rect.addTo(layer);
+      rect.bringToBack();
     }
-  }, [progress, showZones]);
+    for (const l of comuniLayerRef.current?.getLayers() || []) l.bringToBack?.();
+    for (const l of searchedRef.current?.getLayers() || []) l.bringToBack?.();
+  }, [progress, layers.zones]);
+
+  // ---------- Comuni ----------
+  // I confini si scaricano a quadrati attorno alla vista (prima quelli al centro) e restano in memoria finché la mappa è aperta
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !bounds || !layers.comuni || map.getZoom() < COMUNI_MIN_ZOOM) return undefined;
+    const todo = comuniCells(bounds).filter(k => !cellsRef.current.has(k)).slice(0, 12);
+    if (!todo.length) return undefined;
+    let stopped = false;
+    const ctrl = new AbortController();
+    (async () => {
+      setComuniLoading(true);
+      for (const key of todo) {
+        if (stopped) break;
+        cellsRef.current.add(key);
+        try {
+          const list = await fetchComuniCell(key, ctrl.signal);
+          if (stopped) break;
+          setComuniGeo(prev => {
+            const next = new Map(prev);
+            for (const c of list) if (!next.has(String(c.id))) next.set(String(c.id), { ...c, id: String(c.id) });
+            return next;
+          });
+        } catch {
+          cellsRef.current.delete(key); // si riprova al prossimo spostamento
+          if (stopped) break;
+        }
+      }
+      if (!stopped) setComuniLoading(false);
+    })();
+    return () => { stopped = true; ctrl.abort(); setComuniLoading(false); };
+  }, [bounds, layers.comuni]);
+  useEffect(() => { comuniGeoRef.current = comuniGeo; }, [comuniGeo]);
+
+  // Ogni attività si segna il suo comune (una volta sola) e il comune si segna il nome
+  useEffect(() => {
+    if (!comuniGeo.size) return;
+    const list = [...comuniGeo.values()];
+    const found = new Map();
+    for (const p of placesRef.current) {
+      if (p.comuneId) continue;
+      const c = list.find(x => inComune(p.lat, p.lng, x));
+      if (c) found.set(p.id, c);
+    }
+    if (!found.size) return;
+    onChangeMapRef.current(m => {
+      const comuni = { ...(m.comuni || {}) };
+      for (const c of found.values()) comuni[c.id] = { ...(comuni[c.id] || {}), name: c.name };
+      return { ...m, comuni, places: (m.places || []).map(p => (found.has(p.id) && !p.comuneId ? { ...p, comuneId: found.get(p.id).id } : p)) };
+    });
+  }, [comuniGeo, places.length]);
+
+  const openComune = c => {
+    setComuneCard(c);
+    setCardId(null);
+  };
+  const openComuneAt = latlng => {
+    const c = [...comuniGeoRef.current.values()].find(x => inComune(latlng.lat, latlng.lng, x));
+    if (c) openComune(c); else { setCardId(null); setComuneCard(null); }
+  };
+  useEffect(() => { openComuneAtRef.current = openComuneAt; });
+
+  // Confini disegnati con il nome; verdi quando il comune è conquistato
+  useEffect(() => {
+    const layer = comuniLayerRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!layers.comuni) return;
+    for (const c of comuniGeo.values()) {
+      const stats = progress.comuni.get(c.id);
+      const searchedAt = comuniMeta[c.id]?.searchedAt;
+      const poly = L.polygon(c.rings, stats?.conquered
+        ? { color: '#1F8A5B', weight: 2.5, fillColor: '#2FAE76', fillOpacity: 0.08 }
+        : { color: '#7A4FB5', weight: searchedAt ? 2.2 : 1.6, opacity: 0.75, fillColor: '#7A4FB5', fillOpacity: searchedAt ? 0.05 : 0.015 });
+      poly.bindTooltip(`${esc(c.name)}${stats ? ` · ${stats.reviewed}/${stats.total}` : ''}${stats?.conquered ? ' 👑' : ''}`,
+        { permanent: true, direction: 'center', className: 'map-comune-label', interactive: false });
+      poly.on('click', e => {
+        L.DomEvent.stopPropagation(e);
+        if (addModeRef.current) createAtRef.current?.(e.latlng);
+        else openComune(c);
+      });
+      poly.addTo(layer);
+      poly.bringToBack();
+    }
+    for (const l of searchedRef.current?.getLayers() || []) l.bringToBack?.();
+  }, [comuniGeo, progress, comuniMeta, layers.comuni]);
+
+  // Aree già cercate: un velo verde leggero, così si vede dove manca la ricerca
+  useEffect(() => {
+    const layer = searchedRef.current;
+    if (!layer) return;
+    layer.clearLayers();
+    if (!layers.searched) return;
+    for (const a of searched) {
+      L.rectangle([[a.s, a.w], [a.n, a.e]], {
+        color: '#1F6B4F', weight: 1, opacity: 0.5, dashArray: '2 4', fillColor: '#2FAE76', fillOpacity: 0.06, interactive: false,
+      }).addTo(layer).bringToBack();
+    }
+  }, [searched, layers.searched]);
 
   // Puntini delle attività, colorati per stato
   useEffect(() => {
@@ -315,16 +480,38 @@ export default function MapModal({
       showToast('Area troppo grande: avvicinati o disegna un\'area più piccola (massimo circa 15 km).', 'error');
       return;
     }
+    await runImport(box);
+  };
+
+  // Ricerca in un rettangolo o in tutto un comune: le attività nuove si aggiungono, l'area si segna come cercata
+  const runImport = async (where, comune = null) => {
     setBusy('import');
     try {
-      const { places: found, capped } = await fetchOsmPlaces(box, generateId);
-      const { added } = mergeOsmPlaces(placesRef.current, found);
-      if (added.length) changePlaces(list => mergeOsmPlaces(list, found).places);
+      const { places: found, capped } = await fetchOsmPlaces(where, generateId);
+      const tagged = comune ? found.map(p => ({ ...p, comuneId: comune.id })) : found;
+      const { added } = mergeOsmPlaces(placesRef.current, tagged);
+      const now = new Date().toISOString();
+      onChangeMapRef.current(m => {
+        let list = mergeOsmPlaces(m.places || [], tagged).places;
+        const next = { ...m };
+        if (comune) {
+          const inside = new Set(tagged.map(p => p.osmId));
+          list = list.map(p => (!p.comuneId && inside.has(p.osmId) ? { ...p, comuneId: comune.id } : p));
+          next.comuni = { ...(m.comuni || {}), [comune.id]: { ...(m.comuni?.[comune.id] || {}), name: comune.name, searchedAt: now } };
+        } else {
+          const r = v => +v.toFixed(5);
+          next.searched = [...(m.searched || []), { s: r(where.south), w: r(where.west), n: r(where.north), e: r(where.east), at: now }].slice(-SEARCHED_MAX);
+        }
+        return { ...next, places: list };
+      });
       const withSite = added.filter(p => p.status === 'has').length;
+      const where_ = comune ? `a ${comune.name}` : 'in quest\'area';
       const text = added.length
-        ? `Trovate ${added.length} attività nuove: ${withSite} hanno già un sito, ${added.length - withSite} da revisionare.`
-        : found.length ? 'Nessuna attività nuova: quelle di quest\'area sono già sulla mappa.' : 'Nessuna attività trovata qui su OpenStreetMap.';
-      showToast(capped ? `${text} Area molto piena: disegna aree più piccole per trovare le altre.` : text);
+        ? `Trovate ${added.length} attività nuove ${where_}: ${withSite} hanno già un sito, ${added.length - withSite} da revisionare.`
+        : found.length ? `Nessuna attività nuova ${where_}: sono già tutte sulla mappa.` : `Nessuna attività trovata ${where_} su OpenStreetMap.`;
+      showToast(capped
+        ? `${text} ${comune ? 'Comune molto grande: per le altre usa Scegli area su pezzi più piccoli.' : 'Area molto piena: disegna aree più piccole per trovare le altre.'}`
+        : text);
     } catch (err) {
       showToast(err.message || 'Ricerca non riuscita.', 'error');
     } finally {
@@ -333,6 +520,8 @@ export default function MapModal({
       areaRectRef.current = null;
     }
   };
+
+  const searchComune = c => { if (!busy) runImport({ area: Number(c.id) }, { id: String(c.id), name: c.name }); };
   useEffect(() => { searchAreaRef.current = searchIn; });
 
   const searchHere = () => { if (mapRef.current) searchIn(mapRef.current.getBounds()); };
@@ -396,6 +585,12 @@ export default function MapModal({
       if (!hit) { showToast('Luogo non trovato.', 'error'); return; }
       if (hit.bounds) mapRef.current.fitBounds(hit.bounds, { maxZoom: 16 });
       else mapRef.current.setView([hit.lat, hit.lng], 15);
+      // Comune, città o quartiere con i suoi confini: si evidenzia il contorno e si apre la sua scheda
+      highlightRef.current?.clearLayers();
+      if (hit.area) {
+        L.polygon(hit.area.rings, { color: '#2F6FA8', weight: 3.5, opacity: 0.9, fill: false, interactive: false }).addTo(highlightRef.current);
+        openComune({ ...hit.area, id: String(hit.area.id) });
+      }
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -458,7 +653,25 @@ export default function MapModal({
     return next.size ? next : new Set(PLACE_STATUSES.map(s => s.id));
   });
 
-  const toggleZones = () => onChangeMapRef.current(m => ({ ...m, showZones: m.showZones === false }));
+  const toggleLayer = key => onChangeMapRef.current(m => {
+    const cur = { zones: m.showZones !== false, comuni: true, searched: true, ...(m.layers || {}) };
+    return { ...m, layers: { ...cur, [key]: !cur[key] } };
+  });
+
+  // Comuni con attività, per l'elenco a lato: prima quelli quasi finiti
+  const comuniList = useMemo(() => [...progress.comuni.values()]
+    .sort((a, b) => Number(a.conquered) - Number(b.conquered) || (a.total - a.reviewed) - (b.total - b.reviewed) || b.total - a.total),
+  [progress]);
+  const comuneStats = comuneCard ? progress.comuni.get(String(comuneCard.id)) : null;
+  const comuneTooBig = comuneCard ? (comuneCard.bbox[2] - comuneCard.bbox[0] > 0.8 || comuneCard.bbox[3] - comuneCard.bbox[1] > 0.8) : false;
+  const fitComune = c => mapRef.current?.fitBounds([[c.bbox[0], c.bbox[1]], [c.bbox[2], c.bbox[3]]], { padding: [20, 20] });
+  const goToComune = id => {
+    const c = comuniGeo.get(String(id));
+    if (c) { fitComune(c); openComune(c); return; }
+    // Confini non ancora caricati: si va sulle sue attività
+    const pts = places.filter(p => String(p.comuneId) === String(id)).map(p => [p.lat, p.lng]);
+    if (pts.length) mapRef.current?.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
+  };
 
   // Elenco a lato: attività visibili nella mappa, prima quelle da revisionare
   const visible = useMemo(() => {
@@ -552,7 +765,11 @@ export default function MapModal({
             <div className="map-level-info">
               <div className="map-level-title">{progress.title}</div>
               <div className="map-level-bar"><span style={{ width: `${progress.pct}%` }} /></div>
-              <div className="map-level-meta">{progress.xp} / {progress.to} punti · <Trophy size={11} /> {progress.conquered}/{progress.zonesTotal} zone</div>
+              <div className="map-level-meta">
+                {progress.xp} / {progress.to}<span className="phone-hide"> punti</span>
+                {' · '}<Trophy size={11} /> {progress.conquered}/{progress.zonesTotal}<span className="phone-hide"> zone</span>
+                {' · '}<Landmark size={11} /> {progress.comuniConquered}/{progress.comuniTotal}<span className="phone-hide"> comuni</span>
+              </div>
             </div>
           </div>
           <button className="map-close" onClick={onClose} aria-label="Chiudi" title="Chiudi"><X size={20} /></button>
@@ -573,10 +790,22 @@ export default function MapModal({
             {mode === 'map' && (
               <>
                 <button className="btn btn-secondary btn-sm" onClick={locateMe} title="La mia posizione" aria-label="La mia posizione"><LocateFixed size={16} /></button>
-                <button className={`btn btn-sm ${showZones ? 'btn-secondary' : 'btn-ghost map-off'}`} onClick={toggleZones}
-                  title={showZones ? 'Nascondi le zone di gioco' : 'Mostra le zone di gioco'} aria-label="Zone di gioco">
-                  <Grid3x3 size={16} /> <span className="phone-hide">Zone</span>
-                </button>
+                <div className="map-layers-wrap">
+                  <button className={`btn btn-sm ${showLayers ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setShowLayers(v => !v)}
+                    title="Cosa mostrare sulla mappa" aria-label="Livelli della mappa" aria-expanded={showLayers}>
+                    <Layers size={16} /> <span className="phone-hide">Livelli</span>
+                  </button>
+                  {showLayers && (
+                    <div className="map-layers" role="dialog" aria-label="Livelli della mappa">
+                      {Object.entries(LAYER_LABELS).map(([key, label]) => (
+                        <label key={key}>
+                          <input type="checkbox" checked={layers[key]} onChange={() => toggleLayer(key)} /> {label}
+                        </label>
+                      ))}
+                      <small>I confini dei comuni compaiono da vicino e restano salvati sul server: la seconda volta arrivano subito.</small>
+                    </div>
+                  )}
+                </div>
                 <button className={`btn btn-sm ${addMode ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setAddMode(v => !v); setAreaMode(false); }} title="Aggiungi un'attività a mano">
                   <Plus size={16} /> <span className="phone-hide">Aggiungi</span>
                 </button>
@@ -615,6 +844,44 @@ export default function MapModal({
                 <div ref={cardEl} />
               </div>
             )}
+            {comuneCard && !cardPlace && (
+              <div className="map-float map-comune" key={`c${comuneCard.id}`}>
+                <button className="map-float-x" onClick={() => setComuneCard(null)} aria-label="Chiudi la scheda" title="Chiudi"><X size={15} /></button>
+                <div className="mp">
+                  <div className="mp-name"><Landmark size={17} /> {comuneCard.name}</div>
+                  <div className="mp-cat">{comuneStats?.conquered ? '👑 Comune conquistato' : 'Confini da OpenStreetMap'}</div>
+                  {comuneStats ? (
+                    <>
+                      <div className="map-cbar"><span style={{ width: `${Math.round((comuneStats.reviewed / comuneStats.total) * 100)}%` }} /></div>
+                      <div className="mp-rows">
+                        <div className="mp-row"><b>Attività trovate</b><span>{comuneStats.total}</span></div>
+                        <div className="mp-row"><b>Revisionate</b><span>{comuneStats.reviewed} di {comuneStats.total}{comuneStats.mine ? ` · ${comuneStats.mine} fatte da te` : ''}</span></div>
+                        <div className="mp-row"><b>Ricerca</b><span>{comuneStats.searchedAt ? `tutto il comune, il ${new Date(comuneStats.searchedAt).toLocaleDateString('it-IT')}` : 'solo a pezzi: non ancora in tutto il comune'}</span></div>
+                      </div>
+                      {!comuneStats.conquered && (
+                        <div className="map-hint">{comuneStats.reviewed === comuneStats.total
+                          ? 'Revisiona almeno un\'attività per conquistarlo: +100 punti.'
+                          : `Revisiona le ${comuneStats.total - comuneStats.reviewed} ancora da vedere per conquistarlo: +100 punti.`}</div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="map-hint">Ancora nessuna attività in questo comune.</div>
+                  )}
+                  <div className="map-comune-actions">
+                    {comuneTooBig
+                      ? <div className="map-hint">Area troppo grande per cercare tutto insieme: avvicinati e usa Scegli area.</div>
+                      : (
+                        <button className="btn btn-primary btn-sm" onClick={() => searchComune(comuneCard)} disabled={busy === 'import'}>
+                          {busy === 'import' ? <LoaderCircle size={15} className="map-spin" /> : <ScanSearch size={15} />}
+                          <span>{busy === 'import' ? `Cerco… ${elapsed ? `${elapsed}s` : ''}` : comuneStats?.searchedAt ? 'Cerca di nuovo in tutto il comune' : 'Cerca in tutto il comune'}</span>
+                        </button>
+                      )}
+                    <button className="btn btn-secondary btn-sm" onClick={() => fitComune(comuneCard)}><Target size={15} /> Inquadra</button>
+                  </div>
+                </div>
+              </div>
+            )}
+            {comuniLoading && layers.comuni && <div className="map-pill">Carico i confini dei comuni…</div>}
             {addMode && <div className="map-banner">Tocca la mappa dove si trova l'attività</div>}
             {areaMode && <div className="map-banner">Tieni premuto e trascina per disegnare l'area in cui cercare</div>}
             {busy === 'import' && elapsed >= 8 && (
@@ -667,7 +934,7 @@ export default function MapModal({
                           <td className="tags">{tagsOf(p).map(t => <span key={t.id} className="map-tag" style={{ '--chip': t.color }}>{t.label}</span>)}</td>
                           <td>{p.address}</td>
                           <td>{p.phone && <a href={`tel:${p.phone.replace(/\s/g, '')}`} onClick={e => e.stopPropagation()}>{p.phone}</a>}</td>
-                          <td>{site && <a href={site} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>{siteHost(site)} ↗</a>}</td>
+                          <td>{site && <a href={site} target="_blank" rel="noopener noreferrer" onClick={e => { e.stopPropagation(); openFrame('site', p)(e); }}>{siteHost(site)} ↗</a>}</td>
                           <td>{p.customerName}</td>
                           <td className="note">{p.note}</td>
                         </tr>
@@ -721,12 +988,13 @@ export default function MapModal({
 
                   <div className="map-quick">
                     {safeUrl(selected.website)
-                      ? <a className="map-qbtn" href={safeUrl(selected.website)} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> Apri il sito</a>
+                      ? <a className="map-qbtn" href={safeUrl(selected.website)} target="_blank" rel="noopener noreferrer" onClick={openFrame('site', selected)}><ExternalLink size={16} /> Apri il sito</a>
                       : <span className="map-nosite">Nessun sito registrato</span>}
                     {selected.phone && <a className="map-qbtn" href={`tel:${selected.phone.replace(/\s/g, '')}`}><Phone size={16} /> Chiama</a>}
                     {selected.email && <a className="map-qbtn" href={`mailto:${selected.email}`}><Mail size={16} /> Email</a>}
-                    {safeUrl(selected.social) && <a className="map-qbtn" href={safeUrl(selected.social)} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> Social</a>}
-                    <a className="map-qbtn" href={googleMapsUrl(selected)} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> Google Maps</a>
+                    {safeUrl(selected.social) && <a className="map-qbtn" href={safeUrl(selected.social)} target="_blank" rel="noopener noreferrer" onClick={openFrame('social', selected)}><ExternalLink size={16} /> Social</a>}
+                    <a className="map-qbtn" href={googleMapsUrl(selected)} target="_blank" rel="noopener noreferrer" onClick={openFrame('maps', selected)}><ExternalLink size={16} /> Google Maps</a>
+                    <a className="map-qbtn" href={streetViewUrl(selected)} target="_blank" rel="noopener noreferrer" onClick={openFrame('street', selected)}><ExternalLink size={16} /> Street View</a>
                   </div>
                   {selected.openingHours && <div className="map-hours"><Clock size={14} /> {selected.openingHours}</div>}
 
@@ -784,17 +1052,34 @@ export default function MapModal({
                         <li>Scrivi la tua città in “Vai a…”.</li>
                         <li>Premi <b>Scegli area</b> e trascina un rettangolo sulla zona che ti interessa, oppure avvicinati e premi <b>Cerca qui</b>.</li>
                         <li>Arrivano le attività da OpenStreetMap, già divise tra chi ha un sito e chi è da guardare. Restano salvate: la ricerca serve solo per le zone nuove.</li>
-                        <li>Revisiona le gialle per conquistare le zone e salire di livello.</li>
+                        <li>Revisiona le gialle per conquistare zone e comuni e salire di livello. Tocca un comune per cercare in tutto il suo territorio.</li>
                       </ol>
                     </div>
                   ) : mission ? (
                     <div className="map-card-note mission">
                       <div><Target size={16} /> <b>Prossima zona da conquistare</b></div>
-                      <p>Ti {mission.missing === 1 ? 'manca 1 attività' : `mancano ${mission.missing} attività`} da revisionare ({mission.reviewed} di {mission.total} fatte). Le zone sono i quadrati di circa 1 km sulla mappa.</p>
+                      <p>{mission.needsMe
+                        ? 'Qui la ricerca ha trovato solo attività con il sito: revisionane almeno una per conquistare la zona.'
+                        : `Ti ${mission.missing === 1 ? 'manca 1 attività' : `mancano ${mission.missing} attività`} da revisionare (${mission.reviewed} di ${mission.total} fatte).`} Le zone sono i quadrati di circa 1 km sulla mappa.</p>
                       <button className="btn btn-secondary btn-sm" onClick={() => mapRef.current?.fitBounds(mission.bounds, { maxZoom: 17 })}>Vai alla zona</button>
                     </div>
                   ) : (
                     <div className="map-card-note win"><Trophy size={16} /> <b>Tutte le zone conquistate!</b> Cerca attività in un quartiere nuovo per sbloccarne altre.</div>
+                  )}
+
+                  {comuniList.length > 0 && (
+                    <>
+                      <div className="map-list-head">Comuni</div>
+                      <div className="map-comuni">
+                        {comuniList.slice(0, 8).map(c => (
+                          <button key={c.id} className={`map-comune-item ${c.conquered ? 'done' : ''}`} onClick={() => goToComune(c.id)}>
+                            <span className="map-comune-name">{c.conquered ? '👑 ' : ''}{c.name}</span>
+                            <span className="map-comune-count">{c.reviewed}/{c.total}</span>
+                            <span className="map-cbar"><span style={{ width: `${Math.round((c.reviewed / c.total) * 100)}%` }} /></span>
+                          </button>
+                        ))}
+                      </div>
+                    </>
                   )}
 
                   <div className="map-list-head">In questa vista: {visible.length}</div>
@@ -822,6 +1107,8 @@ export default function MapModal({
           )}
         </div>
       </div>
+
+      {frame && <LinkFrame link={frame} onClose={() => setFrame(null)} />}
 
       <style>{MAP_CSS}</style>
     </div>
