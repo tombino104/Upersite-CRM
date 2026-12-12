@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MapPin } from 'lucide-react';
-import { STATUS_BY_ID, statusOf } from '../utils/mapPlaces';
+import { STATUS_BY_ID, statusOf, TILE_URL, OSM_ATTRIBUTION } from '../utils/mapPlaces';
 
 // Piccola mappa in fondo alla scheda "Informazioni" del cliente:
 // mostra dove si trova l'attività collegata dalla Mappa attività.
@@ -17,9 +17,9 @@ export default function CustomerMapCard({ places, onOpenMap }) {
       preferCanvas: true, zoomControl: false, attributionControl: true,
       scrollWheelZoom: false, dragging: !L.Browser.mobile, doubleClickZoom: true,
     });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer(TILE_URL, {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+      attribution: OSM_ATTRIBUTION,
     }).addTo(map);
     for (const p of places) {
       L.circleMarker([p.lat, p.lng], {

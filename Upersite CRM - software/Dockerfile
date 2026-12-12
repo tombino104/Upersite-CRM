@@ -26,10 +26,10 @@ WORKDIR /app
 
 COPY package.json ./
 COPY server ./server
-# File dell'app usati anche dal server: elenco dei servizi AI e motore delle automazioni
+# File dell'app usati anche dal server: elenco dei servizi AI, motore delle automazioni, ricerca della Mappa attività
 COPY src/utils/aiProviders.js src/utils/ids.js src/utils/engineMerge.js \
      src/utils/workflowRunner.js src/utils/workflowSchedule.js src/utils/taskRecurrence.js \
-     src/utils/subscriptions.js src/utils/dueDigest.js ./src/utils/
+     src/utils/subscriptions.js src/utils/dueDigest.js src/utils/mapPlaces.js ./src/utils/
 COPY --from=build /app/dist ./dist
 
 # Dati (crm_data.json, Dati/, chiavi AI) e backup stanno in volumi, mai dentro l'immagine

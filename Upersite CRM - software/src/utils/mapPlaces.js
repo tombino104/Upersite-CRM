@@ -89,9 +89,12 @@ export function nextMission(places = []) {
 
 // ---------- Ricerca attività su OpenStreetMap (Overpass) ----------
 
-const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 // Massimo di attività per ricerca: oltre, conviene avvicinarsi e cercare un pezzo alla volta
 export const OSM_LIMIT = 500;
+
+// Pezzi di mappa: li scarica il server del CRM da OpenStreetMap (e li tiene da parte qualche giorno)
+export const TILE_URL = '/api/map/tile/{z}/{x}/{y}.png';
+export const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
 // Solo attività con un nome: negozi, locali, artigiani, uffici, alberghi, palestre, studi medici…
 export function overpassQuery({ south, west, north, east }) {
@@ -188,15 +191,19 @@ export function placeFromOsm(el, generateId) {
   };
 }
 
+// La ricerca passa dal server del CRM (server/mapProxy.js), che la inoltra a OpenStreetMap
+const CRM_HEADERS = { 'Content-Type': 'application/json', 'X-Upersite-CRM': '1' };
+
+async function errorText(res, fallback) {
+  try { return (await res.json()).error || fallback; } catch { return fallback; }
+}
+
 export async function fetchOsmPlaces(bounds, generateId, signal) {
-  const res = await fetch(OVERPASS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'data=' + encodeURIComponent(overpassQuery(bounds)),
-    signal,
+  const res = await fetch('/api/map/places', {
+    method: 'POST', headers: CRM_HEADERS, body: JSON.stringify(bounds), signal,
   });
-  if (res.status === 429 || res.status === 504) throw new Error('OpenStreetMap è occupato in questo momento: riprova tra un minuto.');
-  if (!res.ok) throw new Error(`OpenStreetMap ha risposto con un errore (${res.status}).`);
+  if (res.status === 401) throw new Error('Sessione scaduta: accedi di nuovo.');
+  if (!res.ok) throw new Error(await errorText(res, `Ricerca non riuscita (${res.status}).`));
   const json = await res.json();
   const seen = new Set();
   const elements = json.elements || [];
@@ -213,11 +220,11 @@ export function mergeOsmPlaces(existing = [], found = []) {
   return { places: [...existing, ...added], added };
 }
 
-// Ricerca di un luogo (città, via) per spostare la mappa
+// Ricerca di un luogo (città, via) per spostare la mappa: passa anche questa dal server
 export async function geocode(query, signal) {
-  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=it&q=' + encodeURIComponent(query);
-  const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error('Ricerca del luogo non riuscita.');
+  const res = await fetch('/api/map/search?q=' + encodeURIComponent(query), { signal, headers: { Accept: 'application/json' } });
+  if (res.status === 401) throw new Error('Sessione scaduta: accedi di nuovo.');
+  if (!res.ok) throw new Error(await errorText(res, 'Ricerca del luogo non riuscita.'));
   const [hit] = await res.json();
   if (!hit) return null;
   const bb = (hit.boundingbox || []).map(Number);

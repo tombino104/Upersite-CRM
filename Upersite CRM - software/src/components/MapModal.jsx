@@ -8,7 +8,7 @@ import { generateId } from '../utils/storage';
 import { newProspect } from '../utils/leads';
 import {
   PLACE_STATUSES, STATUS_BY_ID, statusOf, computeProgress, nextMission, zoneBounds, zoneKey,
-  fetchOsmPlaces, mergeOsmPlaces, geocode,
+  fetchOsmPlaces, mergeOsmPlaces, geocode, TILE_URL, OSM_ATTRIBUTION,
 } from '../utils/mapPlaces';
 
 // Mappa delle attività della zona (issue #9): chi ha già un sito, chi no, i siti fatti da me,
@@ -133,9 +133,9 @@ export default function MapModal({ places = [], view, focusId, customers = [], o
     const focus = placesRef.current.find(p => p.id === focusId);
     const start = focus ? { center: [focus.lat, focus.lng], zoom: 17 } : view?.center ? view : DEFAULT_VIEW;
     const map = L.map(mapEl.current, { preferCanvas: true, zoomControl: true }).setView(start.center, start.zoom);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer(TILE_URL, {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+      attribution: OSM_ATTRIBUTION,
     }).addTo(map);
     map.createPane('zones');
     map.getPane('zones').style.zIndex = 350;

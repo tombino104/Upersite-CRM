@@ -9,6 +9,7 @@ import { createAuth } from './auth.js'
 import { createScheduler } from './scheduler.js'
 import { createPush } from './push.js'
 import { createMcp } from './mcp.js'
+import { createMapProxy } from './mapProxy.js'
 import { applyOps } from '../src/utils/engineMerge.js'
 import { isEnabled as encryptionEnabled, isEncrypted, encrypt, decryptIfNeeded, protect } from './vault.js'
 import crypto from 'crypto'
@@ -995,6 +996,7 @@ export function createApiMiddleware() {
   const auth = createAuth({ readMasterPassword, writeMasterPassword, readUsername, writeUsername, passkeyStore })
   const push = createPush({ store: pushStore })
   const mcp = createMcp({ store: mcpStore, readData: () => (fs.existsSync(STORAGE_FILE) ? readJsonFile(STORAGE_FILE) : null) })
+  const mapProxy = createMapProxy({ rejectForeignRequest })
   const scheduler = createScheduler(engineStore, { digest: (data, now) => push.maybeSendDigest(data, now) })
 
   const middleware = (req, res, next) => {
@@ -1027,6 +1029,11 @@ export function createApiMiddleware() {
         }
         if (req.url.startsWith('/api/ai/')) {
           aiProxy.handle(req, res);
+        } else if (req.url.startsWith('/api/map/')) {
+          mapProxy.handle(req, res).catch((e) => {
+            console.error('[CRM] Errore della mappa:', e.message);
+            if (!res.headersSent) { res.statusCode = 500; res.end(JSON.stringify({ error: 'Errore interno' })); }
+          });
         } else if (req.url.startsWith('/api/mcp/')) {
           handleMcpAdmin(req, res, mcp, auth);
         } else if (req.url.startsWith('/api/push/')) {
