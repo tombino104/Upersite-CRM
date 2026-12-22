@@ -314,7 +314,9 @@ export function useCustomers(enabled = true) {
 
             const hasNotes = (merged.notes && merged.notes.length > 0);
 
-            const hasFiles = (merged.files && merged.files.length > 0);
+            // La stima ROI si manda ai prospect per convincerli: da sola non apre un lavoro
+
+            const hasFiles = (merged.files || []).some(f => !f.isRoi);
 
             if (hasNotes || hasFiles) {
 

@@ -58,7 +58,7 @@ Al primo avvio crei il **nome utente** e la **password master**. È l'unica chia
 - **«X clienti ▾»** accanto al nome: elenco rapido dei clienti, più profilo utente e calendario.
 - **🔍 Ricerca** (premi **Spazio** per andarci): cerca per nome, azienda, email, pacchetto e **tag** (anche scrivendo `#tag`).
 - **🔔 Notifiche**: todo in scadenza o scaduti, rate scadute o in scadenza nei prossimi 3 giorni.
-- **Pulsanti tondi in basso:** ⚡ Automazioni, 🟩 Monitoraggio siti, 📊 Panoramica business, 🧮 Calcolatore preventivi, 🧲 Pipeline prospect, 📦 Archivio clienti, 🔧 Cassetta degli attrezzi; ✨ in basso a destra l'Assistente AI.
+- **Pulsanti tondi in basso:** ⚡ Automazioni, 🟩 Monitoraggio siti, 📊 Panoramica business, 🧮 Calcolatore preventivi, 📈 Calcolatore ROI, 🧲 Pipeline prospect, 🗺️ Mappa attività, 📦 Archivio clienti, 🔧 Cassetta degli attrezzi; ✨ in basso a destra l'Assistente AI.
 
 ---
 
@@ -76,6 +76,10 @@ Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se ch
 8. **Fogli ore (⏱️):** tabella delle ore lavorate con grafici, filtro per periodo, export CSV/PDF e **guadagno €/ora**. Se c'è una configurazione del calcolatore mostra anche le ore stimate e quelle residue (o lo sforamento).
 
 > **Calcolatore preventivi (🧮):** con **➕ Aggiungi al cliente CRM** scegli il cliente: la configurazione va nella scheda Configurazione, l'importo del preventivo si aggiorna (te lo chiede) e puoi allegare il PDF/Word tra i preventivi del cliente. I listini prezzi si gestiscono in Impostazioni → Calcolatore (più listini, uno in uso, import ed export in JSON). Ogni preventivo salvato mantiene i prezzi usati.
+
+> **Calcolatore ROI (📈):** *Per il cliente* stima in quanti mesi il sito si ripaga, in tre scenari, e crea un PDF da scaricare o allegare al cliente. *I miei progetti* mostra quanto rende ogni lavoro, dagli importi e dai fogli ore.
+
+> **Mappa attività (🗺️):** sposta la mappa e premi **Cerca qui** (o **Scegli area**) per trovare le attività della zona da OpenStreetMap. Per ognuna segni se l'hai fatta tu, se ha già un sito o se non ce l'ha, e la colleghi a un cliente o la trasformi in prospect. Cliccando un comune puoi cercare in tutto il suo territorio. Se una ricerca fallisce l'area non viene segnata come cercata: riprova dopo qualche minuto.
 
 > **Cassetta degli attrezzi (🔧):** link ai tool online (🧰 Attrezzi) e a guide e risorse (📚 Documenti), con categorie, note e ⭐ per tenerli in alto. Finiscono in ogni backup.
 

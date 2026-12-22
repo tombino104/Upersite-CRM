@@ -48,7 +48,9 @@ Su computer è la barra in basso a sinistra; sul telefono è la barra di navigaz
 - **Monitoraggio** dei siti (UptimeRobot)
 - **Panoramica business** (liquidità, crediti aperti, produzione, qualità dei dati)
 - **Calcolatore preventivi**
+- **Calcolatore ROI** (quanto rende il sito al cliente e quanto rendono a te i progetti)
 - **Pipeline prospect** (trattative in corso)
+- **Mappa attività** (chi contattare nella tua zona)
 - **Archivio clienti**
 - **Cassetta degli attrezzi**
 - Il fumetto in basso a destra apre l'**Assistente AI**, che conosce i tuoi clienti e risponde alle domande
@@ -95,6 +97,40 @@ La scheda **Configurazione** del cliente mostra voci, totale, ore stimate e redd
 - Configurazioni e pacchetti completi vanno in \`Dati\\Calcolatore\` (o nella cartella scelta nelle Impostazioni) e finiscono in ogni backup.
 - I **prezzi** si cambiano in Impostazioni → Calcolatore preventivi; costi fissi, ore e margini nelle loro schede dentro il calcolatore.
 - Gli export PDF/Word/Excel scaricano le librerie la prima volta: serve internet.
+`,
+    },
+    {
+        id: 'roi', group: 'lavoro', icon: '📈', title: 'Calcolatore ROI',
+        text: `
+### Per il cliente
+Stima quanto gli rende il sito, da mostrare in trattativa.
+1. Scegli il cliente: il costo arriva dal suo preventivo.
+2. Inserisci quanto incassa da un cliente e quanto gli resta. Visite e percentuali sono valori di partenza: cambiali con quelli veri.
+3. Guarda quanti clienti nuovi servono per rientrare e i tre scenari. *Prudente* conta la metà dei clienti nuovi, *Ottimistico* il 50% in più.
+4. Premi **Scarica PDF** oppure **Allega al cliente**: il PDF finisce tra i suoi preventivi e i dati restano salvati. Un prospect resta prospect.
+
+> È una stima, non una promessa: il PDF riporta tutti i dati di partenza e lo dice chiaramente.
+
+### I miei progetti
+Mostra quanto rende ogni lavoro, prospect esclusi. Il valore è il preventivo (o le rate) più gli abbonamenti già maturati; le ore arrivano dal foglio ore o, se è vuoto, dalla stima del calcolatore.
+- Imposta quanto vale una tua ora e la percentuale di tasse e contributi. In **Spese** scrivi i costi del progetto (dominio, foto, plugin).
+- **0%** vuol dire che hai guadagnato esattamente il valore delle tue ore; sotto zero, meno.
+- Senza ore il ROI non si calcola.
+`,
+    },
+    {
+        id: 'mappa', group: 'lavoro', icon: '🗺️', title: 'Mappa attività',
+        text: `
+Le attività di una zona, prese da OpenStreetMap, per capire chi contattare.
+1. Spostati con **Vai a…** o trascinando la mappa, poi premi **Cerca qui**. Con **Scegli area** disegni tu il riquadro; cliccando un comune cerchi in tutto il suo territorio.
+2. Clicca un'attività e segna se l'hai fatta tu, se ha già un sito o se non ce l'ha. Puoi aggiungere etichette e note.
+3. Collegala a un cliente oppure creane un prospect.
+
+- **Sito, Social, Google Maps e Street View** si aprono in una finestra dentro il CRM. Alcuni siti non lo permettono: in quel caso usa **Apri fuori**.
+- Una **zona** o un **comune** è conquistato quando tutte le attività sono revisionate e almeno una l'hai revisionata tu.
+- **Livelli** mostra o nasconde zone, comuni e aree già cercate. **Tabella** elenca tutto e si esporta in Excel.
+
+> Se una ricerca fallisce, l'area non viene segnata come cercata: i server gratuiti di OpenStreetMap a volte sono pieni. Riprova dopo qualche minuto.
 `,
     },
     {

@@ -142,7 +142,7 @@ const MAP_CSS = `
         .mp-more:hover { background: var(--primary-ghost); }
 
         /* Livelli, comuni e aree cercate */
-        .map-layers-wrap { position: relative; }
+        .map-layers-wrap { position: relative; display: flex; }
         .map-layers { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1200; width: 250px; padding: 10px 12px; border-radius: 14px;
           background: var(--bg-card); box-shadow: 0 14px 40px rgba(23,32,28,.22), 0 0 0 1px rgba(23,32,28,.06); display: flex; flex-direction: column; gap: 8px; }
         .map-layers label { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-primary); cursor: pointer; }

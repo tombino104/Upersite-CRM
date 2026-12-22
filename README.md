@@ -5,11 +5,11 @@
 <h1 align="center">Upersite CRM</h1>
 
 <p align="center">
-  Il CRM di Upersite Studio: clienti, preventivi, pagamenti, task, note e automazioni.<br>
+  Il CRM di Upersite Studio: clienti, preventivi, pagamenti, prospect sulla mappa, task, note e automazioni.<br>
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.10.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.11.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -23,6 +23,10 @@
     <td width="50%"><img src="docs/screenshots/panoramica.png" alt="Panoramica del business con grafico a radar e situazione finanziaria"><br><sub><b>Panoramica del business</b>: incassi, crediti aperti e stato dei clienti.</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/mappa.png" alt="Mappa attività con le attività della zona, gli stati e le zone da conquistare"><br><sub><b>Mappa attività</b>: chi ha già un sito, chi no e chi è già cliente.</sub></td>
+    <td width="50%"><img src="docs/screenshots/roi.png" alt="Calcolatore ROI con tre scenari e il saldo mese per mese"><br><sub><b>Calcolatore ROI</b>: in quanto tempo il sito si ripaga, da mostrare al cliente.</sub></td>
+  </tr>
+  <tr>
     <td width="50%" align="center"><img src="docs/screenshots/mobile.png" alt="Il CRM su telefono, con la barra di navigazione in basso" width="260"><br><sub><b>Da telefono</b>: stessa app, con la navigazione in basso.</sub></td>
     <td width="50%" align="center"><img src="docs/screenshots/login.png" alt="Schermata di accesso con password master"><br><sub><b>Accesso</b>: password master verificata dal server.</sub></td>
   </tr>
@@ -33,17 +37,21 @@
 ## Cosa fa
 
 - **Clienti** in vista Kanban (Prospect → In lavorazione → Completato → Sospeso), lista e tabella, con tag, logo e ricerca
+- **Pipeline prospect** con fasi, valore pesato e prossime azioni, più l'archivio dei clienti
+- **Mappa attività**: le attività di una zona o di un intero comune (da OpenStreetMap) con stato, etichette, tabella, export Excel e collegamento ai clienti; zone e comuni da conquistare. Sito, Google Maps e Street View si aprono dentro il CRM
 - **Finanza**: preventivi (con sconto a importo o percentuale), rate e scadenze, **abbonamenti ricorrenti** che creano da soli le rate, transazioni recenti, dashboard con grafici e panoramica del business
 - **Notifiche push** giornaliere delle scadenze (attività e rate), anche con il CRM chiuso
 - **Server MCP** di sola lettura, per consultare il CRM da un assistente AI
-- **Vista telefono** semplice e in sola lettura (Oggi, Clienti, Incassi, scheda cliente con chiama / WhatsApp / email); si può installare come app dalla schermata Home
+- **Vista telefono** semplice e in sola lettura (Oggi, Clienti, Incassi, scheda cliente con chiama / WhatsApp / email), con il passaggio alla versione completa; si può installare come app dalla schermata Home
 - **Task** con priorità, scadenze e ricorrenza, matrice di Eisenhower e calendario
 - **Note** con editor ricco e grafo in stile Obsidian
 - **Ticket** per cliente e **fogli ore** con guadagno €/ora
 - **Credenziali** dei clienti cifrate con la password master
 - Accesso anche con **Touch ID o Face ID**, dal CRM aperto in https
 - **Calcolatore preventivi** integrato, con export PDF, Word ed Excel
-- **Automazioni**: editor a nodi per workflow (eventi, condizioni, azioni)
+- **Calcolatore ROI**: stima per il cliente in tre scenari, con PDF da allegare alla sua scheda, e rendimento dei tuoi progetti da importi e fogli ore
+- **Monitoraggio siti** con UptimeRobot e **cassetta degli attrezzi** con link e guide
+- **Automazioni**: editor a nodi per workflow (eventi, condizioni, azioni); quelle a orario girano sul server, anche con il CRM chiuso
 - **AI** (facoltativa): chat, report sui clienti, riassunti delle note. Servizi locali (LM Studio, Unsloth Studio) o cloud (Ollama Cloud, Google Gemini)
 - **Backup** con percorso reale verificato e ripristino, anche di soli alcuni clienti o da una cartella del tuo computer (non serve zipparla)
 
@@ -142,6 +150,7 @@ Poi nelle impostazioni dell'app su Umbrel scegli la cartella, e nel CRM la selez
 - **Segreti:** le chiavi dei servizi AI restano sul server (`.env.local`), il browser parla solo con `/api/ai/*`. Il file `.env.local` e il calcolatore non sono cifrati.
 - **Notifiche push:** il server cifra il messaggio (RFC 8291) e lo manda solo ai servizi push noti (Google, Apple, Mozilla, Microsoft), senza seguire reindirizzamenti. Chiavi e dispositivi iscritti stanno in `crm_push.json` (cifrato come i dati). Servono https (o localhost); su iPhone e iPad il CRM va aggiunto alla schermata Home.
 - **Server MCP (sola lettura):** spento di default; si accende dalle Impostazioni → Sicurezza con la password master. Non esiste nessuno strumento che scrive o cancella. Le chiavi (`ucrm_…`) hanno un nome e una scadenza (30 giorni di default, massimo 365), si revocano subito e sul server resta solo l'impronta SHA-256 (`crm_mcp.json`). Escono solo campi scelti uno per uno: mai Accessi (credenziali), file, chiavi AI o password. Le richieste dal browser sono rifiutate (controllo Origin), c'è un limite di 60 richieste al minuto per chiave e un blocco dopo troppi tentativi sbagliati; ogni uso finisce nel registro e nel log. Indirizzo: `https://<il tuo indirizzo>/mcp`. Su Umbrel il percorso `/mcp` è dietro l'accesso di Umbrel, salvo che lo escludi nella configurazione del proxy.
+- **Mappa attività:** ricerche e pezzi di mappa passano dal server, quindi OpenStreetMap non vede il tuo dispositivo. Prima di aprire un sito nella finestra interna il server controlla che lo permetta, e rifiuta gli indirizzi della rete locale.
 - Le note e le risposte dell'AI vengono ripulite con DOMPurify. Le richieste che modificano i dati richiedono un header interno e rifiutano le richieste cross-site.
 
 **Non sono cifrati:** i backup creati prima di attivare la cifratura (restano in chiaro dove sono), le configurazioni del calcolatore e `.env.local`.
@@ -178,6 +187,11 @@ Upersite CRM - software/
 │   ├── index.js          # server di produzione: serve dist/ e le API
 │   ├── api.js            # le API (dati, backup, preventivi, calcolatore, AI)
 │   ├── auth.js           # login e sessioni
+│   ├── passkeys.js       # Touch ID e Face ID
+│   ├── scheduler.js      # automazioni a orario e abbonamenti
+│   ├── push.js           # notifiche push
+│   ├── mapProxy.js       # mappa: OpenStreetMap, comuni, controllo dei siti
+│   ├── mcp.js            # server MCP in sola lettura
 │   ├── vault.js          # cifratura a riposo
 │   ├── aiProxy.js        # ponte verso i servizi AI
 │   └── reset-password.js
@@ -186,17 +200,22 @@ Upersite CRM - software/
 └── docker-compose.yml
 ```
 
-Stack: React 19, Vite 7, Node.js (solo moduli integrati nel server), Recharts, React Flow, jsPDF.
+Stack: React 19, Vite 7, Node.js (solo moduli integrati nel server), Recharts, React Flow, Leaflet, jsPDF.
 
 ## Versioni e rilasci
 
-Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi versione aggiorna **tre file** con lo stesso numero: `Upersite CRM - software/package.json`, `Upersite CRM - software/src/utils/version.js` e `Versioning.txt`.
+Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi versione aggiorna lo stesso numero in:
+
+- `Upersite CRM - software/package.json` e `package-lock.json` (due volte, in cima)
+- `Upersite CRM - software/src/utils/version.js`
+- questo `README.md` e i commenti di `.github/workflows/docker-image.yml`
+- `Versioning.txt`, con una riga su cosa è cambiato
 
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.10.0-stable
-git push origin v2.10.0-stable
+git tag v2.11.0-stable
+git push origin v2.11.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.10.0-stable`, `2.10.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.11.0-stable`, `2.11.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

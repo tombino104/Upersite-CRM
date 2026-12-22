@@ -25,6 +25,7 @@ import ArchiveModal from './components/ArchiveModal';
 import ToolboxModal from './components/ToolboxModal';
 // La mappa (Leaflet) si carica solo quando la si apre
 const MapModal = lazy(() => import('./components/MapModal'));
+const RoiModal = lazy(() => import('./components/RoiModal'));
 // Valori vuoti stabili: evitano di ridisegnare la mappa a ogni salvataggio
 const EMPTY_OBJECT = {};
 const EMPTY_LIST = [];
@@ -297,6 +298,8 @@ export default function App() {
   const [showArchive, setShowArchive] = useState(false);
   const [showToolbox, setShowToolbox] = useState(false);
   const [showMap, setShowMap] = useState(false);
+  const [showRoi, setShowRoi] = useState(false);
+  const closeRoi = useCallback(() => setShowRoi(false), []);
   const [mapFocusId, setMapFocusId] = useState(null);
   // Configurazione da aprire nel calcolatore ("Apri nel calcolatore" dalla scheda cliente)
   const [calcRequest, setCalcRequest] = useState(null);
@@ -1237,6 +1240,20 @@ export default function App() {
         />
       )}
 
+      {showRoi && (
+        <Suspense fallback={null}>
+          <RoiModal
+            customers={allCustomers}
+            prefs={settings.roi || EMPTY_OBJECT}
+            studio={userProfile?.company || ''}
+            onChangePrefs={changes => updateSettings(prev => ({ roi: { ...(prev.roi || {}), ...changes } }))}
+            onUpdateCustomer={updateCustomer}
+            onOpenCustomer={c => { setShowRoi(false); setSelectedCustomer(c); }}
+            onClose={closeRoi}
+          />
+        </Suspense>
+      )}
+
       {showMap && (
         <Suspense fallback={null}>
           <MapModal
@@ -1302,6 +1319,7 @@ export default function App() {
           leads: () => setShowLeads(true),
           archive: () => setShowArchive(true),
           toolbox: () => setShowToolbox(true),
+          roi: () => setShowRoi(true),
           map: () => { setMapFocusId(null); setShowMap(true); },
         }}
       />
