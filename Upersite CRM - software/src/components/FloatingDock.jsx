@@ -32,6 +32,8 @@ const css = `
   background: var(--primary, #1F6B4F); color: #fff; font-size: 0.62rem; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
+.dock-count.alert { background: var(--danger, #C24E36); }
+.dock-count.inline { position: static; margin-left: auto; }
 .dock-menu {
   position: absolute; bottom: calc(100% + 12px); left: -6px; min-width: 230px; padding: 6px;
   background: var(--bg-card, #fff); border: 1px solid var(--border, #E2E0D8); border-radius: 12px;
@@ -80,7 +82,8 @@ function useIsMobile() {
 // Nome corto sotto l'icona (solo telefono)
 const shortTitle = title => title.split(' ')[0];
 
-export default function FloatingDock({ layout, actions }) {
+// badges: { id: numero } → numero sul pulsante (cose che aspettano te)
+export default function FloatingDock({ layout, actions, badges = {} }) {
   const [open, setOpen] = useState(false);
   const moreRef = useRef(null);
   const isMobile = useIsMobile();
@@ -116,6 +119,7 @@ export default function FloatingDock({ layout, actions }) {
       {mainItems.map(item => (
         <button key={item.id} className="dock-btn" title={item.title} aria-label={item.title} onClick={() => run(item.id)}>
           <item.Icon />
+          {badges[item.id] > 0 && <span className="dock-count alert" aria-label={`${badges[item.id]} da controllare`}>{badges[item.id]}</span>}
           <span className="dock-btn-label">{shortTitle(item.title)}</span>
         </button>
       ))}
@@ -129,6 +133,7 @@ export default function FloatingDock({ layout, actions }) {
                 <button key={item.id} className="dock-menu-item" role="menuitem" tabIndex={open ? 0 : -1} onClick={() => run(item.id)}>
                   <item.Icon />
                   {item.title}
+                  {badges[item.id] > 0 && <span className="dock-count alert inline">{badges[item.id]}</span>}
                 </button>
               ))}
             </div>
@@ -140,7 +145,9 @@ export default function FloatingDock({ layout, actions }) {
                 <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
               </svg>
               <span className="dock-btn-label">Altro</span>
-              {!isMobile && <span className="dock-count">{menuItems.length}</span>}
+              {menuItems.some(item => badges[item.id] > 0)
+                ? <span className="dock-count alert">!</span>
+                : !isMobile && <span className="dock-count">{menuItems.length}</span>}
             </button>
           </div>
         </>

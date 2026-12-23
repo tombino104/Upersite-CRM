@@ -23,9 +23,11 @@ import CalculatorModal from './components/CalculatorModal';
 import LeadsModal from './components/LeadsModal';
 import ArchiveModal from './components/ArchiveModal';
 import ToolboxModal from './components/ToolboxModal';
+import { useMailAttention } from './utils/mailClient';
 // La mappa (Leaflet) si carica solo quando la si apre
 const MapModal = lazy(() => import('./components/MapModal'));
 const RoiModal = lazy(() => import('./components/RoiModal'));
+const MailModal = lazy(() => import('./components/MailModal'));
 // Valori vuoti stabili: evitano di ridisegnare la mappa a ogni salvataggio
 const EMPTY_OBJECT = {};
 const EMPTY_LIST = [];
@@ -299,6 +301,10 @@ export default function App() {
   const [showToolbox, setShowToolbox] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [showRoi, setShowRoi] = useState(false);
+  const [mailTab, setMailTab] = useState(null); // finestra Email: scheda aperta, null = chiusa
+  const [detailTab, setDetailTab] = useState(null); // scheda del cliente da aprire per prima
+  const mailAttention = useMailAttention(isLoggedIn);
+  const closeMail = useCallback(() => setMailTab(null), []);
   const closeRoi = useCallback(() => setShowRoi(false), []);
   const [mapFocusId, setMapFocusId] = useState(null);
   // Configurazione da aprire nel calcolatore ("Apri nel calcolatore" dalla scheda cliente)
@@ -1089,7 +1095,9 @@ export default function App() {
           onSave={handleSave}
           onDelete={handleDelete}
           updateCustomer={updateCustomer}
-          onClose={() => { setSelectedCustomer(null); setShowNew(false); }}
+          onClose={() => { setSelectedCustomer(null); setShowNew(false); setDetailTab(null); }}
+          initialTab={detailTab}
+          onOpenMail={tab => setMailTab(tab || 'queue')}
           onOpenInCalculator={openInCalculator}
           onOpenMap={placeId => { setMapFocusId(placeId); setShowMap(true); }}
         />
@@ -1240,6 +1248,24 @@ export default function App() {
         />
       )}
 
+      {mailTab && (
+        <Suspense fallback={null}>
+          <MailModal
+            initialTab={mailTab}
+            customers={allCustomers}
+            settings={settings}
+            onChangeTemplates={mailTemplates => updateSettings({ mailTemplates })}
+            onOpenCustomer={c => {
+              setMailTab(null);
+              setDetailTab('mail');
+              setSelectedCustomer(c);
+              window.dispatchEvent(new CustomEvent('setActiveTab', { detail: 'mail' }));
+            }}
+            onClose={closeMail}
+          />
+        </Suspense>
+      )}
+
       {showRoi && (
         <Suspense fallback={null}>
           <RoiModal
@@ -1311,6 +1337,7 @@ export default function App() {
       {/* Barra degli strumenti in basso: ordine e menu ⋯ si scelgono in Impostazioni → Pulsanti */}
       <FloatingDock
         layout={resolveDock(settings.dock)}
+        badges={{ mail: mailAttention }}
         actions={{
           automations: () => setShowAutomationEditor(true),
           monitor: () => setShowMonitor(true),
@@ -1320,6 +1347,7 @@ export default function App() {
           archive: () => setShowArchive(true),
           toolbox: () => setShowToolbox(true),
           roi: () => setShowRoi(true),
+          mail: () => setMailTab('queue'),
           map: () => { setMapFocusId(null); setShowMap(true); },
         }}
       />

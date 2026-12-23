@@ -10,6 +10,7 @@ import SmartReportModal from './SmartReportModal';
 import SmartReportSection from './SmartReportSection';
 
 import TicketSection from './TicketSection';
+import CustomerMail from './CustomerMail';
 import TimesheetSection from './TimesheetSection';
 import MonitorStatusBadge from './MonitorStatusBadge';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
@@ -1911,7 +1912,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
 });
 
-export default function CustomerDetail({ customer, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap }) {
+export default function CustomerDetail({ customer, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap, initialTab, onOpenMail }) {
 
     const [form, setForm] = useState(customer || {
 
@@ -1957,7 +1958,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
     const [archiveReason, setArchiveReason] = useState('');
 
-    const [activeTab, setActiveTab] = useState('general');
+    const [activeTab, setActiveTab] = useState(initialTab || 'general');
     // Attività della Mappa collegate a questo cliente
     const mapPlaces = settings?.map?.places;
     const linkedPlaces = useMemo(
@@ -2516,6 +2517,8 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
         { id: 'finance', label: 'Pagamenti', icon: Euro },
 
+        { id: 'mail', label: 'Email', icon: Mail },
+
         { id: 'credentials', label: 'Accessi', icon: KeyRound, unread: getUnread(form.credentials) },
 
         { id: 'links', label: 'Link', icon: Link, unread: getUnread(form.links) },
@@ -2787,6 +2790,19 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                             />
 
+                        )}
+
+                        {activeTab === 'mail' && (
+                            <CustomerMail
+                                form={form}
+                                isNew={isNew}
+                                settings={settings}
+                                onOpenMail={onOpenMail}
+                                onSetPackage={packageType => {
+                                    updateCustomer(form.id, { packageType });
+                                    window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id: form.id, updates: { packageType } } }));
+                                }}
+                            />
                         )}
 
                         {activeTab === 'credentials' && (

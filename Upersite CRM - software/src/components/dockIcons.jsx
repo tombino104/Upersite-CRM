@@ -66,6 +66,13 @@ export const IconArchive = () => (
   </Svg>
 );
 
+export const IconMail = () => (
+  <Svg size={26}>
+    <rect x="2" y="4" width="20" height="16" rx="2" />
+    <path d="m22 7-10 6L2 7" />
+  </Svg>
+);
+
 export const IconRoi = () => (
   <Svg size={26}>
     <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />

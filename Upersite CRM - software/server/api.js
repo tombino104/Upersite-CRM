@@ -8,9 +8,12 @@ import { createAiProxy } from './aiProxy.js'
 import { createAuth } from './auth.js'
 import { createScheduler } from './scheduler.js'
 import { createPush } from './push.js'
+import { createMail } from './mail.js'
+import { createGmail } from './gmail.js'
 import { createMcp } from './mcp.js'
 import { createMapProxy } from './mapProxy.js'
 import { applyOps } from '../src/utils/engineMerge.js'
+import { isInPipeline } from '../src/utils/leads.js'
 import { isEnabled as encryptionEnabled, isEncrypted, encrypt, decryptIfNeeded, protect } from './vault.js'
 import crypto from 'crypto'
 import fs from 'fs'
@@ -410,6 +413,8 @@ function createBackup(backupPath, { includeFiles = true, suffix = '', prefs = nu
   }
   const cleanedPrefs = cleanPrefs(prefs)
   if (Object.keys(cleanedPrefs).length) backupData.browserPrefs = cleanedPrefs
+  // Storico delle email (senza il collegamento a Gmail): sta in un file a parte
+  try { if (mailService) backupData.mail = mailService.exportHistory() } catch (e) { console.error('[CRM] Email non incluse nel backup:', e.message) }
   backupData.backupInfo = { createdAt: new Date().toISOString(), version: 2, includeFiles }
 
   const now = new Date()
@@ -712,7 +717,7 @@ function applyRestoreFrom({ folder, file, mode = 'all', parts = {}, customerIds 
   }
 
   if (parts.data !== false) {
-    const { browserPrefs, backupInfo: _info, ...data } = backup
+    const { browserPrefs, backupInfo: _info, mail, ...data } = backup
     // La cartella dei backup e quella del calcolatore restano quelle attuali (il backup può venire da un altro PC)
     const settings = { ...(data.settings || {}) }
     settings.backupPath = current.settings?.backupPath ?? settings.backupPath
@@ -720,6 +725,8 @@ function applyRestoreFrom({ folder, file, mode = 'all', parts = {}, customerIds 
     writeStored(STORAGE_FILE, JSON.stringify({ ...data, settings }, null, 2))
     result.restored.push(`dati del CRM (${(data.customers || []).length} clienti, impostazioni, eventi, automazioni)`)
     if (browserPrefs) result.prefs = browserPrefs
+    const mails = mail && mailService ? mailService.importHistory(mail) : 0
+    if (mails) result.restored.push(`${mails} email dello storico`)
   }
   if (parts.preventivi !== false) {
     const n = copyTree(path.join(dir, QUOTES_DIR), getQuotesRoot())
@@ -791,6 +798,24 @@ const pushStore = {
   read: () => (fs.existsSync(PUSH_FILE) ? readJsonFile(PUSH_FILE) : null),
   write: (state) => writeStored(PUSH_FILE, JSON.stringify(state, null, 2)),
 }
+
+// Email: collegamento a Gmail, bozze, programmate e storico, in un file a parte (cifrato come i dati)
+const MAIL_FILE = path.join(DATA_ROOT, 'crm_mail.json')
+const mailStore = {
+  read: () => (fs.existsSync(MAIL_FILE) ? readJsonFile(MAIL_FILE) : null),
+  write: (state) => {
+    writeStored(MAIL_FILE, JSON.stringify(state, null, 2))
+    // Senza chiave di cifratura il permesso di Google è in chiaro: il file lo legge almeno solo chi avvia il CRM
+    try { fs.chmodSync(MAIL_FILE, 0o600) } catch { /* disco senza permessi (es. exFAT) */ }
+  },
+}
+// Allegato di un'email: solo file dentro Dati/Preventivi
+function readMailAttachment(rel) {
+  const file = resolveInside(getQuotesRoot(), String(rel || '').replace(/^Preventivi\//, ''))
+  if (statKind(file) !== 'file') throw new Error('Allegato non trovato')
+  return { type: QUOTE_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', content: readStoredBuffer(file) }
+}
+let mailService = null // creato con il middleware; serve anche a backup e ripristino
 
 // Server MCP (sola lettura): interruttore e chiavi di accesso (solo impronte), in un file a parte
 const MCP_FILE = path.join(DATA_ROOT, 'crm_mcp.json')
@@ -988,6 +1013,73 @@ function handlePush(req, res, push) {
   })()))
 }
 
+// /api/mail/*: casella, bozze, invio e programmazione delle email
+function handleMail(req, res, mail) {
+  res.setHeader('Content-Type', 'application/json')
+  res.setHeader('Cache-Control', 'no-store')
+  const url = new URL(req.url, 'http://localhost')
+  const route = url.pathname.slice('/api/mail/'.length)
+  const done = (promise) => Promise.resolve(promise).then(
+    (body) => res.end(JSON.stringify(body ?? { success: true })),
+    (e) => { res.statusCode = e.status || 500; res.end(JSON.stringify({ error: e.message || 'Errore', link: e.link })) })
+  if (req.method === 'GET') {
+    return done((async () => {
+      if (route === 'google/status') return mail.linkStatus()
+      if (route === 'state') return { ...mail.snapshot(url.searchParams.get('customer') || ''), encrypted: encryptionEnabled() }
+      if (route === 'attention') return mail.attention()
+      throw Object.assign(new Error('Non trovato'), { status: 404 })
+    })())
+  }
+  if (req.method !== 'POST') { res.statusCode = 404; res.end(JSON.stringify({ error: 'Non trovato' })); return }
+  if (rejectForeignRequest(req, res)) return
+  const chunks = []
+  let size = 0
+  req.on('data', (c) => { size += c.length; if (size > 512 * 1024) req.destroy(); else chunks.push(c) })
+  req.on('end', () => done((async () => {
+    let body
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}') } catch { throw Object.assign(new Error('Richiesta non valida'), { status: 400 }) }
+    switch (route) {
+      case 'account': return mail.setAccount(body)
+      case 'google/start': return mail.startLink({ ...body, origin: req.headers.origin })
+      case 'account/remove': return mail.removeAccount()
+      case 'account/test': return mail.testAccount()
+      case 'draft': return mail.saveDraft(body)
+      case 'send': return mail.sendNow(body.id)
+      case 'schedule': return mail.scheduleAt(body.id, body.at)
+      case 'cancel': return mail.cancel(body.id)
+      case 'delete': return mail.remove(body.id)
+      case 'resolve': return mail.resolve(body.id, body.sent === true)
+      case 'reply': return mail.markReply(body.customerId)
+      case 'reply/undo': return mail.undoReply(body.id)
+      default: throw Object.assign(new Error('Non trovato'), { status: 404 })
+    }
+  })()))
+}
+
+// Ritorno da Google dopo "Collega Gmail": una paginetta con l'esito, che si chiude da sola
+const GOOGLE_CALLBACK = '/api/mail/google/callback'
+async function handleGoogleCallback(req, res, mail) {
+  const query = new URL(req.url, 'http://localhost').searchParams
+  let title, text
+  try {
+    const { email } = await mail.finishLink({ state: query.get('state'), code: query.get('code'), error: query.get('error') })
+    title = 'Gmail collegato'
+    text = `${email} è collegato. Puoi chiudere questa finestra e tornare nel CRM.`
+  } catch (e) {
+    title = 'Gmail non collegato'
+    text = `${e.message}. Puoi chiudere questa finestra e tornare nel CRM.`
+  }
+  const clean = text.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+  const nonce = crypto.randomBytes(16).toString('base64')
+  res.setHeader('Content-Type', 'text/html; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('Content-Security-Policy', `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; frame-ancestors 'none'`)
+  res.end(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>
+<style nonce="${nonce}">body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#f6f5f1;color:#1d1f1e}main{max-width:360px;padding:24px;text-align:center}h1{font-size:20px}</style></head>
+<body><main><h1>${title}</h1><p>${clean}</p></main><script nonce="${nonce}">history.replaceState(null,'',location.pathname);${title === 'Gmail collegato' ? 'setTimeout(function(){window.close()},1200)' : ''}</script></body></html>`)
+}
+
 // Middleware (req, res, next) per tutte le richieste /api/*; le altre passano a next().
 // middleware.scheduler: le automazioni a orario, da avviare con start()
 export function createApiMiddleware() {
@@ -998,7 +1090,27 @@ export function createApiMiddleware() {
   const mcp = createMcp({ store: mcpStore, readData: () => (fs.existsSync(STORAGE_FILE) ? readJsonFile(STORAGE_FILE) : null) })
   // I confini dei comuni già scaricati restano in una cartella di cache accanto ai dati
   const mapProxy = createMapProxy({ rejectForeignRequest, cacheDir: path.join(DATA_ROOT, '.cache', 'mappa') })
-  const scheduler = createScheduler(engineStore, { digest: (data, now) => push.maybeSendDigest(data, now) })
+  const scheduler = createScheduler(engineStore, {
+    digest: (data, now) => {
+      mail.tick(now.getTime()).catch(e => console.error(`[CRM] Email non inviate: ${e.message}`))
+      mail.keepAlive(now.getTime()).catch(e => console.error(`[CRM] Collegamento a Gmail non controllato: ${e.message}`))
+      return push.maybeSendDigest(data, now)
+    },
+  })
+  // Le email programmate partono con lo stesso controllo delle automazioni a orario
+  const mail = createMail({
+    store: mailStore,
+    gmail: createGmail(),
+    readData: () => engineStore.read(),
+    readFile: readMailAttachment,
+    notify: (message) => push.sendAll(message),
+    // Un prospect a cui hai appena scritto non è "fermo"
+    onSent: (customerId) => {
+      const customer = (engineStore.read()?.customers || []).find(c => c.id === customerId)
+      if (customer && isInPipeline(customer)) scheduler.updateCustomer(customer.id, { leadUpdatedAt: new Date().toISOString() })
+    },
+  })
+  mailService = mail
 
   const middleware = (req, res, next) => {
         // Server MCP: ha chiavi proprie (non la sessione del CRM) e gestisce da solo i rifiuti
@@ -1008,6 +1120,12 @@ export function createApiMiddleware() {
             if (!res.headersSent) { res.statusCode = 500; res.end(JSON.stringify({ error: 'Errore interno' })) }
           })
           return
+        }
+        // Qui arriva il browser da Google, quindi da un altro sito e senza il cookie della sessione (SameSite=Strict):
+        // a garantire è lo `state` casuale e usa e getta creato dal CRM
+        if (req.method === 'GET' && req.url.split('?')[0] === GOOGLE_CALLBACK) {
+          handleGoogleCallback(req, res, mail);
+          return;
         }
         if (req.url.startsWith('/api/')) {
           if (rejectCrossSite(req, res)) return;
@@ -1019,7 +1137,7 @@ export function createApiMiddleware() {
           }
           // Tutto il resto delle API richiede la sessione (o il primo avvio, senza password master)
           // Il controllo automatico delle modifiche non allunga la sessione: scade come prima
-          if (!auth.isAllowed(req, { touch: !req.url.startsWith('/api/storage/changes') })) {
+          if (!auth.isAllowed(req, { touch: !/^\/api\/(storage\/changes|mail\/attention|mail\/state\?poll)/.test(req.url) })) {
             res.statusCode = 401;
             // Distingue la sessione scaduta da altri 401 (es. chiave di un servizio AI non valida)
             res.setHeader('X-CRM-Auth', 'required');
@@ -1039,6 +1157,8 @@ export function createApiMiddleware() {
           handleMcpAdmin(req, res, mcp, auth);
         } else if (req.url.startsWith('/api/push/')) {
           handlePush(req, res, push);
+        } else if (req.url.startsWith('/api/mail/')) {
+          handleMail(req, res, mail);
         } else if (req.url === '/api/storage' && req.method === 'GET') {
           if (!fs.existsSync(STORAGE_FILE)) {
             res.end(JSON.stringify({}));

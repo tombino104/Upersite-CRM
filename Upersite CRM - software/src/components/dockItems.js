@@ -1,5 +1,5 @@
 import {
-  IconAutomations, IconMonitor, IconAnalytics, IconCalculator, IconLeads, IconArchive, IconToolbox, IconMap, IconRoi,
+  IconAutomations, IconMonitor, IconAnalytics, IconCalculator, IconLeads, IconArchive, IconToolbox, IconMap, IconRoi, IconMail,
 } from './dockIcons';
 
 // Barra degli strumenti in basso: elenco, icone e disposizione scelta nelle Impostazioni (settings.dock).
@@ -29,6 +29,10 @@ export const DOCK_ITEMS = [
   {
     id: 'leads', title: 'Pipeline prospect', colors: ['#2F8F8A', '#0F766E'], glow: '20, 184, 166', tilt: 5,
     Icon: IconLeads,
+  },
+  {
+    id: 'mail', title: 'Email', colors: ['#3A9A6B', '#1F6B4F'], glow: '31, 107, 79', tilt: -4,
+    Icon: IconMail,
   },
   {
     id: 'map', title: 'Mappa attività', colors: ['#2FAE76', '#1F6B4F'], glow: '31, 138, 91', tilt: -4,

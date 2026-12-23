@@ -159,5 +159,5 @@ export function createScheduler(store, hooks = {}) {
     timer = null
   }
 
-  return { start, stop, tick, changesSince }
+  return { start, stop, tick, changesSince, updateCustomer: crmActions.updateCustomer }
 }

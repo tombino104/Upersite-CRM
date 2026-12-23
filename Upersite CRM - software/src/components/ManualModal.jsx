@@ -50,6 +50,7 @@ Su computer è la barra in basso a sinistra; sul telefono è la barra di navigaz
 - **Calcolatore preventivi**
 - **Calcolatore ROI** (quanto rende il sito al cliente e quanto rendono a te i progetti)
 - **Pipeline prospect** (trattative in corso)
+- **Email** (in programma, modelli e casella; il numero rosso indica quelle da controllare)
 - **Mappa attività** (chi contattare nella tua zona)
 - **Archivio clienti**
 - **Cassetta degli attrezzi**
@@ -116,6 +117,34 @@ Mostra quanto rende ogni lavoro, prospect esclusi. Il valore è il preventivo (o
 - Imposta quanto vale una tua ora e la percentuale di tasse e contributi. In **Spese** scrivi i costi del progetto (dominio, foto, plugin).
 - **0%** vuol dire che hai guadagnato esattamente il valore delle tue ore; sotto zero, meno.
 - Senza ore il ROI non si calcola.
+`,
+    },
+    {
+        id: 'email', group: 'lavoro', icon: '✉️', title: 'Email ai clienti',
+        text: `
+Prepara le email dai tuoi modelli, con i dati presi dalla scheda. Non parte niente senza il tuo clic.
+
+### Prima volta
+Apri il CRM dal suo indirizzo **https** e vai in **Email → Casella**: i passi sono scritti lì, con i link.
+1. Crei la tua app su Google, gratis e solo per te, e incolli l'indirizzo che ti dà il CRM.
+2. Scarichi il file da Google e lo carichi nel CRM.
+3. Attivi la **Gmail API**.
+4. Premi **Collega Gmail** e confermi su Google. Ti arriva un'email di prova.
+
+Compila anche **nome** e **firma**. Il CRM ha solo il permesso di inviare: non può leggere la tua posta. Non c'è niente da rinnovare: va ricollegato, con un clic, solo se cambi la password di Google o togli il permesso.
+
+### Scrivere a un cliente
+1. Apri la scheda del cliente, tab **Email**.
+2. Premi **Manda Brief…**: il pacchetto è quello della scheda. Se manca, lo scegli tu.
+3. Rileggi e correggi il testo. Se manca un dato, il CRM ti dice quale.
+4. Premi **Invia**, oppure scegli un giorno e premi **Programma**. Dopo **Invia** hai 10 secondi per annullare.
+
+- **Sollecito:** dopo un'email il CRM ti propone il sollecito a 5 giorni. Se il cliente risponde premi **Ha risposto**: i solleciti in programma si fermano. Il CRM non legge la tua posta, quindi va segnato a mano.
+- **Orari:** valgono quelli del server, e le email partono anche con il CRM chiuso. Se il server era spento e sono passate più di 3 ore, l'email resta ferma e ti chiede conferma.
+- **Da controllare:** Gmail non ha confermato l'invio. Guarda in Posta inviata e premi **È partita** o **Non è partita**: il CRM non la rimanda da solo, per non mandarla due volte.
+
+### Modelli
+In **Email → Modelli** scrivi i tuoi testi. I dati tra parentesi quadre, come **[nome]** o **[nome-pacchetto]**, si riempiono da soli. Puoi allegare un PDF o DOCX a ogni modello.
 `,
     },
     {

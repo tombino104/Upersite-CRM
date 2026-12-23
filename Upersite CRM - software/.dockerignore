@@ -12,6 +12,7 @@ crm_data.json.*
 crm_passkeys.json*
 crm_push.json*
 crm_mcp.json*
+crm_mail.json*
 Dati
 data
 backups

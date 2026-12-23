@@ -9,7 +9,7 @@
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.11.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.12.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -38,6 +38,7 @@
 
 - **Clienti** in vista Kanban (Prospect → In lavorazione → Completato → Sospeso), lista e tabella, con tag, logo e ricerca
 - **Pipeline prospect** con fasi, valore pesato e prossime azioni, più l'archivio dei clienti
+- **Email ai clienti** dal tuo Gmail (accesso con Google, solo permesso di invio): modelli con i dati della scheda, brief per pacchetto, invio programmato con l'ora del server e solleciti che si fermano se il cliente risponde. Ogni email la confermi tu
 - **Mappa attività**: le attività di una zona o di un intero comune (da OpenStreetMap) con stato, etichette, tabella, export Excel e collegamento ai clienti; zone e comuni da conquistare. Sito, Google Maps e Street View si aprono dentro il CRM
 - **Finanza**: preventivi (con sconto a importo o percentuale), rate e scadenze, **abbonamenti ricorrenti** che creano da soli le rate, transazioni recenti, dashboard con grafici e panoramica del business
 - **Notifiche push** giornaliere delle scadenze (attività e rate), anche con il CRM chiuso
@@ -85,7 +86,7 @@ Nelle Impostazioni → Backup scrivi come cartella dei salvataggi `/backups`: è
 
 | Nel container | Sul computer | Contiene |
 |---|---|---|
-| `/data` | `./data` | `crm_data.json`, preventivi, calcolatore, chiavi AI |
+| `/data` | `./data` | `crm_data.json`, email (`crm_mail.json`), preventivi, calcolatore, chiavi AI |
 | `/backups` | `./backups` | backup con data |
 
 Dati, backup e chiavi non finiscono mai nell'immagine né su git.
@@ -145,10 +146,11 @@ Poi nelle impostazioni dell'app su Umbrel scegli la cartella, e nel CRM la selez
 
 - **Login sul server:** ogni richiesta alle API richiede una sessione (cookie `HttpOnly`, `SameSite=Strict`, `Secure` in HTTPS). Dopo 5 password sbagliate il server blocca i tentativi, con attese sempre più lunghe.
 - **Touch ID / Face ID (passkey):** si attivano dalle Impostazioni confermando con la password. Il dispositivo tiene la chiave privata; sul server c'è solo quella pubblica (`crm_passkeys.json`, cifrato). Cambiare o reimpostare la password le annulla tutte.
-- **Cifratura a riposo:** `crm_data.json`, le sue copie nei backup e i preventivi sono cifrati con AES-256-GCM. La chiave la dai tu e non sta nel codice né nei dati. Se la chiave manca o è sbagliata il server non parte, senza rovinare i dati.
+- **Cifratura a riposo:** `crm_data.json`, `crm_mail.json`, le copie nei backup e i preventivi sono cifrati con AES-256-GCM. La chiave la dai tu e non sta nel codice né nei dati. Se la chiave manca o è sbagliata il server non parte, senza rovinare i dati.
 - **Credenziali dei clienti:** cifrate anche con la password master (AES-GCM, chiave da PBKDF2), quindi restano illeggibili anche a chi ha la chiave del server.
 - **Segreti:** le chiavi dei servizi AI restano sul server (`.env.local`), il browser parla solo con `/api/ai/*`. Il file `.env.local` e il calcolatore non sono cifrati.
 - **Notifiche push:** il server cifra il messaggio (RFC 8291) e lo manda solo ai servizi push noti (Google, Apple, Mozilla, Microsoft), senza seguire reindirizzamenti. Chiavi e dispositivi iscritti stanno in `crm_push.json` (cifrato come i dati). Servono https (o localhost); su iPhone e iPad il CRM va aggiunto alla schermata Home.
+- **Email:** Gmail si collega con OAuth, tramite un'app Google creata da te in [modalità Personal](https://support.google.com/cloud/answer/15544987). Il CRM chiede solo il permesso di inviare (`gmail.send`), non di leggere. Il permesso resta sul server, non torna mai al browser e non entra nei backup; "Scollega" lo toglie anche da Google. Per collegarlo serve un indirizzo https con un dominio (o `localhost`).
 - **Server MCP (sola lettura):** spento di default; si accende dalle Impostazioni → Sicurezza con la password master. Non esiste nessuno strumento che scrive o cancella. Le chiavi (`ucrm_…`) hanno un nome e una scadenza (30 giorni di default, massimo 365), si revocano subito e sul server resta solo l'impronta SHA-256 (`crm_mcp.json`). Escono solo campi scelti uno per uno: mai Accessi (credenziali), file, chiavi AI o password. Le richieste dal browser sono rifiutate (controllo Origin), c'è un limite di 60 richieste al minuto per chiave e un blocco dopo troppi tentativi sbagliati; ogni uso finisce nel registro e nel log. Indirizzo: `https://<il tuo indirizzo>/mcp`. Su Umbrel il percorso `/mcp` è dietro l'accesso di Umbrel, salvo che lo escludi nella configurazione del proxy.
 - **Mappa attività:** ricerche e pezzi di mappa passano dal server, quindi OpenStreetMap non vede il tuo dispositivo. Prima di aprire un sito nella finestra interna il server controlla che lo permetta, e rifiuta gli indirizzi della rete locale.
 - Le note e le risposte dell'AI vengono ripulite con DOMPurify. Le richieste che modificano i dati richiedono un header interno e rifiutano le richieste cross-site.
@@ -178,7 +180,7 @@ npm start            # server di produzione (serve dist/ e le API) su http://loc
 npm run reset-password
 ```
 
-Con `npm run dev` e `npm start` i dati stanno nella cartella del programma (`crm_data.json`, `Dati/`, `.env.local`), a meno di impostare `CRM_DATA_DIR`. Sono tutti esclusi da git.
+Con `npm run dev` e `npm start` i dati stanno nella cartella del programma (`crm_data.json`, `crm_mail.json`, `Dati/`, `.env.local`), a meno di impostare `CRM_DATA_DIR`. Sono tutti esclusi da git.
 
 ```
 Upersite CRM - software/
@@ -189,6 +191,9 @@ Upersite CRM - software/
 │   ├── auth.js           # login e sessioni
 │   ├── passkeys.js       # Touch ID e Face ID
 │   ├── scheduler.js      # automazioni a orario e abbonamenti
+│   ├── mail.js           # email: bozze, programmazione, storico
+│   ├── gmail.js          # collegamento a Gmail (OAuth) e invio
+│   ├── mailMessage.js    # testo completo dell'email (MIME)
 │   ├── push.js           # notifiche push
 │   ├── mapProxy.js       # mappa: OpenStreetMap, comuni, controllo dei siti
 │   ├── mcp.js            # server MCP in sola lettura
@@ -214,8 +219,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.11.0-stable
-git push origin v2.11.0-stable
+git tag v2.12.0-stable
+git push origin v2.12.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.11.0-stable`, `2.11.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.12.0-stable`, `2.12.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
