@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { CRM_REQUEST_HEADERS } from '../utils/storage';
+import { calcSettingsFromBackup } from '../utils/calcCosts';
+import CalculatorCosts from './CalculatorCosts';
 import CalculatorListini from './CalculatorListini';
 
 // Impostazioni del calcolatore integrato: dove salva configurazioni e pacchetti, import delle
-// configurazioni del calcolatore standalone e listini prezzi.
+// configurazioni del calcolatore standalone, listini prezzi e costi interni.
 
 const sectionTitle = { fontSize: '0.9rem', marginBottom: '16px', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' };
 const hint = { fontSize: '0.7rem', color: 'var(--text-tertiary)' };
@@ -65,12 +67,9 @@ export default function CalculatorSettings({ settings, updateSettings }) {
             const s = r.settings;
             if (s && s.app === SETTINGS_APP_ID && s.costData && typeof s.costData === 'object') {
                 const when = s.savedAt ? new Date(s.savedAt).toLocaleString('it-IT') : 'data sconosciuta';
-                if (confirm(`Nella cartella c'è anche il backup delle impostazioni del calcolatore (${when}): costi fissi, listino ore e redditività.\n\nUsarle nel CRM? Quelle attuali del calcolatore integrato verranno sostituite.`)) {
-                    updateSettings({
-                        calc: { costData: s.costData, hoursDefaults: s.hoursDefaults || {}, margin: s.margin || null },
-                        calcEpoch: (settings.calcEpoch || 0) + 1,
-                    });
-                    text += ' Impostazioni (costi fissi, ore, redditività) importate.';
+                if (confirm(`Nella cartella c'è anche il backup delle impostazioni del calcolatore (${when}): costi dello studio e guadagno minimo.\n\nUsarle nel CRM? Quelle attuali del calcolatore integrato verranno sostituite.`)) {
+                    updateSettings(calcSettingsFromBackup(s, settings));
+                    text += ' Costi dello studio e guadagno minimo importati.';
                 }
             }
             setImportMsg({ ok: true, text });
@@ -118,11 +117,13 @@ export default function CalculatorSettings({ settings, updateSettings }) {
                             placeholder="C:\...\CALCOLATORE\configurazioni-salvate" />
                         <button className="btn btn-secondary btn-sm" onClick={runImport} disabled={!importPath.trim() || busy}>{busy ? 'Copio…' : 'Importa (copia)'}</button>
                     </div>
-                    <span style={hint}>Copia i file .json nella cartella del calcolatore senza spostare né modificare gli originali. Se c'è il backup delle impostazioni (costi fissi, ore, redditività) ti chiede se usarlo.</span>
+                    <span style={hint}>Copia i file .json nella cartella del calcolatore senza spostare né modificare gli originali. Se c'è il backup delle impostazioni (costi dello studio e guadagno minimo) ti chiede se usarlo.</span>
                     {importMsg && <div style={{ ...hint, marginTop: 6, fontWeight: 600, color: importMsg.ok ? 'var(--success)' : 'var(--danger)' }}>{importMsg.ok ? '✅' : '⚠️'} {importMsg.text}</div>}
                 </div>
 
                 <CalculatorListini settings={settings} updateSettings={updateSettings} />
+
+                <CalculatorCosts settings={settings} updateSettings={updateSettings} />
             </div>
         </div>
     );

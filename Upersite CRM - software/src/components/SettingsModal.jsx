@@ -17,7 +17,7 @@ const SETTINGS_TABS = [
     { id: 'general', icon: '🏠', label: 'Generale', description: 'Preferenze, manuale, versione' },
     { id: 'security', icon: '🔐', label: 'Sicurezza', description: 'Password, Touch ID e Face ID' },
     { id: 'backup', icon: '💾', label: 'Backup e dati', description: 'Backup, ripristino, import/export' },
-    { id: 'calculator', icon: '🧮', label: 'Calcolatore', description: 'Listino e salvataggi' },
+    { id: 'calculator', icon: '🧮', label: 'Calcolatore', description: 'Listino, ore e costi' },
     { id: 'dock', icon: '🔘', label: 'Pulsanti', description: 'Ordine e menu ⋯' },
     { id: 'ai', icon: '🤖', label: 'Intelligenza artificiale', description: 'Servizi, modelli, token e costi' }
 ];
@@ -208,9 +208,9 @@ function PlaceRow({ label, place, status }) {
     );
 }
 
-export default function SettingsModal({ settings, updateSettings, onClose, setCustomers, customers }) {
-    // Scheda aperta: si ricorda l'ultima usata
-    const [tab, setTab] = useState(readStoredTab);
+export default function SettingsModal({ settings, updateSettings, onClose, setCustomers, customers, initialTab }) {
+    // Scheda aperta: quella chiesta (es. dal calcolatore), altrimenti l'ultima usata
+    const [tab, setTab] = useState(() => initialTab || readStoredTab());
     const panelRef = useRef(null);
     const selectTab = (id) => {
         setTab(id);

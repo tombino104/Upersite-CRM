@@ -9,7 +9,7 @@
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.12.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.13.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -49,7 +49,7 @@
 - **Ticket** per cliente e **fogli ore** con guadagno €/ora
 - **Credenziali** dei clienti cifrate con la password master
 - Accesso anche con **Touch ID o Face ID**, dal CRM aperto in https
-- **Calcolatore preventivi** integrato, con export PDF, Word ed Excel
+- **Calcolatore preventivi** integrato: pacchetto, funzioni, lavoro e spese in più, con prezzo, ore e guadagno all'ora sempre in vista; export PDF, Word ed Excel
 - **Calcolatore ROI**: stima per il cliente in tre scenari, con PDF da allegare alla sua scheda, e rendimento dei tuoi progetti da importi e fogli ore
 - **Monitoraggio siti** con UptimeRobot e **cassetta degli attrezzi** con link e guide
 - **Automazioni**: editor a nodi per workflow (eventi, condizioni, azioni); quelle a orario girano sul server, anche con il CRM chiuso
@@ -219,8 +219,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.12.0-stable
-git push origin v2.12.0-stable
+git tag v2.13.0-stable
+git push origin v2.13.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.12.0-stable`, `2.12.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.13.0-stable`, `2.13.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

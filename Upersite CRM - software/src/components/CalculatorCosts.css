@@ -1,0 +1,38 @@
+/* Impostazioni → Calcolatore: tabelle di voci, strumenti e abbonamenti */
+.calc-costs-table {
+    --cc-gap: 6px;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+/* Telefono: la tabella sta nello schermo senza scorrere di lato */
+@media (max-width: 600px) {
+    .calc-costs-table {
+        --cc-gap: 2px;
+        table-layout: fixed;
+    }
+
+    .calc-costs-table th:not(:first-child):not(:last-child) {
+        width: 60px !important;
+    }
+
+    .calc-costs-table th:last-child {
+        width: 34px !important;
+    }
+
+    .calc-costs-table .cc-wide {
+        display: none;
+    }
+
+    .calc-costs-table .input {
+        width: 100%;
+        min-width: 0;
+        padding: 6px !important;
+    }
+
+    .calc-costs-table .btn {
+        min-width: 0;
+        padding: 6px 8px;
+    }
+}

@@ -83,11 +83,25 @@ Clic su un cliente per aprire la scheda. Le modifiche ai campi si salvano con **
     {
         id: 'calcolatore', group: 'lavoro', icon: '🧮', title: 'Calcolatore preventivi',
         text: `
-Il pulsante arancione apre il calcolatore prezzi completo, a tutto schermo. Funziona come il calcolatore originale: pacchetti, opzioni, lingue, pagine extra, animazioni, revisioni, costi fissi, listino ore, redditività, export PDF / Word / Excel, riepilogo interno, configurazioni salvate e **pacchetto completo**.
+Il pulsante arancione apre il calcolatore a tutto schermo. A sinistra scegli, a destra vedi sempre **prezzo**, **ore di lavoro** e quanto **ti resta all'ora**.
+
+1. **Pacchetto**: Base, Pro o Premium.
+2. **Funzioni**: accanto a ogni voce ci sono prezzo e ore. Quelle meno usate stanno in «Altre funzioni»; se una è bloccata, c'è scritto cosa serve.
+3. **Lavoro e spese in più**: ricerca, studio del materiale, marca da bollo. Un clic le aggiunge o le toglie.
+
+### Lavoro e spese in più
+- **+ Aggiungi voce** chiede nome, ore, spesa e quando usarla: «La scelgo ogni volta», «Sempre» (già attiva in ogni preventivo nuovo) o «Solo in questo preventivo».
+- ✎ modifica o elimina una voce. I preventivi già salvati non cambiano.
+
+### Ore e costi interni
+- Le ore si sommano **da sole**: pacchetto, funzioni e voci in più. Con **Correggi** scrivi tu il totale, e puoi tornare al calcolo automatico.
+- Le ore di ogni funzione stanno nel **listino**, accanto ai prezzi: cambiano con il listino in uso.
+- Le ore per il costo orario dello studio, più le spese, sono i **costi interni**: si aggiungono al prezzo e il cliente non li vede.
+- «Ti resta» è il guadagno per ora, tolti costi e tasse. È rosso quando è sotto il tuo minimo.
 
 ### Dal preventivo al cliente
-1. Configura il sito e compila «Cliente» nel riquadro Preventivo.
-2. Premi **➕ Aggiungi al cliente CRM** e scegli il cliente (quello con lo stesso nome è già proposto).
+1. Prepara il preventivo e compila «Cliente».
+2. Premi **Aggiungi al cliente** e scegli il cliente (quello con lo stesso nome è già proposto).
 3. Decidi se aggiornare l'importo del preventivo e se salvare anche la configurazione.
 4. Alla fine scegli se allegare il **preventivo PDF** (e Word): finisce tra i preventivi del cliente con stato «In attesa».
 
@@ -95,8 +109,10 @@ La scheda **Configurazione** del cliente mostra voci, totale, ore stimate e redd
 
 ### Da sapere
 - Chiudere il calcolatore chiede conferma; il lavoro resta aperto finché non ricarichi il CRM.
-- Configurazioni e pacchetti completi vanno in \`Dati\\Calcolatore\` (o nella cartella scelta nelle Impostazioni) e finiscono in ogni backup.
-- I **prezzi** si cambiano in Impostazioni → Calcolatore preventivi; costi fissi, ore e margini nelle loro schede dentro il calcolatore.
+- **Altro** contiene Word, Excel, **pacchetto completo** e riepilogo interno.
+- Un preventivo salvato si riapre con i prezzi, le ore e i costi di quel giorno. Se oggi sono diversi te lo dice, e con «Aggiorna a oggi» usi quelli nuovi.
+- Preventivi salvati e pacchetti completi vanno in \`Dati\\Calcolatore\` (o nella cartella scelta nelle Impostazioni) e finiscono in ogni backup.
+- Prezzi, ore, costi dello studio, voci in più e guadagno minimo si cambiano in **Impostazioni → Calcolatore** (pulsante «Costi e listino»). Il listino Standard non si modifica: duplicalo.
 - Gli export PDF/Word/Excel scaricano le librerie la prima volta: serve internet.
 `,
     },
@@ -452,7 +468,7 @@ Le Impostazioni (menu **⋯ → Impostazioni**) sono divise in schede, elencate 
 - **Generale**: questo manuale, minuti di inattività prima del blocco, numero di rate predefinito, cursore personalizzato, versione del CRM.
 - **Sicurezza**: cambio della password master (le credenziali dei clienti vengono ricifrate da sole) e accesso con Touch ID / Face ID.
 - **Backup e dati**: cartella dei backup, backup immediato, ripristino, export/import JSON, cancellazione totale (con password).
-- **Calcolatore**: dove salva (cartella dati del CRM o una a scelta), import delle configurazioni del vecchio calcolatore, listini prezzi (lista di listini con uno in uso; **Standard** non si modifica; nuovo, duplica, rinomina, elimina, import ed export in JSON). Ogni preventivo salvato si riapre con i suoi prezzi, e nel calcolatore puoi aggiornarlo al listino in uso.
+- **Calcolatore**: dove salva (cartella dati del CRM o una a scelta), import delle configurazioni del vecchio calcolatore, listini prezzi (lista di listini con uno in uso; **Standard** non si modifica; nuovo, duplica, rinomina, elimina, import ed export in JSON). Qui ci sono anche «Lavoro e spese in più», i costi dello studio (strumenti, abbonamenti, ore al mese) e il guadagno minimo. Ogni preventivo salvato si riapre con i suoi prezzi, ore e costi, e nel calcolatore puoi aggiornarlo a oggi.
 - **Intelligenza artificiale**: Quale IA per cosa, Servizi e chiavi, Modelli locali, Dati inviati alla chat, Consumo e costi. Tutto spiegato nella sezione «Intelligenza artificiale» di questo manuale.
 `,
     },

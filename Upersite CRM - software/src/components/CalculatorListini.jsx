@@ -140,14 +140,14 @@ export default function CalculatorListini({ settings, updateSettings }) {
 
             <details style={{ marginTop: 14 }}>
                 <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem' }}>
-                    Prezzi di «{active.nome}» {editedCount > 0 ? `(${editedCount} ${editedCount === 1 ? 'voce diversa' : 'voci diverse'} da Standard)` : ''}
+                    Prezzi e ore di «{active.nome}» {editedCount > 0 ? `(${editedCount} ${editedCount === 1 ? 'voce diversa' : 'voci diverse'} da Standard)` : ''}
                 </summary>
                 <div style={{ ...hint, margin: '8px 0 12px' }}>
                     {isStandard
                         ? <><strong>Standard non si modifica.</strong> Usa «Duplica» per creare un listino con prezzi tuoi.</>
                         : 'In giallo le voci diverse da Standard. Svuota una cella per tornare al prezzo Standard.'}{' '}
-                    I preventivi salvati si riaprono con i loro prezzi (nel calcolatore puoi aggiornarli al listino in uso).
-                    Ogni voce ha prezzo, valore di mercato e ore di lavoro stimate, tutti nello stesso listino. Costi fissi e redditività si modificano nelle loro tab dentro il calcolatore.
+                    I preventivi salvati si riaprono con i loro prezzi e le loro ore (nel calcolatore puoi aggiornarli a oggi).
+                    Ogni voce ha prezzo, valore di mercato e ore di lavoro stimate, tutti nello stesso listino.
                 </div>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                     <thead>

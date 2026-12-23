@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { generateId, uploadQuote } from '../utils/storage';
 import { getActiveListino, CALC_PACKAGE_NAMES } from '../utils/calcListino';
+import { getCalcCosts, getWorks, calcSettingsFromBackup } from '../utils/calcCosts';
 
 // Calcolatore prezzi dentro il CRM: la pagina public/calcolatore (copia del calcolatore originale)
 // gira in un iframe sullo stesso origin e chiama window.UpersiteCalcHost per listino, impostazioni
@@ -40,10 +41,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
         // Con le Impostazioni aperte sopra si aspetta la chiusura (non si ricarica a ogni prezzo modificato)
         if (!mounted || !open || settingsOpen || loadedKeyRef.current === reloadKey) return;
         loadedKeyRef.current = reloadKey;
-        const payload = apiRef.current?.getPayload();
-        // Un lavoro senza prezzi salvati segue il nuovo listino in uso; uno salvato mantiene i suoi
-        const config = payload && (payload.pricesFrozen ? payload.config : { ...payload.config, listino: undefined });
-        pendingStateRef.current = payload ? { config, name: payload.configName } : null;
+        pendingStateRef.current = apiRef.current?.getDraft() || null;
         apiRef.current = null;
         iframeRef.current?.contentWindow?.location.reload();
     }, [reloadKey, mounted, open, settingsOpen]);
@@ -58,8 +56,9 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
     useLayoutEffect(() => {
         window.UpersiteCalcHost = {
             getListino: () => getActiveListino(settingsRef.current),
-            getCalcSettings: () => ({ ...(settingsRef.current.calc || {}), ...(pendingCalcRef.current || {}) }),
-            // Salvataggio con debounce: all'avvio la pagina riscrive più volte gli stessi valori
+            getCosts: () => getCalcCosts(settingsRef.current.calc),
+            getWorks: () => getWorks({ ...(settingsRef.current.calc || {}), ...(pendingCalcRef.current || {}) }),
+            // Salvataggio con debounce. La pagina salva solo le voci «Lavoro e spese in più»: il resto si modifica nelle Impostazioni
             saveCalcSettings: (key, value) => {
                 const current = { ...(settingsRef.current.calc || {}), ...(pendingCalcRef.current || {}) };
                 if (JSON.stringify(current[key] ?? null) === JSON.stringify(value ?? null)) return;
@@ -71,13 +70,15 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                     updateSettings({ calc: next });
                 }, 600);
             },
+            // Backup delle impostazioni scelto nella pagina: calcEpoch la fa ricaricare con i valori nuovi
+            restoreCalcSettings: (data) => updateSettings(calcSettingsFromBackup(data, settingsRef.current)),
             attachToCustomer: (payload) => setAttach(payload),
             openSettings: () => onOpenSettings(),
             ready: (api) => {
                 apiRef.current = api;
                 const pending = pendingStateRef.current;
                 pendingStateRef.current = null;
-                if (pending?.config) api.openConfig(pending.config, pending.name);
+                if (pending) api.openDraft(pending);
             },
         };
         return () => {
@@ -147,7 +148,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                         <h2 className="calc-title">Preventivi</h2>
                     </div>
                     <div className="calc-head-actions">
-                        <button className="calc-head-btn" title="Impostazioni (listino e cartella)" onClick={onOpenSettings}>⚙</button>
+                        <button className="calc-head-btn" title="Impostazioni del calcolatore" onClick={onOpenSettings}>⚙</button>
                         <button className="calc-head-btn calc-head-close" title="Chiudi (il lavoro resta aperto)" onClick={requestClose}>✕</button>
                     </div>
                 </div>
@@ -175,7 +176,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                         <h3>Chiudere il calcolatore?</h3>
                         <p>
                             {closeAsk.unsaved
-                                ? 'La configurazione non è ancora salvata nella cartella. Se chiudi resta comunque aperta qui, ma si perde se ricarichi o chiudi il CRM.'
+                                ? 'Il preventivo non è ancora salvato. Se chiudi resta comunque aperto qui, ma si perde se ricarichi o chiudi il CRM.'
                                 : 'Quello che stai facendo resta aperto: lo ritrovi quando riapri il calcolatore.'}
                         </p>
                         <div className="calc-confirm-actions">

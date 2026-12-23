@@ -285,6 +285,7 @@ export default function App() {
   const [showOverdue, setShowOverdue] = useState(false);
   const [showClientList, setShowClientList] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState(null); // scheda da aprire (null = l'ultima usata)
   const [showDataGridView, setShowDataGridView] = useState(false);
   const [showTagMenu, setShowTagMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -436,7 +437,7 @@ export default function App() {
 
   // ── Calcolatore ──
   const closeCalculator = useCallback(() => setShowCalculator(false), []);
-  const openSettingsFromCalculator = useCallback(() => setShowSettings(true), []);
+  const openSettingsFromCalculator = useCallback(() => { setSettingsTab('calculator'); setShowSettings(true); }, []);
   const clearCalcRequest = useCallback(() => setCalcRequest(null), []);
   const openCustomerFromCalculator = useCallback((c) => {
     setSelectedCustomer(c);
@@ -1004,7 +1005,7 @@ export default function App() {
                   {viewMode === 'kanban' ? 'Vista elenco' : 'Vista per stato'}
                 </button>
                 <div className="app-dropdown-divider phone-only" />
-                <button className="app-dropdown-item" onClick={() => { setShowSettings(true); setShowExportMenu(false); }}>
+                <button className="app-dropdown-item" onClick={() => { setSettingsTab(null); setShowSettings(true); setShowExportMenu(false); }}>
                   <span className="material-symbols-outlined" style={{ marginRight: '8px', fontSize: '20px' }}>
                     settings
                   </span>
@@ -1136,6 +1137,7 @@ export default function App() {
       {showSettings && (
         <SettingsModal
           isOpen={showSettings}
+          initialTab={settingsTab}
           onClose={() => setShowSettings(false)}
           settings={settings}
           updateSettings={updateSettings}

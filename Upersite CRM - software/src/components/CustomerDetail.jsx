@@ -3725,7 +3725,7 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
 
                 <div className="cc-empty">
                     <div className="cc-empty-title">Nessuna configurazione dal calcolatore</div>
-                    <p>Crea il preventivo con il calcolatore (pulsante 🧮 in basso a sinistra) e usa «➕ Aggiungi al cliente CRM»: qui comparirà tutto quello che hai scelto, con totale, ore stimate e redditività.</p>
+                    <p>Crea il preventivo con il calcolatore (pulsante 🧮 in basso a sinistra) e usa «Aggiungi al cliente»: qui comparirà tutto quello che hai scelto, con totale, ore stimate e redditività.</p>
                     {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={onOpenInCalculator}>🧮 Apri il calcolatore</button>}
                 </div>
 
@@ -3819,7 +3819,10 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
                     {(cc.hours?.items || []).map((h, i) => (
                         <div key={`${h.key}-${i}`} className="cc-row"><span>{h.desc}</span><span>{ccHours(h.hours)}</span></div>
                     ))}
-                    {cc.hours?.extra > 0 && <div className="cc-row"><span>Ore extra una tantum</span><span>{ccHours(cc.hours.extra)}</span></div>}
+                    {cc.hours?.works
+                        ? cc.hours.works.filter(w => w.hours > 0).map((w, i) => <div key={i} className="cc-row"><span>{w.name}</span><span>{ccHours(w.hours)}</span></div>)
+                        : cc.hours?.extra > 0 && <div className="cc-row"><span>Ore extra una tantum</span><span>{ccHours(cc.hours.extra)}</span></div>}
+                    {cc.hours?.manual && <div className="cc-row"><span>Totale corretto a mano</span><span>{ccHours(cc.hours.total)}</span></div>}
                 </div>
 
                 {margin && (
@@ -3827,7 +3830,7 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
                         <div className="cc-card-title">📊 Redditività stimata <strong>{margin.rate == null ? '—' : `${ccMoney(margin.rate)}/h`}</strong></div>
                         <div className="cc-row"><span>Su {ccHours(margin.hours)} ({margin.hoursSource}) · minimo {ccMoney(margin.target)}/h</span></div>
                         <div className="cc-row"><span>Incasso (senza IVA)</span><span>{ccMoney(margin.revenue)}</span></div>
-                        <div className="cc-row"><span>Costi fissi ({ccMoney(margin.hourlyCost)}/h) + extra</span><span>−{ccMoney(margin.costs)}</span></div>
+                        <div className="cc-row"><span>Costi interni ({ccMoney(margin.hourlyCost)}/h + spese)</span><span>−{ccMoney(margin.costs)}</span></div>
                         <div className="cc-row"><span>Tasse e contributi ({String(margin.taxPct).replace('.', ',')}%)</span><span>−{ccMoney(margin.tax)}</span></div>
                         <div className="cc-row cc-net"><span>Guadagno netto</span><span>{ccMoney(margin.net)}</span></div>
                     </div>
