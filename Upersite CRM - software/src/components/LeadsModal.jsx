@@ -2,7 +2,7 @@ import { useState, useMemo, useRef } from 'react';
 import { generateId } from '../utils/storage';
 import {
   OPEN_STAGES, DEFAULT_LEAD_SOURCES, DEFAULT_LOST_REASONS,
-  stageOf, stageLabel, stageProbability, isInPipeline, weightedValue,
+  stageOf, stageLabel, stageProbability, isInPipeline, weightedValue, wonUpdates,
   isActionOverdue, isStale, newProspect, computeLeadStats,
 } from '../utils/leads';
 
@@ -143,9 +143,7 @@ export default function LeadsModal({
 
   const confirmWon = () => {
     const { customer } = dialog;
-    onUpdateCustomer(customer.id, {
-      leadStage: 'won', leadProbability: 100, status: 'working', wonAt: new Date().toISOString(), ...touch(),
-    });
+    onUpdateCustomer(customer.id, wonUpdates());
     setDialog(null);
   };
 

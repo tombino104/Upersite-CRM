@@ -3,7 +3,7 @@ import { Eye, FileText, ImagePlus, Paperclip, Pencil, X } from 'lucide-react';
 import FieldText from './FieldText';
 import MailText from './MailText';
 import { mailFileUrl, preparePhoto, uploadMailFile, viewMailFiles } from '../utils/mailClient';
-import { QUOTE_SLOT, photoToken } from '../utils/mailTemplates';
+import { QUOTE_SLOT, asksQuote, photoToken } from '../utils/mailTemplates';
 
 // Testo di un'email con foto e allegati: lo usano la scrittura delle email e i modelli.
 // Una foto sta nel testo come [foto 1]; si può incollare, trascinare o scegliere.
@@ -71,7 +71,8 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
     const photos = files.filter(f => f.photo);
     const others = files.filter(f => !f.photo);
     const isPlaced = f => body.toLowerCase().includes(photoToken(f.photo));
-    const showPreview = preview && photos.length > 0;
+    const canPreview = photos.length > 0 || asksQuote({ body });
+    const showPreview = preview && canPreview;
     return (
         <>
             {showPreview ? <div className={`cm-field cm-preview ${className}`}><MailText text={body} files={files} /></div> : (
@@ -114,7 +115,7 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
                         {customerFiles.map(f => <option key={f.storedPath} value={f.storedPath}>{f.name}</option>)}
                     </select>
                 )}
-                {photos.length > 0 && <button type="button" className="cm-chip cm-tool" aria-pressed={showPreview} onClick={() => setPreview(p => !p)}>{showPreview ? <><Pencil size={14} /> Modifica</> : <><Eye size={15} /> Anteprima</>}</button>}
+                {canPreview && <button type="button" className="cm-chip cm-tool" aria-pressed={showPreview} onClick={() => setPreview(p => !p)}>{showPreview ? <><Pencil size={14} /> Modifica</> : <><Eye size={15} /> Anteprima</>}</button>}
                 {busy && <span className="cm-saved" role="status">Carico…</span>}
                 <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={e => { add(e.target.files, true); e.target.value = ''; }} />
                 <input ref={fileInput} type="file" accept={FILE_TYPES} multiple hidden onChange={e => { add(e.target.files, false); e.target.value = ''; }} />

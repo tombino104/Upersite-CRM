@@ -78,7 +78,7 @@ export default function FieldText({ value, onChange, single = false, actualValue
     return (
         <div className={`ft${single ? ' single' : ''} ${className}`} style={style}>
             <div className="ft-back" aria-hidden="true">
-                {pieces.map((p, i) => (p.mark ? <span key={i} ref={marker} /> : p.field ? <b key={i} className={p.known && !(actualValue && !/^\[foto/i.test(p.text)) ? '' : 'free'}>{p.text}</b> : <Fragment key={i}>{p.text}</Fragment>))}
+                {pieces.map((p, i) => (p.mark ? <span key={i} ref={marker} /> : p.field ? <b key={i} className={p.known && !(actualValue && !/^\[(foto|accetta)/i.test(p.text)) ? '' : 'free'}>{p.text}</b> : <Fragment key={i}>{p.text}</Fragment>))}
                 {'\u200b'}
             </div>
             <textarea

@@ -56,6 +56,8 @@ export const MAIL_FIELDS = [
   { id: 'nome-pacchetto', group: 'Lavoro', label: 'Nome del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId, customer }) => MAIL_PACKAGES[packageId || customer.packageType]?.label },
   { id: 'pagine', group: 'Lavoro', label: 'Pagine del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId, customer }) => MAIL_PACKAGES[packageId || customer.packageType]?.pages },
   { id: 'prezzo', group: 'Lavoro', label: 'Importo del preventivo', where: 'in Pagamenti (importo del preventivo)', value: ({ customer }) => euro(customer.quoteAmount) },
+  // Non si riempie: nell'email diventa un pulsante
+  { id: 'accetta', group: 'Lavoro', label: 'Pulsante «Accetto il preventivo»', where: '', button: true, value: () => '' },
   { id: 'prossima-rata', group: 'Pagamenti', label: 'Importo della prossima rata', where: PAYMENTS, value: ({ customer }) => euro(nextInstallment(customer)?.amount) },
   { id: 'scadenza-rata', group: 'Pagamenti', label: 'Scadenza della prossima rata', where: PAYMENTS, value: ({ customer }) => { const day = nextInstallment(customer)?.dueDate; return /^\d{4}-\d{2}-\d{2}/.test(day || '') ? longDate(new Date(`${day.slice(0, 10)}T12:00`)) : ''; } },
   { id: 'gia-pagato', group: 'Pagamenti', label: 'Totale già pagato', where: PAYMENTS, value: ({ customer }) => euro(paidTotal(customer, true)) },
@@ -113,6 +115,13 @@ export function customerQuote(customer) {
   return (pdfs.length ? pdfs : quotes).reduce((last, f) => (!last || String(f.uploadedAt || '') >= String(last.uploadedAt || '') ? f : last), null);
 }
 
+// Pulsante "Accetto il preventivo" dentro il testo: [accetta]
+export const ACCEPT_TOKEN = /\[accetta\]/gi;
+export const ACCEPT_LABEL = 'Accetto il preventivo';
+const hasAccept = (text) => /\[accetta\]/i.test(text || '');
+// Email che ha senso solo se il cliente ha un preventivo: lo allega, o chiede di accettarlo
+export const asksQuote = (mail) => needsQuote(mail?.attachments) || hasAccept(mail?.body);
+
 export function withQuote(attachments, customer) {
   const file = needsQuote(attachments) ? customerQuote(customer) : null;
   if (!file) return attachments || [];
@@ -159,7 +168,7 @@ export function unfilledFields(...texts) {
   for (const text of texts) {
     for (const [match, name] of String(text || '').matchAll(TOKEN)) {
       const id = normalize(name);
-      if (/^foto-\d{1,2}$/.test(id)) continue; // le foto si controllano con missingPhotos
+      if (/^foto-\d{1,2}$/.test(id) || FIELD_BY_ID[id]?.button) continue; // le foto si controllano con missingPhotos
       if (!found.has(id)) found.set(id, { id, token: match, where: FIELD_BY_ID[id]?.where || '' });
     }
   }
@@ -200,9 +209,11 @@ export const QUOTE_TEMPLATE = {
   subject: 'Il preventivo per il tuo sito',
   body: `Ciao [nome],
 
-ti allego il preventivo per il tuo sito.
+ti allego il preventivo per il tuo sito. Se va bene così, puoi accettarlo da qui:
 
-Se qualcosa non è chiaro o vuoi cambiarlo, rispondimi pure qui. Se invece va bene così, dimmelo e iniziamo.
+[accetta]
+
+Se invece qualcosa non è chiaro o vuoi cambiarlo, rispondimi pure.
 
 A presto,
 [firma]`,

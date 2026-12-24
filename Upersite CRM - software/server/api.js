@@ -1182,6 +1182,7 @@ export function createApiMiddleware() {
     saveFile: saveMailFile,
     dataRevision: getRevision,
     notify: (message) => push.sendAll(message),
+    updateCustomer: (id, updates) => scheduler.updateCustomer(id, updates),
     // Un prospect con cui ti sei appena scritto non è "fermo"
     onContact: (customerId) => {
       const customer = (engineStore.read()?.customers || []).find(c => c.id === customerId)

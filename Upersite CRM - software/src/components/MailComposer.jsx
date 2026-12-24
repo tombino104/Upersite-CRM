@@ -4,7 +4,7 @@ import FieldText from './FieldText';
 import MailEditor from './MailEditor';
 import ConfirmLink from './ConfirmLink';
 import { mailCall, notifyMailChanged, clockLabel } from '../utils/mailClient';
-import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress, needsQuote, withQuote } from '../utils/mailTemplates';
+import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress, asksQuote, customerQuote, needsQuote, withQuote } from '../utils/mailTemplates';
 
 const FOLLOWUP_DAYS = 5;
 
@@ -72,7 +72,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     const body = fillTemplate(fields.body, data);
     const missing = unfilledFields(subject, body);
     const attachments = withQuote(fields.attachments, form);
-    const noQuote = needsQuote(attachments);
+    const noQuote = needsQuote(attachments) || (asksQuote({ body }) && !customerQuote(form));
     const missingPics = missingPhotos(body, attachments);
 
     const draft = useAutosave({ id: item.id, ...fields, subject, body, attachments });

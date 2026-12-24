@@ -166,6 +166,9 @@ Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti sc
 
 Prezzi, voci e PDF sono quelli del calcolatore. Il preventivo finisce anche nella scheda del cliente, con importo e pacchetto. Per aggiungere funzioni premi **Personalizza nel calcolatore**: quando hai finito, **Aggiungi al cliente** e poi **Scrivi l'email**.
 
+- **Accettazione:** nell'email c'è il pulsante **Accetto il preventivo**. Al cliente si apre una risposta già scritta e gli basta inviarla; vale anche se risponde a mano «Accetto». Il CRM ti avvisa, segna il preventivo come accettato e ti propone **Segna come vinto**. Se scrive «Accetto, ma…» decidi tu.
+- **Trattativa:** quando l'email parte, un prospect passa da solo a **Preventivo inviato**. Se era già più avanti non cambia.
+- **Nei tuoi modelli** il pulsante si mette scrivendo **[accetta]**.
 - **Se c'è già un preventivo** puoi mandare quello, con **Usa questo**, o crearne uno nuovo.
 - **Nei modelli e nelle sequenze** il pulsante **Preventivo** allega l'ultimo preventivo di ogni cliente, esclusi quelli rifiutati. Se manca, l'email non parte e il CRM ti propone di crearlo.
 

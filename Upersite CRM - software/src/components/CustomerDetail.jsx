@@ -17,8 +17,8 @@ import TimesheetSection from './TimesheetSection';
 import { formatHours } from '../utils/timesheet';
 import MonitorStatusBadge from './MonitorStatusBadge';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
-import { SERVER_CHANGES_EVENT } from '../utils/storage';
-import { applyOpsToCustomer, mergeValue } from '../utils/engineMerge';
+import { SAVE_STATUS_EVENT, SERVER_CHANGES_EVENT } from '../utils/storage';
+import { applyOpsToCustomer, mergeValue, sameValue } from '../utils/engineMerge';
 import { CALC_PACKAGE_NAMES } from '../utils/calcListino';
 
 import IconComponent from './IconComponent';
@@ -1916,7 +1916,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
 });
 
-export default function CustomerDetail({ customer, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap, initialTab, onOpenMail }) {
+export default function CustomerDetail({ customer, live, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap, initialTab, onOpenMail }) {
 
     const [form, setForm] = useState(customer || {
 
@@ -1997,7 +1997,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
     const [newTag, setNewTag] = useState('');
 
-    const snapshot = useRef(JSON.stringify({ ...form, newNote: '', newTag: '' }));
+    const [snapshot, setSnapshot] = useState(() => JSON.stringify({ ...form, newNote: '', newTag: '' })); // com'era all'ultimo salvataggio
 
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -2011,7 +2011,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
     const [pendingStatus, setPendingStatus] = useState(null);
 
-    const [isSaving, setIsSaving] = useState(false);
+    const [saveState, setSaveState] = useState(''); // '' · saving · saved · error: lo dice il pulsante Salva
 
     // Cartella da aprire nella tab File (link interni alle cartelle dalle note)
     const [initialFilesPath, setInitialFilesPath] = useState(null);
@@ -2106,6 +2106,20 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
     // Come update, ma calcola il nuovo valore dal valore più recente (utile dopo operazioni asincrone)
     const updateWith = (key, fn) => setForm(prev => ({ ...prev, [key]: fn(prev[key]) }));
 
+    // newNote e newTag restano in fondo: il confronto è sul testo, quindi conta anche l'ordine
+
+    const changeSnapshot = useCallback((fn) => setSnapshot(prev => {
+
+        const snap = JSON.parse(prev);
+
+        delete snap.newNote;
+
+        delete snap.newTag;
+
+        return JSON.stringify({ ...fn(snap), newNote: '', newTag: '' });
+
+    }), []);
+
     // Dati salvati da fuori mentre la scheda è aperta (calcolatore → "Aggiungi al cliente"): entrano nel form
     // e nello snapshot, così non risultano modifiche da salvare e "Salva" non li sovrascrive con quelli vecchi
     useEffect(() => {
@@ -2113,30 +2127,57 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
             const { id, updates } = e.detail || {};
             if (!id || id !== form.id || !updates) return;
             setForm(prev => ({ ...prev, ...updates }));
-            try {
-                const snap = JSON.parse(snapshot.current);
-                delete snap.newNote;
-                delete snap.newTag;
-                snapshot.current = JSON.stringify({ ...snap, ...updates, newNote: '', newTag: '' });
-            } catch { /* snapshot non leggibile: resta com'è */ }
+            changeSnapshot(snap => ({ ...snap, ...updates }));
         };
         window.addEventListener(CUSTOMER_EXTERNAL_UPDATE, onExternalUpdate);
         return () => window.removeEventListener(CUSTOMER_EXTERNAL_UPDATE, onExternalUpdate);
-    }, [form.id]);
+    }, [form.id, changeSnapshot]);
 
-    // Un'automazione sul server ha modificato il cliente mentre la scheda è aperta: la modifica entra
+    // Il cliente cambia mentre la scheda è aperta (automazioni, email, altre finestre): la modifica entra
+
     // anche nella bozza (senza sostituire quello che si sta scrivendo), così salvando non va persa
-    useEffect(() => {
-        const onServerChanges = (event) => {
-            const { ops } = event.detail;
-            snapshot.current = JSON.stringify(applyOpsToCustomer(JSON.parse(snapshot.current), ops));
-            setForm(prev => applyOpsToCustomer(prev, ops));
-        };
-        window.addEventListener(SERVER_CHANGES_EVENT, onServerChanges);
-        return () => window.removeEventListener(SERVER_CHANGES_EVENT, onServerChanges);
-    }, []);
 
-    const hasChanges = JSON.stringify({ ...form, newNote, newTag }) !== snapshot.current;
+    const absorb = useCallback((ops) => {
+
+        changeSnapshot(snap => applyOpsToCustomer(snap, ops));
+
+        setForm(prev => applyOpsToCustomer(prev, ops));
+
+    }, [changeSnapshot]);
+
+    useEffect(() => {
+
+        const onServerChanges = (event) => absorb(event.detail.ops);
+
+        window.addEventListener(SERVER_CHANGES_EVENT, onServerChanges);
+
+        return () => window.removeEventListener(SERVER_CHANGES_EVENT, onServerChanges);
+
+    }, [absorb]);
+
+    // live: il cliente com'è adesso nell'elenco. Dopo "Salva" la scheda resta aperta, e le automazioni possono averlo cambiato
+
+    const lastLive = useRef(customer);
+
+    useEffect(() => {
+
+        const before = lastLive.current;
+
+        if (!live || live === before) return;
+
+        lastLive.current = live;
+
+        const keys = before ? [...new Set([...Object.keys(before), ...Object.keys(live)])].filter(k => !sameValue(before[k], live[k])) : [];
+
+        if (!keys.length) return;
+
+        const pick = (from) => Object.fromEntries(keys.map(k => [k, from[k]]));
+
+        absorb([{ type: 'customer', id: live.id, before: pick(before), after: pick(live) }]);
+
+    }, [live, absorb]);
+
+    const hasChanges = JSON.stringify({ ...form, newNote, newTag }) !== snapshot;
 
     // Salva subito solo questi campi, senza passare da "Salva Modifiche"
     const saveNow = updates => {
@@ -2236,47 +2277,31 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
         }
 
-        setIsSaving(true);
+        // La scheda resta aperta: il pulsante dice quando il server ha salvato
 
-        try {
+        lastLive.current = form;
 
-            // Salva i dati immediatamente
+        setSaveState(hasChanges || isNew || saveState === 'error' ? 'saving' : 'saved');
 
-            onSave(form, isNew ? newSequence : undefined);
+        onSave(form, { sequence: isNew ? newSequence : undefined, stay: true });
 
-            // Aggiorna lo snapshot per riflettere il salvataggio
-
-            snapshot.current = JSON.stringify({ ...form, newNote: '', newTag: '' });
-
-            // Chiudi la modal dopo un breve delay per assicurare il salvataggio
-
-            setIsClosing(true);
-
-            setTimeout(() => {
-
-                onClose();
-
-            }, 200);
-
-        } catch (error) {
-
-            console.error('Errore durante il salvataggio:', error);
-
-            alert('Errore durante il salvataggio. Riprova.');
-
-        } finally {
-
-            // Resetta lo stato di salvataggio dopo un delay
-
-            setTimeout(() => {
-
-                setIsSaving(false);
-
-            }, 300);
-
-        }
+        setSnapshot(JSON.stringify({ ...form, newNote: '', newTag: '' }));
 
     };
+
+    useEffect(() => {
+
+        if (!saveState) return undefined;
+
+        const onStatus = (e) => setSaveState(e.detail.status === 'ok' ? 'saved' : 'error');
+
+        if (saveState !== 'saved') window.addEventListener(SAVE_STATUS_EVENT, onStatus);
+
+        const timer = saveState === 'error' ? null : setTimeout(() => setSaveState(''), saveState === 'saved' ? 2200 : 15000);
+
+        return () => { clearTimeout(timer); window.removeEventListener(SAVE_STATUS_EVENT, onStatus); };
+
+    }, [saveState]);
 
     const confirmDelete = (type, id) => {
 
@@ -3180,7 +3205,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                 {/* Footer */}
 
-                <div className="modal-footer">
+                <div className={`modal-footer${saveState === 'saved' ? ' just-saved' : ''}`}>
 
                     {!isNew && (form.archivedAt ? (
 
@@ -3262,11 +3287,17 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                     )}
 
-                    <button className="btn btn-secondary" onClick={handleClose}>Annulla</button>
+                    <button className="btn btn-secondary" onClick={handleClose}>{isNew || hasChanges ? 'Annulla' : 'Chiudi'}</button>
 
-                    <button className="btn btn-primary" onClick={handleSave} disabled={isSaving}>
+                    <button className={`btn btn-primary save-btn ${saveState}`} onClick={handleSave} disabled={saveState === 'saving'} aria-live="polite">
 
-                        {isSaving ? 'Salvataggio...' : (isNew ? '+ Aggiungi Cliente' : 'Salva Modifiche')}
+                        {saveState === 'saving' ? <><i className="save-ring" aria-hidden="true" /> Salvo…</>
+
+                            : saveState === 'saved' ? <><svg className="save-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> Salvato</>
+
+                            : saveState === 'error' ? 'Non salvato: riprova'
+
+                            : isNew ? '+ Aggiungi Cliente' : 'Salva Modifiche'}
 
                     </button>
 

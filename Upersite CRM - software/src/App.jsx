@@ -282,6 +282,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [showNew, setShowNew] = useState(false);
+  const [newCardId, setNewCardId] = useState(null); // cliente appena aggiunto: la sua scheda resta quella che è aperta
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showClientMenu, setShowClientMenu] = useState(false);
   const [showCharts, setShowCharts] = useState(false);
@@ -683,7 +684,8 @@ export default function App() {
   useInactivityTimeout(settings.inactivityTimeout || 5 * 60 * 1000, handleLogout);
 
   // sequence: sequenza di email scelta per un cliente nuovo, da avviare appena è salvato
-  const handleSave = (customer, sequence) => {
+  // stay: la scheda resta aperta ("Salva"); archiviando o ripristinando si chiude
+  const handleSave = (customer, { sequence, stay } = {}) => {
     const customerTags = customer.tags || [];
     const newTags = customerTags.filter(t => !allTags.includes(t));
     if (newTags.length > 0) {
@@ -701,7 +703,8 @@ export default function App() {
           .catch(e => window.alert(`Il cliente è stato aggiunto, ma la sequenza «${sequence.name}» non è partita: ${e.message}`));
       }
     }
-    setSelectedCustomer(null);
+    if (stay && !exists) { setNewCardId(customer.id); setSelectedCustomer(customer); }
+    if (!stay) setSelectedCustomer(null);
     setShowNew(false);
   };
 
@@ -1146,14 +1149,15 @@ export default function App() {
       {/* Detail Modal */}
       {(selectedCustomer || showNew) && (
         <CustomerDetail
-          key={selectedCustomer?.id || 'new'}
+          key={selectedCustomer && selectedCustomer.id !== newCardId ? selectedCustomer.id : 'new'}
           customer={selectedCustomer}
+          live={selectedCustomer ? allCustomers.find(c => c.id === selectedCustomer.id) : null}
           allTags={allTags}
           settings={settings}
           onSave={handleSave}
           onDelete={handleDelete}
           updateCustomer={updateCustomer}
-          onClose={() => { setSelectedCustomer(null); setShowNew(false); setDetailTab(null); }}
+          onClose={() => { setSelectedCustomer(null); setShowNew(false); setNewCardId(null); setDetailTab(null); }}
           initialTab={detailTab}
           onOpenMail={(tab, customerId = null) => { setMailCustomer(customerId); setMailTab(tab || 'inbox'); }}
           onOpenInCalculator={openInCalculator}

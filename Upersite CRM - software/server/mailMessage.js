@@ -1,7 +1,7 @@
 // Testo completo di un'email (MIME): intestazioni, testo e allegati. Nessuna libreria esterna.
 import crypto from 'crypto'
 import { Buffer } from 'buffer'
-import { splitPhotos } from '../src/utils/mailTemplates.js'
+import { ACCEPT_LABEL, ACCEPT_TOKEN, splitPhotos } from '../src/utils/mailTemplates.js'
 
 // Mai a capo dentro un'intestazione: si potrebbero aggiungere destinatari o intestazioni di nascosto
 // eslint-disable-next-line no-control-regex
@@ -59,21 +59,28 @@ function multipart(kind, parts) {
   return [`Content-Type: multipart/${kind}; boundary="${boundary}"`, '', ...parts.flatMap(part => [`--${boundary}`, ...part]), `--${boundary}--`]
 }
 
-// Versione con le foto al loro posto. Senza foto l'email resta di solo testo.
-function htmlBody(pieces, cids) {
+// Il pulsante apre al cliente una risposta già scritta: accept = { to, subject, body }
+function acceptButton({ to, subject, body }) {
+  const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  return `<a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px;border-radius:8px;background:#1f6b4f;color:#ffffff;font-weight:bold;text-decoration:none">${ACCEPT_LABEL}</a><br><span style="font-size:13px;color:#666666">Poi premi Invia. Se il pulsante non si apre, rispondi &laquo;Accetto&raquo; a questa email.</span>`
+}
+
+// Versione con foto e pulsante al loro posto. Senza, l'email resta di solo testo.
+function htmlBody(pieces, cids, accept) {
   const html = pieces.map(({ text, photo }) => {
     if (photo) {
       const width = photo.width > 0 ? ` width="${Math.min(Math.round(photo.width), 600)}"` : ''
       return `<img src="cid:${cids.get(photo)}" alt="${escapeHtml(oneLine(photo.name))}"${width} style="max-width:100%;height:auto;border:0">`
     }
     return escapeHtml(text).replace(/https?:\/\/[^\s<>"]*[^\s<>".,;:!?)]/g, url => `<a href="${url}">${url}</a>`).replace(/\r?\n/g, '<br>\r\n')
+      .replace(ACCEPT_TOKEN, match => (accept ? acceptButton(accept) : match))
   }).join('')
   return `<!doctype html><html><body><div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5">${html}</div></body></html>`
 }
 
 // attachments: [{ name, type, content: Buffer, photo?, width? }] · photo: numero usato nel testo come [foto 1]
 // references: email precedenti della conversazione, dalla più vecchia
-export function buildMessage({ from, to, subject, text, attachments = [], messageId, inReplyTo, references = [], date = new Date() }) {
+export function buildMessage({ from, to, subject, text, attachments = [], messageId, inReplyTo, references = [], accept, date = new Date() }) {
   const headers = [
     `From: ${mailbox(from.name, from.address)}`,
     `To: <${to}>`,
@@ -86,11 +93,13 @@ export function buildMessage({ from, to, subject, text, attachments = [], messag
   const pieces = splitPhotos(text, attachments)
   const photos = [...new Set(pieces.map(p => p.photo).filter(Boolean))]
   const plain = pieces.map(p => (p.photo ? `[foto: ${oneLine(p.photo.name)}]` : p.text)).join('')
-  let body = textPart('text/plain', plain.replace(/\r?\n/g, '\r\n'))
+  const button = accept && plain.search(ACCEPT_TOKEN) >= 0
+  let body = textPart('text/plain', plain.replace(ACCEPT_TOKEN, match => (accept ? 'Per accettarlo rispondi «Accetto» a questa email.' : match)).replace(/\r?\n/g, '\r\n'))
+  if (button && !photos.length) body = multipart('alternative', [body, textPart('text/html', htmlBody(pieces, null, accept))])
   if (photos.length) {
     const domain = String(from.address).split('@')[1] || 'localhost'
     const cids = new Map(photos.map(p => [p, `foto${p.photo}.${crypto.randomBytes(8).toString('hex')}@${domain}`]))
-    body = multipart('related', [multipart('alternative', [body, textPart('text/html', htmlBody(pieces, cids))]), ...photos.map(p => filePart(p, cids.get(p)))])
+    body = multipart('related', [multipart('alternative', [body, textPart('text/html', htmlBody(pieces, cids, accept))]), ...photos.map(p => filePart(p, cids.get(p)))])
   }
   // Una foto tolta dal testo parte come allegato normale
   const files = attachments.filter(a => !photos.includes(a))

@@ -48,6 +48,11 @@ export function stageProbability(id) {
   return LEAD_STAGES.find(s => s.id === id)?.probability ?? 0;
 }
 
+// Trattativa vinta: il prospect diventa un cliente in lavorazione
+export function wonUpdates(now = new Date().toISOString()) {
+  return { leadStage: 'won', leadProbability: 100, status: 'working', wonAt: now, leadUpdatedAt: now };
+}
+
 export function weightedValue(c) {
   const p = c.leadProbability === undefined || c.leadProbability === '' ? stageProbability(stageOf(c)) : Number(c.leadProbability);
   return (Number(c.leadValue) || 0) * ((p || 0) / 100);

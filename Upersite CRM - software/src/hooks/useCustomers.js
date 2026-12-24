@@ -322,9 +322,9 @@ export function useCustomers(enabled = true) {
 
             const hasNotes = (merged.notes && merged.notes.length > 0);
 
-            // I PDF di stima ROI allegati fino alla 2.13 non contano: da soli non aprono un lavoro
+            // Preventivi (e i PDF di stima ROI allegati fino alla 2.13) non contano: il cliente deve ancora accettare
 
-            const hasFiles = (merged.files || []).some(f => !f.isRoi);
+            const hasFiles = (merged.files || []).some(f => !f.isRoi && !f.isQuote);
 
             if (hasNotes || hasFiles) {
 

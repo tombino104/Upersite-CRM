@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Clock, ExternalLink, FileText, Mail, MessageCircleReply, PenLine, Reply, TriangleAlert, UserPlus } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Clock, ExternalLink, FileText, Mail, MessageCircleReply, PenLine, Reply, TriangleAlert, UserPlus } from 'lucide-react';
 import ConfirmLink from './ConfirmLink';
 import MailComposer from './MailComposer';
 import MailText from './MailText';
 import QuickQuote from './QuickQuote';
 import { SequenceRun, SequenceStart } from './SequenceParts';
 import { gmailUrl, mailCall, mailDate, notifyMailChanged, statusText, useMail, useMailSync } from '../utils/mailClient';
-import { QUOTE_TEMPLATE, customerQuote, draftFrom, needsQuote, templatesOf } from '../utils/mailTemplates';
+import { QUOTE_TEMPLATE, asksQuote, customerQuote, draftFrom, needsQuote, templatesOf } from '../utils/mailTemplates';
+import { isInPipeline, wonUpdates } from '../utils/leads';
 import { runsOf, sequenceProblem, sequencesOf } from '../utils/sequences';
 
 // Conversazione con un cliente e risposta: la usano la finestra Email e la scheda del cliente (`embedded`).
@@ -15,12 +16,13 @@ const EDITABLE = ['held', 'failed', 'stopped'];
 
 // ── Un'email della conversazione ──
 
-function Bubble({ entry, tz, email, customer, run, onEdit, onAddAddress }) {
+function Bubble({ entry, tz, email, customer, run, onEdit, onAddAddress, onWon }) {
     const received = entry.source === 'gmail';
     const incoming = received && entry.dir === 'in';
     const waiting = !received && entry.status !== 'sent';
     const bad = entry.failed || entry.bounced || ['held', 'failed', 'uncertain'].includes(entry.status);
     const when = received ? mailDate(entry.date, tz) : waiting || entry.bounced ? statusText(entry, tz) : mailDate(entry.sentAt, tz);
+    const accepted = incoming && (customer.files || []).some(f => f.acceptedMail === entry.id && f.quoteStatus === 'accepted');
     const stranger = incoming && !entry.address && !entry.failed;
     return (
         <article className={`mb-mail ${incoming ? 'in' : 'out'}${waiting ? ' waiting' : ''}${bad ? ' bad' : ''}`}>
@@ -32,6 +34,9 @@ function Bubble({ entry, tz, email, customer, run, onEdit, onAddAddress }) {
             </header>
             {entry.showSubject && entry.subject && <h5>{entry.subject}</h5>}
             <MailText text={received ? entry.text : entry.body} quoted={entry.quoted} files={received ? entry.files : entry.attachments} gmail={{ email, threadId: entry.threadId }} />
+            {accepted && (
+                <p className="mb-accepted"><CircleCheck size={15} aria-hidden="true" /> Preventivo accettato{isInPipeline(customer) && <button type="button" className="btn btn-primary btn-sm" onClick={onWon}>Segna come vinto</button>}</p>
+            )}
             {entry.error && <p className="mb-error">{entry.error}{entry.retryAt ? ` Riprovo ${mailDate(entry.retryAt, tz)}.` : ''}</p>}
             {stranger && (
                 <p className="mb-stranger">Scrive da {entry.from.address}, che non è nella scheda.{' '}
@@ -147,7 +152,7 @@ export default function MailConversation({ customer, settings, embedded = false,
 
     // who: la scheda con quello che è appena cambiato
     const create = (template, reply, who = customer) => {
-        if (needsQuote(template?.attachments) && !customerQuote(who)) {
+        if (asksQuote(template) && !customerQuote(who)) {
             setQuoting({ label: 'Crea e prepara l\'email', then: updated => create(template, reply, updated) });
             return;
         }
@@ -197,7 +202,7 @@ export default function MailConversation({ customer, settings, embedded = false,
                         {[...visible, ...waitingDrafts.map(d => ({ ...d, showSubject: true }))].map(e => (e.kind === 'reply' ? (
                             <p key={e.id} className="mb-mark"><MessageCircleReply size={14} aria-hidden="true" /> Ha risposto, {mailDate(e.createdAt, state.tz)} <ConfirmLink label="Togli" confirm="Togli davvero" onConfirm={() => run('reply/undo', { id: e.id })} /></p>
                         ) : (
-                            <Bubble key={e.id} entry={e} tz={state.tz} email={state.account.email} customer={customer} run={run} onEdit={edit}
+                            <Bubble key={e.id} entry={e} tz={state.tz} email={state.account.email} customer={customer} run={run} onEdit={edit} onWon={() => onUpdateCustomer(customer.id, wonUpdates())}
                                 onAddAddress={address => onUpdateCustomer(customer.id, known.length ? { extraEmails: [...(customer.extraEmails || []).filter(Boolean), address] } : { email: address })} />
                         )))}
                     </>

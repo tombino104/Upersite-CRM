@@ -18,8 +18,10 @@
 import crypto from 'crypto'
 import { buildMessage, newMessageId } from './mailMessage.js'
 import { createInbox } from './mailInbox.js'
+import { acceptReply, acceptedQuote, quoteIn, quoteToAccept } from './mailQuotes.js'
 import { createSequences, laterTry } from './mailSequences.js'
-import { fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields, withQuote } from '../src/utils/mailTemplates.js'
+import { isInPipeline, stageOf, stageProbability } from '../src/utils/leads.js'
+import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields, withQuote } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
 const UNDO_MS = 10 * 1000 // "Invia" aspetta qualche secondo: c'è il tempo di annullare
@@ -51,8 +53,8 @@ const DEFAULT_ACCOUNT = { ...NO_LINK, fromName: '', signature: '', dailyLimit: 5
 // readData(): dati del CRM · readFile(path): allegato → { name, type, content } (errore se manca)
 // gmail: collegamento, invio e lettura (gmail.js) · notify({ title, body, tag }): avviso push
 // inboxStore, saveFile(content, name, type) → percorso: email ricevute e loro allegati
-// onContact(customerId): email inviata o ricevuta · dataRevision(): cambia quando cambiano le schede
-export function createMail({ store, inboxStore, gmail, readData, readFile, saveFile, notify = () => {}, onContact = () => {}, dataRevision = () => '' }) {
+// onContact(customerId): email inviata o ricevuta · updateCustomer(id, modifiche): cambia una scheda · dataRevision(): cambia quando cambiano le schede
+export function createMail({ store, inboxStore, gmail, readData, readFile, saveFile, notify = () => {}, onContact = () => {}, updateCustomer = () => {}, dataRevision = () => '' }) {
   let state = null
   let running = false
   let again = false
@@ -92,6 +94,26 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   const push = (message) => Promise.resolve(notify(message)).catch(() => {})
   const contacted = (customerId) => { try { onContact(customerId) } catch (e) { console.error(`[CRM] Scheda non aggiornata dopo un'email: ${e.message}`) } }
 
+  // ── Preventivi (mailQuotes.js) ──
+
+  const changeCard = (id, updates) => { try { updateCustomer(id, updates) } catch (e) { console.error(`[CRM] Scheda non aggiornata: ${e.message}`) } }
+
+  // Partita un'email con il preventivo: la trattativa passa a "Preventivo inviato". Mai indietro.
+  function quoteSent(item) {
+    const customer = findCustomer(item.customerId)
+    if (!quoteIn(item, customer) || !isInPipeline(customer) || !['new', 'call'].includes(stageOf(customer))) return
+    changeCard(customer.id, { leadStage: 'quote', leadProbability: stageProbability('quote'), leadUpdatedAt: iso(Date.now()) })
+  }
+
+  // Il cliente accetta: il suo preventivo risulta accettato, con l'email che lo dice
+  function quoteAccepted(customerId, message) {
+    const customer = findCustomer(customerId)
+    const file = acceptedQuote(message, customer, load().items)
+    if (!file) return false
+    changeCard(customer.id, { files: customer.files.map(f => (f === file ? { ...f, quoteStatus: 'accepted', acceptedAt: message.date, acceptedMail: message.id } : f)) })
+    return true
+  }
+
   // ── Posta ricevuta ──
 
   const inbox = createInbox({
@@ -114,18 +136,20 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     },
     onIncoming: (list, quiet) => {
       const people = new Map() // cliente → oggetto dell'ultima email
+      const accepted = new Set()
       for (const { message, customerIds } of list) {
         for (const id of customerIds) {
           if (!message.auto) { stopFollowups(id, message); if (!quiet) contacted(id) }
+          if (quoteAccepted(id, message)) accepted.add(id)
           if (message.unread) people.set(id, message)
         }
       }
       if (quiet || !people.size) return
-      const [[id, message]] = people
+      const [id, message] = [...people].find(([who]) => accepted.has(who)) || [...people][0]
       const { unread } = attention()
       const who = findCustomer(id)?.name || message.from.address
       push({
-        title: people.size === 1 ? `Nuova email da ${who}` : `Nuove email da ${who} e altri ${people.size - 1}`,
+        title: accepted.has(id) ? `${who} ha accettato il preventivo` : people.size === 1 ? `Nuova email da ${who}` : `Nuove email da ${who} e altri ${people.size - 1}`,
         body: [people.size === 1 ? message.subject || snippet(message.text) : '', unread > 1 ? `${unread} email da leggere` : ''].filter(Boolean).join('\n') || 'Apri il CRM per leggerla',
         tag: 'mail-new', url: people.size === 1 ? `/?email=${encodeURIComponent(id)}` : '/?email', badge: unread,
       })
@@ -173,7 +197,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
 
   // Bozza aperta e mai scritta: non compare negli elenchi
   const isEmpty = (item) => item.status === 'draft' && !item.body?.trim() && !item.attachments?.length
-  const snippet = (text) => String(text || '').slice(0, 400).replace(/\[foto \d+\]/g, 'Foto').replace(/\s+/g, ' ').trim().slice(0, 140)
+  const snippet = (text) => String(text || '').slice(0, 400).replace(/\[foto \d+\]/g, 'Foto').replace(ACCEPT_TOKEN, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)
 
   // Una riga per cliente: ultima email, quante da leggere, quante da controllare
   function conversations() {
@@ -404,6 +428,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     const missing = unfilledFields(fillDates(item.subject), fillDates(item.body))
     if (missing.length) throw fail(`Ci sono campi da completare: ${missing.map(m => m.token).join(', ')}`)
     const photos = missingPhotos(item.body, item.attachments)
+    if (asksQuote({ body: item.body }) && !quoteToAccept(item, findCustomer(item.customerId))) throw fail('Manca il preventivo: crealo e riprova')
     if (photos.length) throw fail(`Manca la foto per ${photos.join(', ')}: aggiungila o togli il segno dal testo`)
     loadAttachments(item)
   }
@@ -470,6 +495,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     if (wasSent) {
       Object.assign(item, { status: 'sent', sentAt: item.lastTryAt || item.sendAt || iso(Date.now()) })
       if (item.seq) sequences.replan(item)
+      quoteSent(item)
     }
     else item.status = 'draft'
     save()
@@ -561,7 +587,9 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     const received = item.replyTo ? inbox.find(item.replyTo) : null
     const thread = received ? { id: received.threadId, inReplyTo: received.messageId, references: received.references }
       : previous?.to === item.to ? { id: previous.threadId, inReplyTo: previous.rfcId || previous.messageId, references: [] } : {}
+    const quote = quoteToAccept(item, findCustomer(item.customerId))
     const message = buildMessage({
+      ...(quote ? { accept: { to: account.email, ...acceptReply(quote) } } : {}),
       from: { name: account.fromName, address: account.email },
       to: item.to, subject: item.subject, text: item.body, attachments: files, messageId,
       inReplyTo: thread.inReplyTo, references: thread.references,
@@ -620,6 +648,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
         save()
         console.log('[CRM] Email inviata')
         contacted(item.customerId)
+        quoteSent(item)
         inbox.soon()
       }
     } finally {

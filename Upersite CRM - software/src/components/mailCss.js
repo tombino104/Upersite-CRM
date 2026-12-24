@@ -291,6 +291,9 @@ const MAIL_CSS = `
   .ml-list button { flex-shrink: 0; white-space: nowrap; padding: 7px 11px; }
   .ml-list .btn { margin-top: 0; }
 }
+.mt-accept { display: inline-block; margin: 2px 0; padding: 8px 16px; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 600; font-size: .86rem; }
+.mb-accepted { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--success); font-weight: 600; font-size: .86rem; }
+.mb-accepted .btn { margin-left: auto; }
 .qq > b { font-size: .95rem; }
 .qq .btn { display: inline-flex; align-items: center; gap: 7px; }
 .qq .btn:disabled { opacity: .45; cursor: not-allowed; }

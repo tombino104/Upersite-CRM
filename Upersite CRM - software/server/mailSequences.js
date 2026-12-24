@@ -4,7 +4,7 @@
 //   afterId: l'email precedente · stopOnReply: si ferma tutto se il cliente risponde
 // Se un'email parte più tardi del previsto si spostano anche le successive, così le distanze restano quelle volute.
 import crypto from 'crypto'
-import { clockAfterDays, customerQuote, needsQuote } from '../src/utils/mailTemplates.js'
+import { asksQuote, clockAfterDays, customerQuote } from '../src/utils/mailTemplates.js'
 
 const MAX_STEPS = 20
 const MAX_CUSTOMERS = 200
@@ -78,7 +78,7 @@ export function createSequences({ items, save, makeItem, check, account, findCus
     const ids = [...new Set((Array.isArray(input.customerIds) ? input.customerIds : []).map(String))]
     if (!ids.length) throw fail('Scegli almeno un cliente')
     if (ids.length > MAX_CUSTOMERS) throw fail(`Al massimo ${MAX_CUSTOMERS} clienti alla volta`)
-    const sendsQuote = steps.some(s => needsQuote(s.attachments))
+    const sendsQuote = steps.some(asksQuote)
     const quotes = input.quotes // l'ultimo preventivo che il browser ha già, cliente per cliente
     const started = []
     const skipped = []

@@ -3,7 +3,7 @@
 // days: giorni dopo l'email precedente (per la prima: dopo l'avvio, 0 = subito) · subject vuoto: risponde all'email precedente
 // Le email vere le crea e le manda il server (server/mailSequences.js).
 import { generateId } from './ids';
-import { QUOTE_TEMPLATE, clockAfterDays, fillAllButDates, fillDates, isMailAddress, missingPhotos, needsQuote, unfilledFields, withQuote } from './mailTemplates';
+import { QUOTE_TEMPLATE, asksQuote, clockAfterDays, customerQuote, fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields, withQuote } from './mailTemplates';
 
 const step = (id, days, subject, body) => ({ id, days, subject, body, attachments: [] });
 
@@ -46,7 +46,11 @@ A presto,
             { ...step('send-quote-1', 0, QUOTE_TEMPLATE.subject, QUOTE_TEMPLATE.body), attachments: QUOTE_TEMPLATE.attachments },
             step('send-quote-2', 3, '', `Ciao [nome],
 
-hai avuto modo di guardare il preventivo? Se hai domande, rispondimi pure qui.
+hai avuto modo di guardare il preventivo? Se va bene così, puoi accettarlo da qui:
+
+[accetta]
+
+Se hai domande, rispondimi pure.
 
 A presto,
 [firma]`),
@@ -155,11 +159,11 @@ export function customerProblem(sequence, { customer, account, now, tz }) {
     if (!String(customer.email || '').trim()) return 'senza email';
     if (!isMailAddress(String(customer.email).trim())) return 'email non valida';
     const plan = planFor(sequence, { customer, account, now, tz });
-    const missing = [...(plan.some(m => needsQuote(m.attachments)) ? ['il preventivo'] : []), ...unfilledFields(...plan.flatMap(m => [m.subject, m.body])).map(m => m.token)];
+    const missing = [...(sendsQuote(sequence) && !customerQuote(customer) ? ['il preventivo'] : []), ...unfilledFields(...plan.flatMap(m => [m.subject, m.body])).map(m => m.token)];
     return missing.length ? `manca ${missing.join(', ')}` : '';
 }
-// C'è un'email con il preventivo allegato
-export const sendsQuote = (sequence) => sequence.steps.some(s => needsQuote(s.attachments));
+// C'è un'email con il preventivo allegato o da accettare
+export const sendsQuote = (sequence) => sequence.steps.some(asksQuote);
 
 // ── Avviate ──
 

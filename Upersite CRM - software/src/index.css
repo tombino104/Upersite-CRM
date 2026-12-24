@@ -2001,3 +2001,21 @@ body.custom-cursor-enabled [contenteditable] * {
   from { transform: translateY(16px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
+
+/* Scheda cliente: "Salva" lascia aperto e lo dice con il segno di spunta e una linea che attraversa il piede */
+.save-btn { position: relative; min-width: 158px; justify-content: center; }
+.save-btn:disabled { opacity: 1; cursor: default; }
+.save-btn.error { background: var(--danger); }
+.save-ring { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: save-spin .7s linear infinite; }
+.save-check { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.save-check path { stroke-dasharray: 22; animation: save-draw .4s .08s cubic-bezier(.3, .7, .3, 1) backwards; }
+.save-btn.saved { animation: save-pop .4s cubic-bezier(.3, 1.5, .5, 1); }
+.save-btn.saved::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: save-wave .8s ease-out; }
+.detail-modal .modal-footer.just-saved::before { content: ''; position: absolute; top: -2px; left: 0; right: 0; height: 3px; background: var(--primary); transform-origin: left; opacity: 0; animation: save-line 1.4s ease-out; }
+@keyframes save-spin { to { transform: rotate(360deg); } }
+@keyframes save-draw { from { stroke-dashoffset: 22; } to { stroke-dashoffset: 0; } }
+@keyframes save-pop { 0% { transform: scale(.96); } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
+@keyframes save-wave { from { box-shadow: 0 0 0 0 var(--primary); opacity: .55; } to { box-shadow: 0 0 0 14px var(--primary); opacity: 0; } }
+@keyframes save-line { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@media (max-width: 600px) { .save-btn { min-width: 132px; } }
+@media (prefers-reduced-motion: reduce) { .save-btn.saved, .save-btn.saved::after, .save-check path, .detail-modal .modal-footer.just-saved::before { animation: none; } }

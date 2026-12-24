@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { Paperclip } from 'lucide-react';
 import { gmailUrl, mailFileUrl, viewMailFiles } from '../utils/mailClient';
-import { photoToken, splitPhotos } from '../utils/mailTemplates';
+import { ACCEPT_LABEL, ACCEPT_TOKEN, photoToken, splitPhotos } from '../utils/mailTemplates';
 
 // Testo di un'email come si legge: foto al loro posto, link cliccabili, allegati sotto.
 
@@ -13,10 +13,12 @@ function Linked({ text }) {
         : <Fragment key={i}>{piece}</Fragment>));
 }
 
+const WithButton = ({ text }) => text.split(ACCEPT_TOKEN).map((piece, i) => <Fragment key={i}>{i > 0 && <span className="mt-accept" title="Il cliente qui trova un pulsante">{ACCEPT_LABEL}</span>}<Linked text={piece} /></Fragment>);
+
 function Pieces({ text, files }) {
     return splitPhotos(text, files.filter(f => f.path)).map((p, i) => (p.photo
         ? <button key={i} type="button" className="mt-photo" title="Ingrandisci" onClick={() => viewMailFiles(files, p.photo)}><img src={mailFileUrl(p.photo)} alt={p.photo.name} loading="lazy" /></button>
-        : <Linked key={i} text={p.text} />));
+        : <WithButton key={i} text={p.text} />));
 }
 
 const size = bytes => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB` : bytes ? `${Math.max(1, Math.round(bytes / 1024))} KB` : '');
