@@ -44,7 +44,7 @@ Clic su **Clienti** apre la tabella dati (filtrabile); su **Incassato / Da incas
 
 ### Barra degli strumenti in basso
 Su computer è la barra in basso a sinistra; sul telefono è la barra di navigazione in fondo allo schermo (i primi 4 pulsanti, gli altri nel menu ⋯ «Altro»). Ordine e menu si scelgono in Impostazioni → Pulsanti.
-- **Automazioni**
+- **Workflow** (passaggi pronti da applicare ai clienti; il numero rosso indica quelli che aspettano te)
 - **Monitoraggio** dei siti (UptimeRobot)
 - **Panoramica business** (liquidità, crediti aperti, produzione, qualità dei dati)
 - **Calcolatore preventivi**
@@ -60,16 +60,18 @@ Su computer è la barra in basso a sinistra; sul telefono è la barra di navigaz
     {
         id: 'cliente', group: 'lavoro', icon: '👤', title: 'La scheda cliente',
         text: `
-Clic su un cliente per aprire la scheda. Le modifiche ai campi si salvano con **Salva** (se chiudi senza salvare te lo chiede). Preventivi, fogli ore e configurazione del calcolatore invece si salvano subito.
+Clic su un cliente per aprire la scheda. Le modifiche ai campi si salvano con **Salva** (se chiudi senza salvare te lo chiede). Logo, preventivi, ore lavorate e configurazione del calcolatore invece si salvano subito. Foto e documenti si aprono sopra al CRM: **Esc** o ✕ per chiuderli (se hai cliccato dentro un PDF, usa ✕).
 
 ### In alto
-- Clic sul tondo colorato per mettere il **logo** del cliente.
-- ⏱️ apre i **Fogli ore**; il globo apre il sito del cliente; il pallino di stato mostra se il sito è online (se collegato al Monitoraggio).
+- Clic sul riquadro colorato, o trascinaci sopra un'immagine, per mettere il **logo** o una foto del cliente. Si vede anche nelle liste e nella posta.
+- ⏱️ apre le **Ore lavorate**; il globo apre il sito del cliente; il pallino di stato mostra se il sito è online (se collegato al Monitoraggio).
 
 ### Le schede
 - **Generale**: nome, azienda, contatti (anche più email con «+ Aggiungi email»), stato, pacchetto, sito, tag.
 - **Configurazione**: quello che hai scelto nel calcolatore, in sola lettura (vedi «Calcolatore preventivi»).
 - **Pagamenti**: importo del preventivo, rate (anche con lo strumento «rate avanzate» che divide l'importo con acconto e arrotondamenti), stato di ogni rata e i **preventivi** PDF/Word del cliente con lo stato In attesa / Accettato / Rifiutato.
+- **Email**: la posta con questo cliente, per leggere e scrivere senza uscire dalla scheda.
+- **Workflow**: quelli in corso con questo cliente, a che punto sono, e quelli che puoi applicare.
 - **Accessi**: credenziali del cliente (servizio, utente, password), cifrate con la password master. La sezione si sblocca inserendo la password.
 - **Link**: link utili con etichetta e nota.
 - **Note**: note in **Markdown** con anteprima dal vivo (come Obsidian): scrivi # Titolo, **grassetto**, - elenchi, - [ ] checklist e si formattano mentre scrivi; i simboli riappaiono dove sta il cursore. Digita **/** per i comandi, **[[** per collegare note e file, incolla o trascina un'immagine per inserirla. A destra c'è l'indice dei titoli. Cartelle, ricerca, filtri rapidi e **grafo delle note** come prima; l'AI è nel pulsante **AI** della barra (sul testo selezionato o su tutta la nota).
@@ -119,7 +121,7 @@ La scheda **Configurazione** del cliente mostra voci, totale, ore stimate e redd
     {
         id: 'roi', group: 'lavoro', icon: '📈', title: 'Calcolatore ROI',
         text: `
-Mostra quanto rende ogni lavoro, prospect esclusi. Il valore è il preventivo (o le rate) più gli abbonamenti già maturati; le ore arrivano dal foglio ore o, se è vuoto, dalla stima del calcolatore.
+Mostra quanto rende ogni lavoro, prospect esclusi. Il valore è il preventivo (o le rate) più gli abbonamenti già maturati; le ore arrivano da «Ore lavorate» o, se è vuoto, dalla stima del calcolatore.
 - Imposta quanto vale una tua ora e la percentuale di tasse e contributi. In **Spese** scrivi i costi del progetto (dominio, foto, plugin).
 - **0%** vuol dire che hai guadagnato esattamente il valore delle tue ore; sotto zero, meno.
 - Senza ore il ROI non si calcola.
@@ -159,7 +161,7 @@ Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti sc
 - **Da controllare:** Gmail non ha confermato l'invio. Guarda in Posta inviata e premi **È partita** o **Non è partita**: il CRM non la rimanda da solo, per non mandarla due volte.
 
 ### Modelli
-In **Email → Modelli** scrivi i tuoi testi. I dati tra parentesi quadre, come **[nome]** o **[nome-pacchetto]**, si riempiono da soli. A ogni modello puoi aggiungere foto e allegati.
+In **Email → Modelli** scrivi i tuoi testi. I dati tra parentesi quadre, come **[nome]** o **[prossima-rata]**, si riempiono da soli: scrivi **[** e il CRM te li suggerisce. In verde quelli che si riempiono, in arancione quelli che mancano o non esistono. A ogni modello puoi aggiungere foto e allegati.
 `,
     },
     {
@@ -201,42 +203,53 @@ Il pulsante grigio apre i clienti archiviati, divisi in *Persi*, *Lavoro conclus
 ### Da sapere
 - «⚙️ Fonti e motivi» cambia gli elenchi di fonti e di motivi di perdita (separati da virgola).
 - Le statistiche (valore pesato, tasso di chiusura, prospect per fonte, motivi di perdita) sono in **Panoramica business**.
-- Le automazioni hanno gli eventi *Lead creato / cambio fase / vinto / perso*.
+- Un workflow può partire da solo quando un prospect cambia fase.
 `,
     },
     {
-        id: 'ore', group: 'lavoro', icon: '⏱️', title: 'Fogli ore',
+        id: 'ore', group: 'lavoro', icon: '⏱️', title: 'Ore lavorate',
         text: `
-Dal pulsante ⏱️ della scheda cliente. È una tabella stile foglio di calcolo:
-- Compila la riga evidenziata (data, ore come \`1,5\` o \`1:30\`, descrizione) e premi **Invio**.
-- Clic su una cella per correggerla; ✕ per eliminare la riga (con conferma).
-- Grafici delle ore per mese o settimana e ore cumulate; filtro per periodo; export CSV e PDF.
-- **Guadagno €/ora**: valore del progetto diviso tutte le ore, e lo stesso sull'incassato.
-- Se il cliente ha una configurazione del calcolatore vedi le **ore stimate**, la barra (verde, arancio oltre l'80%, rossa oltre il 100%) e le ore residue.
+Serve a sapere **quanto guadagni all'ora** con un cliente. Ogni volta che lavori per lui segni quanto; il CRM divide il valore del progetto per le ore.
+
+1. Apri la scheda del cliente e premi ⏱️.
+2. Tocca quanto hai lavorato (30 min, 1 ora…) oppure scrivilo: \`1,5\`, \`1:30\` o \`45 min\`.
+3. Se vuoi, scegli il giorno e scrivi cosa hai fatto. Premi **Aggiungi**: è già salvato.
+
+- **Valore del progetto:** è l'importo del preventivo in Pagamenti o, se manca, la somma delle rate.
+- **Ore previste:** se hai collegato un preventivo del calcolatore, la barra mostra quante ne hai usate e quante ne restano. Diventa gialla dall'80% e rossa quando le superi.
+- **Correggere:** tocca una riga per cambiarla o eliminarla.
+- **Grafico, PDF ed Excel** sono in fondo, anche per un periodo solo.
+- Le stesse ore servono al Calcolatore ROI.
 `,
     },
     {
-        id: 'automazioni', group: 'lavoro', icon: '⚡', title: 'Automazioni',
+        id: 'automazioni', group: 'lavoro', icon: '⚡', title: 'Workflow',
         text: `
-Le automazioni fanno cose da sole quando succede qualcosa. Si costruiscono a blocchi collegati: un **evento** di partenza, eventuali **condizioni** (IF / ELSE), **attese** e **azioni** sul CRM.
+Un workflow è una fila di passaggi, per esempio: manda il brief, aspetta 5 giorni, se non risponde manda un sollecito. **Lo prepari una volta** e lo applichi a tutti i clienti che vuoi.
 
-### Eventi disponibili
-- Clienti: creato, modificato, eliminato, cambio di stato, tag aggiunto o tolto.
-- Lead: creato, cambio di fase, vinto, perso.
-- Note e attività: nota creata su un cliente, todo creato o completato.
-- Pagamenti: pagamento registrato.
-- Pianificazioni: ogni giorno, settimana o mese a un'ora precisa, in una data, oppure a intervalli fissi.
-- Sistema: avvio dell'app e accesso.
+### Prepararne uno
+1. Premi **Workflow** in basso, poi **Nuovo workflow**. Parti da un esempio o da zero.
+2. Con **+** aggiungi un blocco nel punto che vuoi. Li sposti con le frecce o trascinandoli.
+3. In **Quando parte** scegli se applicarlo tu o farlo partire da solo (cliente nuovo, cambio di stato, pacchetto scelto, rata pagata, ora fissa…).
+4. Premi **Salva**.
 
-Ogni automazione si attiva o disattiva con l'interruttore e ha il suo registro delle esecuzioni. Tra le azioni ci sono i clienti (stato, tag), i todo (anche ricorrenti), le note, **Esegui backup** ed **Esporta dati**. Se un backup non riesce, il registro dice perché.
+### Applicarlo
+- **Dal workflow:** **Applica a…** e scegli uno o più clienti.
+- **Dalla scheda del cliente:** tab **Workflow**, poi **Applica**.
+- **Per un cliente nuovo:** lo scegli in cima alla scheda mentre lo crei.
 
-### Cose da sapere
-- Le automazioni **a tempo** (a un'ora, in una data o a intervalli) girano **sul server**: partono anche con il CRM chiuso, una volta sola. Se il server si riavvia, un orario saltato viene recuperato entro un'ora.
-- Con il CRM aperto le loro modifiche compaiono da sole entro qualche secondo.
-- Per le automazioni a tempo «Solo login» non vale: partono sempre. «Esporta dati» salva una copia nella cartella dei backup.
-- I backup fatti dal server non contengono le preferenze del browser (per esempio l'aspetto scelto): quelli creati con **Crea Backup Ora** sì.
-- Le automazioni legate a un **evento** (cliente creato, todo completato…) partono dalla finestra in cui l'evento succede.
-- Le attese possono durare al massimo 5 minuti.
+Ogni cliente ha la sua copia: con **Personalizza** cambi i passaggi solo per lui, prima di partire o mentre è in corso. Se modifichi il workflow, quelli già in corso vanno avanti com'erano.
+
+### Mentre è in corso
+In **Workflow → In corso** e nella scheda vedi a che punto è, cosa è già successo e cosa manca. Puoi metterlo in pausa, saltare un passaggio o fermarlo.
+
+- **Le email non partono da sole:** il workflow le prepara, tu le rileggi e premi **Invia**. Poi va avanti.
+- **Se il cliente risponde** mentre il workflow aspetta, si ferma e tocca a te (oppure va avanti, se hai scelto così).
+- **Attese:** le conta il server, anche con il CRM chiuso. Quelle a giorni finiscono alle 9 di mattina.
+- **Dati tra parentesi:** in to-do, note e notifiche puoi usare **[nome]**, **[azienda]** e gli altri, come nelle email.
+
+### Automazioni di prima
+Continuano a funzionare. Aprendole diventano a blocchi appena le salvi; quelle che usano funzioni che i blocchi non hanno si aprono nell'editor di prima.
 `,
     },
     {
@@ -411,7 +424,7 @@ Oppure scegli voce per voce (clienti, rate, task, ticket, note, link, eventi). L
 Imposta la **cartella dei backup** in Impostazioni → Backup Dati (es. \`D:\\Upersite CRM BACKUPS\\Backup\\Salvataggi\`). Lì dentro il CRM crea **una cartella per giorno** (\`gg-mm-aa\`) e, dentro, **una cartella per ogni backup** (\`hh-mm-ss\`): più backup nello stesso giorno non si mescolano. Non scrive nient'altro.
 
 ### Cosa c'è nella cartella di un backup
-- \`backup_ore_HH-MM-SS.json\`: **tutti i dati** del CRM in quel momento (clienti con note, todo, rate, ticket, accessi cifrati, file e loghi, impostazioni, listino e costi del calcolatore, eventi, automazioni, cronologia AI, profilo) più le **preferenze del browser**. Uno solo per cartella.
+- \`backup_ore_HH-MM-SS.json\`: **tutti i dati** del CRM in quel momento (clienti con note, todo, rate, ticket, accessi cifrati, file e loghi, impostazioni, listino e costi del calcolatore, eventi, workflow, cronologia AI, profilo) più le **preferenze del browser**. Uno solo per cartella.
 - \`Preventivi\\\`: tutti i preventivi dei clienti.
 - \`Calcolatore\\\`: configurazioni salvate, pacchetti completi e backup delle impostazioni del calcolatore.
 - Qualunque altra cartella che il CRM tiene in \`Dati\\\`.
@@ -419,7 +432,7 @@ Imposta la **cartella dei backup** in Impostazioni → Backup Dati (es. \`D:\\Up
 ### Quando si fa
 - Con **💾 Crea Backup Ora** nelle Impostazioni.
 - Con **⋯ → Termina sessione di lavoro**.
-- Da un'automazione con l'azione di backup.
+- Da un workflow con il blocco **Fai un backup** (per esempio ogni sera).
 - Prima di ogni **ripristino** (backup «prima del ripristino»).
 
 > Più backup nello stesso giorno: i file .json restano tutti (uno per orario); le cartelle Preventivi e Calcolatore vengono aggiornate e non perdono mai file.
@@ -436,14 +449,14 @@ Impostazioni → Backup Dati → **♻️ Ripristina da un backup…**
 **Hai la cartella sul computer (anche Mac), non zippata?** Premi **📂 Da una cartella del computer…** e scegli la cartella con il file dati (\`crm_data.json\` o \`backup_ore_….json\`) e le cartelle **Preventivi** e **Calcolatore** (o **Dati**, che le contiene). Il CRM le carica e le tratta come un backup: da lì i passaggi sono gli stessi. Se nella cartella ci sono più backup ti chiede quale usare.
 
 1. A sinistra scegli il **giorno** e l'**orario** del backup (oppure la cartella caricata dal computer).
-2. A destra controlli cosa contiene: clienti, preventivi, file del calcolatore, automazioni.
+2. A destra controlli cosa contiene: clienti, preventivi, file del calcolatore, workflow.
 3. Scegli **Ripristina tutto** oppure **Solo alcuni clienti**.
 4. Scrivi la **password master** e premi Ripristina.
 5. Premi **Ricarica il CRM**.
 
 ### Ripristina tutto
 Puoi scegliere le parti con gli interruttori:
-- **Dati del CRM**: sostituiscono quelli attuali (clienti, impostazioni, eventi, automazioni, preferenze). La cartella dei backup resta quella attuale.
+- **Dati del CRM**: sostituiscono quelli attuali (clienti, impostazioni, eventi, workflow, preferenze). La cartella dei backup resta quella attuale. I workflow che erano in corso tornano in pausa: riprendi quelli che servono.
 - **Preventivi** e **Calcolatore**: i file del backup tornano al loro posto.
 
 ### Solo alcuni clienti

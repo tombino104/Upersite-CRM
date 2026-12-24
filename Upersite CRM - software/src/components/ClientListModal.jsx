@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import CustomerLogo from './CustomerLogo';
 
 export default function ClientListModal({ customers, onSelectCustomer, onClose, userProfile }) {
     const [search, setSearch] = useState('');
@@ -41,7 +42,7 @@ export default function ClientListModal({ customers, onSelectCustomer, onClose, 
                         filtered.map(c => (
                             <div key={c.id} className="stat-card" style={{ padding: '12px', cursor: 'pointer' }} onClick={() => { onSelectCustomer(c); onClose(); }}>
                                 <div className="stat-icon" style={{ background: 'var(--primary-ghost)', color: 'var(--primary)', width: '36px', height: '36px' }}>
-                                    {(c.name || '?').charAt(0).toUpperCase()}
+                                    <CustomerLogo customer={c} />
                                 </div>
                                 <div style={{ flex: 1 }}>
                                     <div style={{ fontWeight: 600, fontSize: '0.9375rem' }}>{c.name}</div>

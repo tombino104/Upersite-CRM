@@ -3,10 +3,12 @@ import { X, Inbox, Clock, FileText, Settings2, Plus } from 'lucide-react';
 import FRAME_CSS from './roiModalCss';
 import MAIL_CSS from './mailCss';
 import MailAccount from './MailAccount';
+import FieldText, { FieldButtons } from './FieldText';
 import MailEditor from './MailEditor';
 import MailInbox from './MailInbox';
 import { useMail, mailDate } from '../utils/mailClient';
-import { DEFAULT_TEMPLATES, MAIL_FIELDS, MAIL_PACKAGES, templatesOf } from '../utils/mailTemplates';
+import { isOverlayOpen } from '../utils/fileViewer';
+import { DEFAULT_TEMPLATES, MAIL_PACKAGES, templatesOf } from '../utils/mailTemplates';
 import { generateId } from '../utils/storage';
 
 // Finestra "Email", a tutto schermo: la posta dei clienti, cosa è in programma o da controllare, i modelli e il collegamento a Gmail.
@@ -100,13 +102,11 @@ function TemplatesTab({ templates, onChange }) {
                         </div>
                     </div>
                     <label className="cm-label" htmlFor="ml-subject">Oggetto</label>
-                    <input id="ml-subject" ref={subjectInput} className="cm-field" value={selected.subject} onFocus={() => { target.current = 'subject'; }} onChange={e => set({ subject: e.target.value })} />
+                    <FieldText id="ml-subject" key={`s-${selected.id}`} single textRef={subjectInput} value={selected.subject} onFocus={() => { target.current = 'subject'; }} onChange={subject => set({ subject })} />
                     <label className="cm-label" htmlFor="ml-body">Testo</label>
-                    <MailEditor key={selected.id} id="ml-body" textRef={bodyInput} rows={12} body={selected.body} files={selected.attachments || []} onFocus={() => { target.current = 'body'; }} onChange={set} />
-                    <span className="cm-label">Inserisci un dato della scheda</span>
-                    <div className="cm-chips">
-                        {MAIL_FIELDS.map(f => <button key={f.id} type="button" className="cm-chip" title={f.label} onClick={() => insert(`[${f.id}]`)}>[{f.id}]</button>)}
-                    </div>
+                    <MailEditor key={selected.id} id="ml-body" textRef={bodyInput} body={selected.body} files={selected.attachments || []} onFocus={() => { target.current = 'body'; }} onChange={set} />
+                    <span className="cm-label">Dati che si riempiono da soli: scrivi <b className="ft-sample">[</b> nel testo, oppure tocca</span>
+                    <FieldButtons onPick={insert} />
                     <div className="ml-actions">
                         <button type="button" className="cm-link muted" onClick={() => {
                             if (!askDelete) { setAskDelete(true); return; }
@@ -126,11 +126,12 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
     const [customerId, setCustomerId] = useState(initialCustomer);
     const read = id => { setCustomerId(id); setTab('inbox'); };
     const { state, error, reload } = useMail();
+    const frame = useRef(null);
     const templates = useMemo(() => templatesOf(settings), [settings]);
 
     useEffect(() => {
         // In cattura: con la scheda del cliente aperta sotto, Esc chiude solo questa finestra
-        const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+        const onKey = e => { if (e.key === 'Escape' && !isOverlayOpen(frame.current)) { e.stopPropagation(); onClose(); } };
         window.addEventListener('keydown', onKey, true);
         return () => window.removeEventListener('keydown', onKey, true);
     }, [onClose]);
@@ -142,7 +143,7 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
         { id: 'account', label: 'Casella', Icon: Settings2 },
     ];
     return (
-        <div className="roi-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+        <div className="roi-overlay" ref={frame} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
             <div className="roi-card full" role="dialog" aria-label="Email">
                 <div className="roi-head">
                     <h2>Email</h2>

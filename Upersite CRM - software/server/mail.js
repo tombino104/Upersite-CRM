@@ -16,7 +16,7 @@
 import crypto from 'crypto'
 import { buildMessage, newMessageId } from './mailMessage.js'
 import { createInbox } from './mailInbox.js'
-import { isMailAddress, missingPhotos, unfilledFields } from '../src/utils/mailTemplates.js'
+import { draftFrom, isMailAddress, missingPhotos, unfilledFields } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
 const UNDO_MS = 10 * 1000 // "Invia" aspetta qualche secondo: c'è il tempo di annullare
@@ -47,8 +47,9 @@ const DEFAULT_ACCOUNT = { ...NO_LINK, fromName: '', signature: '', dailyLimit: 5
 // readData(): dati del CRM · readFile(path): allegato → { name, type, content } (errore se manca)
 // gmail: collegamento, invio e lettura (gmail.js) · notify({ title, body, tag }): avviso push
 // inboxStore, saveFile(content, name, type) → percorso: email ricevute e loro allegati
+// onSaved(): qualcosa è cambiato · onReceived(customerId): il cliente ha scritto
 // onContact(customerId): email inviata o ricevuta · dataRevision(): cambia quando cambiano le schede
-export function createMail({ store, inboxStore, gmail, readData, readFile, saveFile, notify = () => {}, onContact = () => {}, dataRevision = () => '' }) {
+export function createMail({ store, inboxStore, gmail, readData, readFile, saveFile, notify = () => {}, onContact = () => {}, onSaved = () => {}, onReceived = () => {}, dataRevision = () => '' }) {
   let state = null
   let running = false
   let again = false
@@ -75,7 +76,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     if (changed) save()
     return state
   }
-  const save = () => { changes += 1; store.write(state) }
+  const save = () => { changes += 1; store.write(state); onSaved() }
   const revision = () => `${started}-${changes}-${dataRevision()}`
 
   const isReady = () => { const a = load().account; return !!(a.refreshToken && a.email && !a.lost) }
@@ -112,7 +113,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       const names = new Set()
       for (const { message, customerIds } of list) {
         for (const id of customerIds) {
-          if (!message.auto) { stopFollowups(id, message); if (!quiet) contacted(id) }
+          if (!message.auto) { stopFollowups(id, message); if (!quiet) { contacted(id); onReceived(id) } }
           if (message.unread) names.add(findCustomer(id)?.name || message.from.address)
         }
       }
@@ -143,7 +144,9 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     const { clientId, email, canRead, lost, linkedAt, lostAt, fromName, signature, dailyLimit, moveToLabel } = load().account
     // Durato una settimana giusta: è la scadenza delle app Google rimaste in "Test"
     const lasted = lost ? (new Date(lostAt) - new Date(linkedAt)) / DAY_MS : 0
-    return { clientId, email, lost, testApp: lasted > 6.5 && lasted < 8.5, fromName, signature, dailyLimit, moveToLabel, ready: isReady(), canRead: isReady() && canRead }
+    const profile = readData()?.userProfile || {}
+    const me = { name: fromName || profile.name || '', email: email || profile.email || '', phone: profile.phone || '', company: profile.company || '' }
+    return { me, clientId, email, lost, testApp: lasted > 6.5 && lasted < 8.5, fromName, signature, dailyLimit, moveToLabel, ready: isReady(), canRead: isReady() && canRead }
   }
 
   // Di un cliente: tutte le sue email. Senza cliente: l'elenco delle conversazioni, senza i testi.
@@ -445,6 +448,25 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     return item
   }
 
+  // ── Per i workflow (flows.js): la bozza si prepara qui, ma la invia sempre l'utente ──
+
+  const lastSent = (customerId) => load().items.filter(i => i.status === 'sent' && String(i.customerId) === String(customerId)).sort((a, b) => a.sentAt.localeCompare(b.sentAt)).at(-1) || null
+  function prepare({ customer, template, flow }) {
+    const item = saveDraft(draftFrom({ customer, account: publicAccount(), template, previous: lastSent(customer.id) }))
+    item.flow = flow
+    save()
+    return item
+  }
+  const ofFlow = (runId, blockId) => load().items.find(i => i.flow?.runId === runId && i.flow.blockId === blockId) || null
+  function dropUntouched(id) {
+    const item = load().items.find(i => i.id === id)
+    if (item?.status !== 'draft' || item.updatedAt !== item.createdAt) return
+    state.items = state.items.filter(i => i !== item)
+    save()
+  }
+  const repliedSince = (customerId, since) => load().items.some(i => i.kind === 'reply' && String(i.customerId) === String(customerId) && i.createdAt > since)
+    || (inbox.byCustomer().get(String(customerId)) || []).some(m => m.dir === 'in' && !m.auto && !m.failed && m.date > since)
+
   // ── Il cliente ha risposto: i solleciti programmati si fermano ──
 
   function markReply(customerId) {
@@ -599,6 +621,8 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   return {
     snapshot, attention, setAccount, startLink, finishLink, linkStatus, removeAccount, testAccount, saveDraft, sendNow, scheduleAt, cancel, remove, resolve,
     markReply, undoReply, tick, keepAlive, exportHistory, importHistory, revision, markRead: inbox.markRead,
+    account: publicAccount, item: (id) => load().items.find(i => i.id === id) || null, prepare, ofFlow, dropUntouched, lastSent, repliedSince,
+    canTellReplies: async (now) => !inbox.isActive() || await inbox.sync({ now, force: true }) || !inbox.isActive(),
     sync: (options) => inbox.sync(options), checkInbox: (now) => inbox.maybeSync(now),
   }
 }

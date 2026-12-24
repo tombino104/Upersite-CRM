@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Clock, FileText, Send } from 'lucide-react';
+import { Clock, Send, Workflow } from 'lucide-react';
+import FieldText from './FieldText';
 import MailEditor from './MailEditor';
 import ConfirmLink from './ConfirmLink';
 import { mailCall, notifyMailChanged, clockLabel } from '../utils/mailClient';
-import { MAIL_PACKAGES, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress } from '../utils/mailTemplates';
+import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress } from '../utils/mailTemplates';
 
 const FOLLOWUP_DAYS = 5;
 
@@ -34,8 +35,8 @@ function useAutosave(draft) {
 
 // ── Preparazione di un'email ──
 
-// compact: versione della casella di posta, con destinatario e oggetto in una riga sola
-export default function MailComposer({ item, form, templates, account, tz, now, baseDate, initialAt, compact = false, onDone, onClose, onOpenMail }) {
+// Destinatario e oggetto stanno in una riga sola finché vanno bene
+export default function MailComposer({ item, form, templates, account, tz, now, baseDate, initialAt, onDone, onClose, onOpenMail }) {
     const [fields, setFields] = useState(() => ({
         to: item.to, subject: item.subject, body: item.body, attachments: item.attachments || [],
         templateId: item.templateId, templateName: item.templateName, kind: item.kind, packageId: item.packageId, stopOnReply: !!item.stopOnReply,
@@ -55,17 +56,17 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     // Un'email tolta dalla programmazione per modificarla tiene il suo orario
     const [when, setWhen] = useState(() => {
         if (initialAt && initialAt > now) return toServerClock(initialAt, tz);
-        return isFollowup && item.status === 'draft' ? dayChoices[1].clock : '';
+        return isFollowup && item.status === 'draft' && !item.flow ? dayChoices[1].clock : ''; // in un workflow l'attesa c'è già stata
     });
     const [custom, setCustom] = useState(() => !!when && !dayChoices.some(c => c.clock === when));
     const [saved, setSaved] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [askReplace, setAskReplace] = useState(null);
-    const [showDetails, setShowDetails] = useState(() => !compact || !isMailAddress(item.to) || !item.subject.trim());
-    const [showWhen, setShowWhen] = useState(() => !compact || !!initialAt || item.kind === 'followup');
+    const [showDetails, setShowDetails] = useState(() => !isMailAddress(item.to) || !item.subject.trim());
+    const [showWhen, setShowWhen] = useState(() => !!initialAt || (item.kind === 'followup' && !item.flow));
 
-    const data = useMemo(() => ({ customer: form, packageId: fields.packageId, signature: account.signature }), [form, fields.packageId, account.signature]);
+    const data = useMemo(() => ({ customer: form, packageId: fields.packageId, signature: account.signature, me: account.me }), [form, fields.packageId, account.signature, account.me]);
     // I campi [tra parentesi] si riempiono appena il dato c'è, anche se lo aggiungi dopo
     const subject = fillTemplate(fields.subject, data);
     const body = fillTemplate(fields.body, data);
@@ -80,7 +81,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
         draft.later(() => setSaved(true), e => setError(`Bozza non salvata: ${e.message}`));
     };
 
-    // ── Modello e pacchetto ──
+    // ── Modello ──
     const current = templates.find(t => t.id === fields.templateId);
     const untouched = !current
         ? !body.trim()
@@ -98,7 +99,6 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
         if (untouched) applyTemplate(template);
         else setAskReplace(template);
     };
-    const briefs = Object.keys(MAIL_PACKAGES).map(id => templates.find(t => t.kind === 'brief' && t.packageId === id)).filter(Boolean);
 
     // ── Allegati ──
     const customerFiles = (form.files || []).filter(f => f.storedPath && !fields.attachments.some(a => a.path === f.storedPath));
@@ -124,29 +124,8 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     };
 
     return (
-        <div className={`cm-compose${compact ? ' compact' : ''}`}>
-            {!compact && <div className="cm-track" aria-hidden="true">
-                <div className={current ? 'on' : ''}><i><Check size={15} /></i>Modello</div>
-                <hr className={current ? 'on' : ''} />
-                <div className={body.trim() && !missing.length ? 'on' : ''}><i><FileText size={15} /></i>Testo</div>
-                <hr className={ready ? 'on' : ''} />
-                <div className={ready ? 'on' : ''}><i><Send size={14} /></i>Invio</div>
-            </div>}
-
-            {compact ? null : fields.kind === 'brief' && briefs.length > 0 ? (
-                <div className="cm-chips" role="group" aria-label="Pacchetto">
-                    {briefs.map(t => (
-                        <button key={t.id} type="button" className={`cm-chip${t.id === fields.templateId ? ' on' : ''}`} aria-pressed={t.id === fields.templateId} onClick={() => chooseTemplate(t)}>
-                            {MAIL_PACKAGES[t.packageId].label}
-                        </button>
-                    ))}
-                </div>
-            ) : (
-                <select className="cm-field" aria-label="Modello" value={current ? fields.templateId : ''} onChange={e => chooseTemplate(templates.find(t => t.id === e.target.value))}>
-                    <option value="" disabled>Nessun modello</option>
-                    {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-            )}
+        <div className="cm-compose">
+            {item.flow && <div className="cm-flow"><Workflow size={13} aria-hidden="true" /> Dal workflow «{item.flow.name}»: va avanti quando la invii</div>}
             {askReplace && (
                 <div className="cm-missing" role="alert">
                     Hai modificato il testo: passando a «{askReplace.name}» lo perdi.
@@ -165,14 +144,13 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
             <datalist id={`to-list-${item.id}`}>{addresses.map(a => <option key={a} value={a} />)}</datalist>
 
             <label className="cm-label" htmlFor={`subject-${item.id}`}>Oggetto</label>
-            <input id={`subject-${item.id}`} className="cm-field" value={subject} onChange={e => change({ subject: e.target.value })} />
+            <FieldText id={`subject-${item.id}`} single value={subject} onChange={text => change({ subject: text })} actualValue={f => fieldValue(f, data)} />
 
             </>)}
 
-            {!compact && <label className="cm-label" htmlFor={`body-${item.id}`}>Testo</label>}
             <MailEditor
-                id={`body-${item.id}`} body={body} files={fields.attachments} customerFiles={customerFiles} rows={compact ? 4 : 10}
-                className={compact ? 'short' : ''} placeholder={compact ? 'Scrivi…' : ''} onChange={change}
+                id={`body-${item.id}`} body={body} files={fields.attachments} customerFiles={customerFiles}
+                className="short" placeholder="Scrivi… ( [ per inserire un dato )" onChange={change} actualValue={f => fieldValue(f, data)}
             />
 
             {missing.length > 0 && (
@@ -214,12 +192,10 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
                     {when ? <Clock size={16} /> : <Send size={16} />} {when ? `Programma per ${clockLabel(when)}` : 'Invia'}
                 </button>
                 {!showWhen && <button type="button" className="btn btn-secondary btn-icon-sm cm-later" title="Programma l'invio" aria-label="Programma l'invio" onClick={() => setShowWhen(true)}><Clock size={16} /></button>}
-                {compact && (
-                    <select className="cm-field cm-pick" aria-label="Usa un modello" value={current ? fields.templateId : ''} onChange={e => chooseTemplate(templates.find(t => t.id === e.target.value))}>
-                        <option value="" disabled>Modello…</option>
-                        {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </select>
-                )}
+                <select className="cm-field cm-pick" aria-label="Usa un modello" value={current ? fields.templateId : ''} onChange={e => chooseTemplate(templates.find(t => t.id === e.target.value))}>
+                    <option value="" disabled>Modello…</option>
+                    {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
                 <button type="button" className="cm-link muted" onClick={onClose}>Chiudi</button>
                 <ConfirmLink label="Elimina bozza" confirm="Elimina davvero" onConfirm={remove} />
                 <span className="cm-saved" role="status">{saved ? 'Bozza salvata' : 'Salvo…'}</span>

@@ -1,4 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
+import CustomerLogo from './CustomerLogo';
+import { logoOf } from '../utils/logo';
 
 export default function DataGridView({ customers, onClose }) {
     const [search, setSearch] = useState('');
@@ -74,7 +76,7 @@ export default function DataGridView({ customers, onClose }) {
 
                                 return (
                                     <tr key={c.id}>
-                                        <td style={{ fontWeight: 600 }}>{c.name}</td>
+                                        <td style={{ fontWeight: 600 }}><span className="name-with-logo">{logoOf(c) && <i><CustomerLogo customer={c} /></i>}{c.name}</span></td>
                                         <td style={{ color: 'var(--text-secondary)' }}>{c.company || '-'}</td>
                                         <td style={{ textAlign: 'center' }}>
                                             <span className={`status-pill pill-${c.status || 'prospect'}`}>

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { prepareLogo } from '../utils/logo';
 
 export default function UserProfileModal({ isOpen, onClose, userProfile, onUpdate }) {
     const [formData, setFormData] = useState({
@@ -43,19 +44,12 @@ export default function UserProfileModal({ isOpen, onClose, userProfile, onUpdat
     const handlePhotoUpload = (e) => {
         const file = e.target.files[0];
         if (file) {
-            if (file.size > 5 * 1024 * 1024) { // 5MB limit
-                alert('La foto non può superare i 5MB');
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                const base64 = event.target.result;
-                setPreviewUrl(base64);
-                setFormData(prev => ({ ...prev, photo: base64 }));
+            e.target.value = '';
+            prepareLogo(file).then(photo => {
+                setPreviewUrl(photo);
+                setFormData(prev => ({ ...prev, photo }));
                 setHasUnsavedChanges(true);
-            };
-            reader.readAsDataURL(file);
+            }, error => alert(error.message));
         }
     };
 

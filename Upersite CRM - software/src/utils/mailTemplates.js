@@ -24,23 +24,57 @@ function shortName(customer) {
   return String(customer.company || '').trim() ? name.split(/\s+/)[0] : name;
 }
 
-// L'ordine è quello dei pulsanti nell'editor dei modelli
+// Nome e cognome si distinguono solo se c'è anche l'azienda: altrimenti il nome può essere quello di un negozio
+function surname(customer) {
+  return String(customer.company || '').trim() ? String(customer.name || '').trim().split(/\s+/).slice(1).join(' ') : '';
+}
+
+const longDate = (date, options = { day: 'numeric', month: 'long', year: 'numeric' }) => new Intl.DateTimeFormat('it-IT', options).format(date);
+const inDays = (days) => { const date = new Date(); date.setDate(date.getDate() + days); return date; };
+const dayName = (days) => longDate(inDays(days), { weekday: 'long', day: 'numeric', month: 'long' });
+
+const paidTotal = (customer, paid) => (customer.installments || []).filter(i => !!i.paid === paid).reduce((sum, i) => sum + (parseFloat(i.amount) || 0), 0);
+const nextInstallment = (customer) => (customer.installments || []).filter(i => !i.paid && parseFloat(i.amount) > 0)
+  .sort((a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9')))[0];
+
+// Dati che si possono scrivere tra [parentesi]. L'ordine è quello dei pulsanti e dei suggerimenti.
+// value riceve { customer, packageId, signature, me }: me sono i tuoi dati (nome mittente, Gmail, profilo)
+const CARD = 'nella scheda cliente';
+const PAYMENTS = 'nelle rate, in Pagamenti';
+const PROFILE = 'nel tuo profilo';
 export const MAIL_FIELDS = [
-  { id: 'nome', label: 'Nome per il saluto', where: 'nella scheda cliente', value: ({ customer }) => shortName(customer) },
-  { id: 'nome-completo', label: 'Nome completo', where: 'nella scheda cliente', value: ({ customer }) => customer.name },
-  { id: 'azienda', label: 'Azienda', where: 'nella scheda cliente', value: ({ customer }) => customer.company },
-  { id: 'mail', label: 'Email', where: 'nella scheda cliente', value: ({ customer }) => customer.email },
-  { id: 'telefono', label: 'Telefono', where: 'nella scheda cliente', value: ({ customer }) => customer.phone },
-  { id: 'sito', label: 'Sito', where: 'nella scheda cliente', value: ({ customer }) => customer.website },
-  { id: 'nome-pacchetto', label: 'Nome del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId }) => MAIL_PACKAGES[packageId]?.label },
-  { id: 'pagine', label: 'Pagine del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId }) => MAIL_PACKAGES[packageId]?.pages },
-  { id: 'prezzo', label: 'Importo del preventivo', where: 'in Pagamenti (importo del preventivo)', value: ({ customer }) => euro(customer.quoteAmount) },
-  { id: 'firma', label: 'La tua firma', where: 'in Email → Casella', value: ({ signature }) => signature },
+  { id: 'nome', group: 'Cliente', label: 'Nome per il saluto', where: CARD, value: ({ customer }) => shortName(customer) },
+  { id: 'cognome', group: 'Cliente', label: 'Cognome (se c\'è anche l\'azienda)', where: CARD, value: ({ customer }) => surname(customer) },
+  { id: 'nome-completo', group: 'Cliente', label: 'Nome completo', where: CARD, value: ({ customer }) => customer.name },
+  { id: 'azienda', group: 'Cliente', label: 'Azienda', where: CARD, value: ({ customer }) => customer.company },
+  { id: 'attivita', group: 'Cliente', label: 'Azienda, o il nome se manca', where: CARD, value: ({ customer }) => customer.company || customer.name },
+  { id: 'mail', group: 'Cliente', label: 'Email', where: CARD, value: ({ customer }) => customer.email },
+  { id: 'telefono', group: 'Cliente', label: 'Telefono', where: CARD, value: ({ customer }) => customer.phone },
+  { id: 'indirizzo', group: 'Cliente', label: 'Indirizzo', where: CARD, value: ({ customer }) => customer.address },
+  { id: 'sito', group: 'Cliente', label: 'Sito', where: CARD, value: ({ customer }) => customer.website },
+  { id: 'nome-pacchetto', group: 'Lavoro', label: 'Nome del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId, customer }) => MAIL_PACKAGES[packageId || customer.packageType]?.label },
+  { id: 'pagine', group: 'Lavoro', label: 'Pagine del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId, customer }) => MAIL_PACKAGES[packageId || customer.packageType]?.pages },
+  { id: 'prezzo', group: 'Lavoro', label: 'Importo del preventivo', where: 'in Pagamenti (importo del preventivo)', value: ({ customer }) => euro(customer.quoteAmount) },
+  { id: 'prossima-rata', group: 'Pagamenti', label: 'Importo della prossima rata', where: PAYMENTS, value: ({ customer }) => euro(nextInstallment(customer)?.amount) },
+  { id: 'scadenza-rata', group: 'Pagamenti', label: 'Scadenza della prossima rata', where: PAYMENTS, value: ({ customer }) => { const day = nextInstallment(customer)?.dueDate; return /^\d{4}-\d{2}-\d{2}/.test(day || '') ? longDate(new Date(`${day.slice(0, 10)}T12:00`)) : ''; } },
+  { id: 'gia-pagato', group: 'Pagamenti', label: 'Totale già pagato', where: PAYMENTS, value: ({ customer }) => euro(paidTotal(customer, true)) },
+  { id: 'da-pagare', group: 'Pagamenti', label: 'Totale ancora da pagare', where: PAYMENTS, value: ({ customer }) => euro(paidTotal(customer, false)) },
+  { id: 'oggi', group: 'Date', label: 'Data di oggi', where: '', value: () => longDate(new Date()) },
+  { id: 'domani', group: 'Date', label: 'Domani (giorno e data)', where: '', value: () => dayName(1) },
+  { id: 'tra-3-giorni', group: 'Date', label: 'Tra 3 giorni (giorno e data)', where: '', value: () => dayName(3) },
+  { id: 'tra-una-settimana', group: 'Date', label: 'Tra una settimana (giorno e data)', where: '', value: () => dayName(7) },
+  { id: 'mese', group: 'Date', label: 'Mese in corso', where: '', value: () => longDate(new Date(), { month: 'long' }) },
+  { id: 'firma', group: 'Tu', label: 'La tua firma', where: 'in Email → Casella', value: ({ signature }) => signature },
+  { id: 'mio-nome', group: 'Tu', label: 'Il tuo nome', where: 'in Email → Casella', value: ({ me }) => me?.name },
+  { id: 'mia-azienda', group: 'Tu', label: 'La tua azienda', where: PROFILE, value: ({ me }) => me?.company },
+  { id: 'mio-telefono', group: 'Tu', label: 'Il tuo telefono', where: PROFILE, value: ({ me }) => me?.phone },
+  { id: 'mia-mail', group: 'Tu', label: 'La tua email', where: 'collegando Gmail', value: ({ me }) => me?.email },
 ];
 const FIELD_BY_ID = Object.fromEntries(MAIL_FIELDS.map(f => [f.id, f]));
 
 const TOKEN = /\[([a-zà-ù][a-zà-ù0-9 _-]{0,38})\]/gi;
-const normalize = (name) => name.trim().toLowerCase().replace(/[ _]+/g, '-');
+// "Già pagato", "gia_pagato" e "gia-pagato" sono lo stesso campo
+const normalize = (name) => name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ _]+/g, '-');
 
 // Foto dentro il testo: [foto 1] indica l'allegato con `photo: 1`
 export const photoToken = (n) => `[foto ${n}]`;
@@ -66,12 +100,40 @@ export function missingPhotos(text, files) {
   return [...new Set([...String(text || '').matchAll(PHOTO)].filter(m => !(files || []).some(f => f.photo === Number(m[1]))).map(m => m[0]))];
 }
 
-export function fillTemplate(text, data) {
-  return String(text || '').replace(TOKEN, (match, name) => {
-    const value = FIELD_BY_ID[normalize(name)]?.value(data);
-    const clean = value === undefined || value === null ? '' : String(value).trim();
-    return clean || match;
+const valueOfField = (field, data) => {
+  const value = field?.value({ ...data, customer: data?.customer || {} });
+  return value === undefined || value === null ? '' : String(value).trim();
+};
+export const fieldValue = (field, data) => valueOfField(field, data);
+
+// Mette i dati al posto dei campi. Quelli che mancano restano scritti, così si vede cosa completare;
+// con `empty` (attività e note dei workflow) si tolgono.
+export function fillTemplate(text, data, { empty = false } = {}) {
+  const filled = String(text || '').replace(TOKEN, (match, name) => {
+    const field = FIELD_BY_ID[normalize(name)];
+    return valueOfField(field, data) || (empty && field ? '' : match);
   });
+  return empty ? filled.replace(/ {2,}/g, ' ').trim() : filled;
+}
+
+// Testo diviso per colorarlo: { text }, { text, field: true, known } e, se richiesto, { mark: true } in una posizione
+export function splitFields(text, markAt = -1) {
+  const pieces = [];
+  const source = String(text || '');
+  const add = (from, to, extra) => {
+    if (!extra && markAt >= from && markAt < to) { add(from, markAt); pieces.push({ mark: true }); add(markAt, to, {}); return; }
+    if (to > from) pieces.push({ text: source.slice(from, to), ...extra });
+  };
+  let last = 0;
+  for (const match of source.matchAll(TOKEN)) {
+    const id = normalize(match[1]);
+    add(last, match.index);
+    if (match.index === markAt) pieces.push({ mark: true });
+    add(match.index, match.index + match[0].length, { field: true, known: !!FIELD_BY_ID[id] || /^foto-\d{1,2}$/.test(id) });
+    last = match.index + match[0].length;
+  }
+  add(last, source.length);
+  return pieces;
 }
 
 // Campi rimasti da riempire: finché ce n'è uno l'email non parte
@@ -162,6 +224,25 @@ Grazie,
 ];
 
 export const templatesOf = (settings) => (Array.isArray(settings?.mailTemplates) ? settings.mailTemplates : DEFAULT_TEMPLATES);
+
+// ── Preparare un'email ──
+
+// template: modello di partenza (facoltativo) · reply: email ricevuta a cui si risponde · previous: email a cui segue un sollecito
+export function draftFrom({ customer, account, template, reply, previous }) {
+    const packageId = template?.packageId || '';
+    const data = { customer, packageId, signature: account.signature, me: account.me };
+    const subject = String(reply?.subject || '').trim();
+    return {
+        customerId: customer.id,
+        to: reply ? reply.replyTo || reply.from.address : String(customer.email || '').trim(),
+        subject: reply ? (/^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.trim()) : fillTemplate(template?.subject, data),
+        body: fillTemplate(template?.body, data),
+        attachments: template?.attachments || [], templateId: template?.id || '', templateName: template?.name || '',
+        kind: template?.kind || 'other', packageId,
+        ...(reply ? { replyTo: reply.id } : {}),
+        ...(template?.kind === 'followup' && previous ? { afterId: previous.id, stopOnReply: true } : {}),
+    };
+}
 
 // ── Date con l'ora del server ──
 // Il browser può essere in un altro fuso (in viaggio): le ore mostrate e scelte sono sempre quelle del server.

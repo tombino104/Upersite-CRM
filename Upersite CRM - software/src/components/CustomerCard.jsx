@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Package, TriangleAlert } from 'lucide-react';
+import CustomerLogo from './CustomerLogo';
 
 const STATUS_LABELS = {
   prospect: 'Prospect',
@@ -48,11 +49,7 @@ export default function CustomerCard({ customer, onClick, index = 0 }) {
     >
       <div className="customer-card-top">
         <div className="customer-card-avatar">
-          {customer.logo ? (
-            <img src={customer.logo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} />
-          ) : (
-            (customer.name || '?').charAt(0).toUpperCase()
-          )}
+          <CustomerLogo customer={customer} />
         </div>
         <div className="customer-card-info">
           <h3 className="customer-card-name" title={customer.name || 'Senza nome'}>{customer.name || 'Senza nome'}</h3>

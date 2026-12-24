@@ -5,6 +5,7 @@ import { todayIso } from '../utils/subscriptions';
 import { noteTitle, toMarkdown } from '../utils/noteMarkdown';
 import { markdownToHtml } from '../utils/markdownToHtml';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
+import CustomerLogo from './CustomerLogo';
 
 /*
  * Vista telefono: solo lettura, pochi comandi. Non modifica niente: non riceve funzioni di salvataggio
@@ -80,7 +81,7 @@ function CustomerSheet({ customer, today, onBack }) {
             </div>
             <div className="m-sheet-body">
                 <div className="m-sheet-head">
-                    <div className="m-avatar big">{(customer.name || '?').trim().charAt(0).toUpperCase()}</div>
+                    <div className="m-avatar big"><CustomerLogo customer={customer} /></div>
                     <h1>{customer.name}</h1>
                     {customer.company && <div className="m-muted">{customer.company}</div>}
                     <div className="m-chips">
@@ -257,7 +258,7 @@ export default function MobileView({ customers, onOpenFull }) {
                             <div className="m-list">
                                 {filtered.map(c => (
                                     <button key={c.id} className="m-row m-tap" onClick={() => setSelectedId(c.id)}>
-                                        <div className="m-avatar">{(c.name || '?').trim().charAt(0).toUpperCase()}</div>
+                                        <div className="m-avatar"><CustomerLogo customer={c} /></div>
                                         <div className="m-row-main">
                                             <div className="m-row-title">{c.name}</div>
                                             <div className="m-row-sub">{STATUS_LABELS[c.status] || 'Prospect'}{c.company ? ` · ${c.company}` : ''}</div>

@@ -7,7 +7,7 @@ import {
 // L'ordine di questo elenco è la disposizione predefinita (da sinistra a destra)
 export const DOCK_ITEMS = [
   {
-    id: 'automations', title: 'Automazioni', colors: ['#7C3AED', '#6D28D9'], glow: '124, 58, 237', tilt: -5,
+    id: 'automations', title: 'Workflow', colors: ['#7C3AED', '#6D28D9'], glow: '124, 58, 237', tilt: -5,
     Icon: IconAutomations,
   },
   {

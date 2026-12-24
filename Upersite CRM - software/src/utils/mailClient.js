@@ -1,76 +1,30 @@
 // Email dal browser: parla con server/mail.js, che è l'unico a scrivere bozze, programmazione e storico.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
+import { apiCall, useAttention, useLiveState } from './liveClient';
 import { CRM_REQUEST_HEADERS } from './storage';
-import { fillTemplate } from './mailTemplates';
+import { viewFiles } from './fileViewer';
 
 // Qualcosa è cambiato nelle email: le altre schermate aperte si aggiornano
 export const MAIL_CHANGED_EVENT = 'crm-mail-changed';
 export const notifyMailChanged = () => window.dispatchEvent(new Event(MAIL_CHANGED_EVENT));
 
-export async function mailCall(route, body, options = {}) {
-    let response;
-    try {
-        response = await fetch(`/api/mail/${route}`, body === undefined ? undefined
-            : { method: 'POST', headers: CRM_REQUEST_HEADERS, body: JSON.stringify(body), ...options });
-    } catch {
-        throw new Error('Il server del CRM non risponde');
-    }
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(result.error || 'Operazione non riuscita'), { link: result.link });
-    return result;
-}
+export const mailCall = (route, body, options) => apiCall(`mail/${route}`, body, options);
 
-const FAST_MS = 1500; // un'email sta partendo
-const SLOW_MS = 20000;
+const EVENTS = [MAIL_CHANGED_EVENT];
+const isSending = state => state.items.some(i => i.status === 'sending' || (i.status === 'scheduled' && i.quick));
+export const useMail = customerId => useLiveState('mail', customerId, EVENTS, isSending);
+// Email da leggere o che aspettano una decisione
+export const useMailAttention = enabled => useAttention('mail', enabled, EVENTS);
 
-// Stato delle email (di un cliente, o di tutti senza customerId), tenuto aggiornato finché la schermata è aperta
-export function useMail(customerId) {
-    const [state, setState] = useState(null);
-    const [error, setError] = useState('');
-    const alive = useRef(true);
-    const revision = useRef(''); // ultima versione ricevuta: se non è cambiato niente il server non rimanda tutto
-
-    const load = useCallback(async (poll = false) => {
-        try {
-            const next = await mailCall(`state?${poll ? 'poll=1&' : ''}revision=${encodeURIComponent(revision.current)}&customer=${encodeURIComponent(customerId || '')}`);
-            if (!alive.current) return;
-            if (next.unchanged) setState(prev => ({ ...prev, now: next.now }));
-            else { revision.current = next.revision; setState(next); }
-            setError('');
-        } catch (e) {
-            if (alive.current) setError(e.message);
-        }
-    }, [customerId]);
-
-    const busy = !!state?.items.some(i => i.status === 'sending' || (i.status === 'scheduled' && i.quick));
+// Con una conversazione aperta si guarda più spesso se è arrivato qualcosa
+export function useMailSync(active) {
     useEffect(() => {
-        alive.current = true;
-        load();
-        const onChange = () => load();
-        window.addEventListener(MAIL_CHANGED_EVENT, onChange);
-        return () => { alive.current = false; window.removeEventListener(MAIL_CHANGED_EVENT, onChange); };
-    }, [load]);
-    useEffect(() => {
-        const timer = setInterval(() => { if (!document.hidden) load(true); }, busy ? FAST_MS : SLOW_MS);
-        return () => clearInterval(timer);
-    }, [load, busy]);
-
-    return { state, error, reload: load };
-}
-
-// Email da leggere o che aspettano una decisione: numero sul pulsante in basso
-export function useMailAttention(enabled) {
-    const [count, setCount] = useState(0);
-    useEffect(() => {
-        if (!enabled) return undefined;
-        let alive = true;
-        const check = () => mailCall('attention').then(r => { if (alive) setCount(r.count || 0); }, () => {});
+        if (!active) return undefined;
+        const check = () => { if (!document.hidden) mailCall('sync', {}).then(notifyMailChanged, () => {}); };
         check();
-        const timer = setInterval(() => { if (!document.hidden) check(); }, 60000);
-        window.addEventListener(MAIL_CHANGED_EVENT, check);
-        return () => { alive = false; clearInterval(timer); window.removeEventListener(MAIL_CHANGED_EVENT, check); };
-    }, [enabled]);
-    return count;
+        const timer = setInterval(check, 20000);
+        return () => clearInterval(timer);
+    }, [active]);
 }
 
 // "lun 28 dic, 09:00", con l'ora del server
@@ -113,31 +67,17 @@ export function statusText(item, tz) {
     }
 }
 
-// ── Preparare un'email ──
-
-// template: modello di partenza (facoltativo) · reply: email ricevuta a cui si risponde · previous: email a cui segue un sollecito
-export function draftFrom({ customer, account, template, reply, previous }) {
-    const packageId = template?.packageId || '';
-    const data = { customer, packageId, signature: account.signature };
-    const subject = String(reply?.subject || '').trim();
-    return {
-        customerId: customer.id,
-        to: reply ? reply.replyTo || reply.from.address : String(customer.email || '').trim(),
-        subject: reply ? (/^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.trim()) : fillTemplate(template?.subject, data),
-        body: fillTemplate(template?.body, data),
-        attachments: template?.attachments || [], templateId: template?.id || '', templateName: template?.name || '',
-        kind: template?.kind || 'other', packageId,
-        ...(reply ? { replyTo: reply.id } : {}),
-        ...(template?.kind === 'followup' && previous ? { afterId: previous.id, stopOnReply: true } : {}),
-    };
-}
-
 // ── Foto e allegati ──
 
 export const mailFileUrl = (file, download = false) => {
     if (String(file.path).startsWith('Preventivi/')) return `/api/quotes?path=${encodeURIComponent(file.path)}`;
     return `/api/mail/file?path=${encodeURIComponent(file.path)}&name=${encodeURIComponent(file.name)}${download ? '&download=1' : ''}`;
 };
+// Apre un allegato sopra al CRM; con le frecce si passa agli altri della stessa email
+export function viewMailFiles(files, file) {
+    const list = files.filter(f => f.path);
+    viewFiles(list.map(f => ({ name: f.name, url: mailFileUrl(f), downloadUrl: mailFileUrl(f, true) })), list.indexOf(file));
+}
 export const gmailUrl = (email, threadId) => `https://mail.google.com/mail/?authuser=${encodeURIComponent(email)}#all/${encodeURIComponent(threadId)}`;
 
 export async function uploadMailFile(blob, name) {

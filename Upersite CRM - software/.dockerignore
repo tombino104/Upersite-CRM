@@ -14,6 +14,7 @@ crm_push.json*
 crm_mcp.json*
 crm_mail.json*
 crm_inbox.json*
+crm_flows.json*
 Dati
 data
 backups

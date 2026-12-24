@@ -16,13 +16,16 @@ import UserProfileModal from './components/UserProfileModal';
 import TaskFilterModal from './components/TaskFilterModal';
 import TicketDashboardModal from './components/TicketDashboardModal';
 import AutomationEditor from './components/AutomationEditor/AutomationEditor';
+import FlowsModal from './components/Flows/FlowsModal';
 import RecentTransactionsModal from './components/RecentTransactionsModal';
 import CRMAnalyticsModal from './components/CRMAnalyticsModal';
 import MonitorModal from './components/MonitorModal';
+import FileViewer from './components/FileViewer';
 import CalculatorModal, { CUSTOMER_EXTERNAL_UPDATE } from './components/CalculatorModal';
 import LeadsModal from './components/LeadsModal';
 import ArchiveModal from './components/ArchiveModal';
 import ToolboxModal from './components/ToolboxModal';
+import { flowCall, useFlowsAttention } from './utils/flowsClient';
 import { useMailAttention } from './utils/mailClient';
 // La mappa (Leaflet) si carica solo quando la si apre
 const MapModal = lazy(() => import('./components/MapModal'));
@@ -293,7 +296,8 @@ export default function App() {
   const [showUserProfile, setShowUserProfile] = useState(false);
   const [showTaskFilter, setShowTaskFilter] = useState(false);
   const [showTicketDashboard, setShowTicketDashboard] = useState(false);
-  const [showAutomationEditor, setShowAutomationEditor] = useState(false);
+  const [showFlows, setShowFlows] = useState(false);
+  const [showAutomationEditor, setShowAutomationEditor] = useState(false); // vecchio editor a nodi
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showMonitor, setShowMonitor] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
@@ -306,6 +310,7 @@ export default function App() {
   const [mailCustomer, setMailCustomer] = useState(null); // conversazione da aprire per prima
   const [detailTab, setDetailTab] = useState(null); // scheda del cliente da aprire per prima
   const mailAttention = useMailAttention(isLoggedIn);
+  const flowsAttention = useFlowsAttention(isLoggedIn);
   const closeMail = useCallback(() => { setMailTab(null); setMailCustomer(null); }, []);
   const closeRoi = useCallback(() => setShowRoi(false), []);
   const [mapFocusId, setMapFocusId] = useState(null);
@@ -676,7 +681,8 @@ export default function App() {
 
   useInactivityTimeout(settings.inactivityTimeout || 5 * 60 * 1000, handleLogout);
 
-  const handleSave = (customer) => {
+  // flow: workflow scelto per un cliente nuovo, da avviare appena è salvato
+  const handleSave = (customer, flow) => {
     const customerTags = customer.tags || [];
     const newTags = customerTags.filter(t => !allTags.includes(t));
     if (newTags.length > 0) {
@@ -688,6 +694,10 @@ export default function App() {
       updateCustomer(customer.id, customer);
     } else {
       addCustomer(customer);
+      if (flow) {
+        flowCall('start', { workflowId: flow.id, name: flow.name, blocks: flow.blocks, customerIds: [customer.id] })
+          .catch(e => window.alert(`Il cliente è stato aggiunto, ma «${flow.name}» non è partito: ${e.message}`));
+      }
     }
     setSelectedCustomer(null);
     setShowNew(false);
@@ -1101,6 +1111,8 @@ export default function App() {
           initialTab={detailTab}
           onOpenMail={(tab, customerId = null) => { setMailCustomer(customerId); setMailTab(tab || 'inbox'); }}
           onOpenInCalculator={openInCalculator}
+          workflows={workflows}
+          onOpenFlows={() => setShowFlows(true)}
           onOpenMap={placeId => { setMapFocusId(placeId); setShowMap(true); }}
         />
       )}
@@ -1204,12 +1216,28 @@ export default function App() {
         <div className="app-backdrop" onClick={() => { setShowExportMenu(false); setShowClientMenu(false); setShowNotifications(false); setShowUserProfile(false); }} />
       )}
 
-      {/* Automation Editor */}
+      {showFlows && (
+        <FlowsModal
+          workflows={workflows}
+          workflowLogs={workflowLogs}
+          customers={allCustomers}
+          settings={settings}
+          tags={allTags}
+          onSave={saveWorkflow}
+          onDelete={deleteWorkflow}
+          onOpenOld={() => { setShowFlows(false); setShowAutomationEditor(true); }}
+          onMail={customerId => { setMailCustomer(customerId); setMailTab('inbox'); }}
+          onOpenCustomer={(customer, tab) => { setShowFlows(false); setDetailTab(tab); setSelectedCustomer(customer); }}
+          onClose={() => setShowFlows(false)}
+        />
+      )}
+
+      {/* Editor a nodi: solo per le automazioni che non si possono passare ai blocchi */}
       {showAutomationEditor && (
         <AutomationEditor
           isOpen={showAutomationEditor}
           onClose={() => setShowAutomationEditor(false)}
-          workflows={workflows}
+          workflows={workflows.filter(w => w.nodes)}
           workflowLogs={workflowLogs}
           onSaveWorkflow={saveWorkflow}
           onDeleteWorkflow={deleteWorkflow}
@@ -1250,6 +1278,8 @@ export default function App() {
           onClose={() => setShowToolbox(false)}
         />
       )}
+
+      <FileViewer />
 
       {mailTab && (
         <Suspense fallback={null}>
@@ -1345,9 +1375,9 @@ export default function App() {
       {/* Barra degli strumenti in basso: ordine e menu ⋯ si scelgono in Impostazioni → Pulsanti */}
       <FloatingDock
         layout={resolveDock(settings.dock)}
-        badges={{ mail: mailAttention }}
+        badges={{ mail: mailAttention, automations: flowsAttention }}
         actions={{
-          automations: () => setShowAutomationEditor(true),
+          automations: () => setShowFlows(true),
           monitor: () => setShowMonitor(true),
           analytics: () => setShowAnalytics(true),
           calculator: () => setShowCalculator(true),

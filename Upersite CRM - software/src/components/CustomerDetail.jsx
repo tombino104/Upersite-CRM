@@ -11,7 +11,10 @@ import SmartReportSection from './SmartReportSection';
 
 import TicketSection from './TicketSection';
 import CustomerMail from './CustomerMail';
+import CustomerFlows, { FlowForNew } from './Flows/CustomerFlows';
+import { LogoPicker } from './CustomerLogo';
 import TimesheetSection from './TimesheetSection';
+import { formatHours } from '../utils/timesheet';
 import MonitorStatusBadge from './MonitorStatusBadge';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
 import { SERVER_CHANGES_EVENT } from '../utils/storage';
@@ -24,10 +27,11 @@ import NotesGraphView from './NotesGraphView';
 
 import { FREQUENCIES, dueInstallments, upcomingDates, todayIso } from '../utils/subscriptions';
 import { generateId, sanitizePositiveNumber, formatBytes, saveFile, verifyMasterPassword, PACKAGES, ADDONS, uploadQuote, fetchQuoteDataUrl, deleteQuote } from '../utils/storage';
+import { viewFiles, viewKind } from '../utils/fileViewer';
 import { encryptSecret, decryptSecret } from '../utils/credentialVault';
 import { OPEN_STAGES, ARCHIVE_KINDS, DEFAULT_LEAD_SOURCES, DEFAULT_LOST_REASONS, stageOf, stageProbability, archiveKindLabel } from '../utils/leads';
 import { calculateNextDueDate } from '../utils/taskRecurrence';
-import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle } from 'lucide-react';
+import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, Workflow, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle } from 'lucide-react';
 // Mini mappa dell'attività collegata (Leaflet si carica solo se serve)
 const CustomerMapCard = lazy(() => import('./CustomerMapCard'));
 
@@ -1912,7 +1916,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
 });
 
-export default function CustomerDetail({ customer, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap, initialTab, onOpenMail }) {
+export default function CustomerDetail({ customer, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap, initialTab, onOpenMail, workflows = [], onOpenFlows }) {
 
     const [form, setForm] = useState(customer || {
 
@@ -1959,6 +1963,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
     const [archiveReason, setArchiveReason] = useState('');
 
     const [activeTab, setActiveTab] = useState(initialTab || 'general');
+    const [newFlow, setNewFlow] = useState(''); // cliente nuovo: workflow da avviare quando lo si aggiunge
     // Attività della Mappa collegate a questo cliente
     const mapPlaces = settings?.map?.places;
     const linkedPlaces = useMemo(
@@ -2007,8 +2012,6 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
     const [pendingStatus, setPendingStatus] = useState(null);
 
     const [isSaving, setIsSaving] = useState(false);
-
-    const [initialPreviewFile, setInitialPreviewFile] = useState(null);
 
     // Cartella da aprire nella tab File (link interni alle cartelle dalle note)
     const [initialFilesPath, setInitialFilesPath] = useState(null);
@@ -2061,9 +2064,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                 // Se è un file caricato nell'app, apri la preview come prima
 
-                setInitialPreviewFile(f);
-
-                setActiveTab('files');
+                viewFiles(f);
 
             }
 
@@ -2136,6 +2137,12 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
     }, []);
 
     const hasChanges = JSON.stringify({ ...form, newNote, newTag }) !== snapshot.current;
+
+    // Salva subito solo questi campi, senza passare da "Salva Modifiche"
+    const saveNow = updates => {
+        updateCustomer(form.id, updates);
+        window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id: form.id, updates } }));
+    };
 
     // Archivia / ripristina: il cliente resta nei dati, sparisce solo dalle viste attive
     const archiveNow = () => {
@@ -2235,7 +2242,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
             // Salva i dati immediatamente
 
-            onSave(form);
+            onSave(form, isNew ? workflows.find(w => w.id === newFlow) : undefined);
 
             // Aggiorna lo snapshot per riflettere il salvataggio
 
@@ -2519,6 +2526,8 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
         { id: 'mail', label: 'Email', icon: Mail },
 
+        ...(isNew ? [] : [{ id: 'flows', label: 'Workflow', icon: Workflow }]),
+
         { id: 'credentials', label: 'Accessi', icon: KeyRound, unread: getUnread(form.credentials) },
 
         { id: 'links', label: 'Link', icon: Link, unread: getUnread(form.links) },
@@ -2549,14 +2558,8 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                     const paid = installments.filter(i => i.paid).reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
 
-                    // Le ore si salvano subito nel cliente, come i preventivi
-                    const saveTimesheets = (timesheets) => {
-
-                        update('timesheets', timesheets);
-
-                        if (updateCustomer && form.id) updateCustomer(form.id, { timesheets });
-
-                    };
+                    // Le ore si salvano subito: chiudendo la scheda non c'è niente da confermare
+                    const saveTimesheets = (timesheets) => (isNew ? update('timesheets', timesheets) : saveNow({ timesheets }));
 
                     return (
 
@@ -2567,8 +2570,6 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
                             projectValue={parseFloat(form.quoteAmount) || sumInstallments}
                             paidAmount={paid}
                             estimatedHours={form.calcConfig?.hours?.total}
-                            estimatedRate={form.calcConfig?.margin?.rate}
-                            targetRate={form.calcConfig?.margin?.target}
                             onClose={() => setShowTimesheet(false)}
                         />
 
@@ -2582,7 +2583,13 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                     <div className="detail-header-left">
 
-                        <LogoAvatar logo={form.logo} name={form.name} onLogoChange={(logo) => update('logo', logo)} />
+                        <LogoPicker customer={form} onChange={logo => {
+                            update('logo', logo);
+                            // Si salva subito, senza passare da "Salva" (per un cliente nuovo entra nella scheda)
+                            if (isNew) return;
+                            updateCustomer(form.id, { logo });
+                            window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id: form.id, updates: { logo } } }));
+                        }} />
 
                         <div>
 
@@ -2650,17 +2657,15 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                         <button
 
-                            className="btn btn-ghost btn-icon"
+                            className="btn btn-ghost btn-icon detail-hours"
 
                             onClick={() => setShowTimesheet(true)}
 
-                            title="Fogli ore"
-
-                            style={{ fontSize: '0.9rem', color: 'var(--primary)' }}
+                            title="Ore lavorate: quanto guadagni all'ora"
 
                         >
 
-                            <Timer size={18} strokeWidth={1.75} aria-hidden="true" />
+                            <Timer size={18} strokeWidth={1.75} aria-hidden="true" /><span>{form.timesheets?.length ? formatHours(form.timesheets.reduce((sum, t) => sum + t.hours, 0)) : 'Ore'}</span>
 
                         </button>
 
@@ -2756,9 +2761,11 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                 {/* Body */}
 
-                <div className="modal-body detail-body">
+                <div className={`modal-body detail-body${activeTab === 'mail' ? ' detail-body-full' : ''}`}>
 
                     <>
+
+                        {isNew && activeTab === 'general' && <FlowForNew workflows={workflows} settings={settings} value={newFlow} onChange={setNewFlow} />}
 
                         {activeTab === 'general' && <GeneralSection form={form} update={update} updateWith={updateWith} formatPhone={formatPhone} onCompleteWithUnpaid={() => { setPendingStatus('completed'); setShowPaymentWarning(true); }} allTags={allTags} newTag={newTag} setNewTag={setNewTag} settings={settings} />}
 
@@ -2798,12 +2805,11 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
                                 isNew={isNew}
                                 settings={settings}
                                 onOpenMail={onOpenMail}
-                                onSetPackage={packageType => {
-                                    updateCustomer(form.id, { packageType });
-                                    window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id: form.id, updates: { packageType } } }));
-                                }}
+                                onUpdate={saveNow}
                             />
                         )}
+
+                        {activeTab === 'flows' && <CustomerFlows customer={form} workflows={workflows} settings={settings} tags={allTags} onGoTo={setActiveTab} onOpenFlows={onOpenFlows} />}
 
                         {activeTab === 'credentials' && (
 
@@ -2834,10 +2840,6 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
                                 confirmDelete={confirmDelete}
 
                                 filterOutQuotes={true}
-
-                                initialPreviewFile={initialPreviewFile}
-
-                                clearInitialPreviewFile={() => setInitialPreviewFile(null)}
 
                                 initialPath={initialFilesPath}
 
@@ -3277,62 +3279,6 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
                 </div>
 
             </div>
-
-        </div>
-
-    );
-
-}
-
-/* ── Logo/Avatar ── */
-
-function LogoAvatar({ logo, name, onLogoChange }) {
-
-    const fileRef = useRef(null);
-
-    const handleUpload = (e) => {
-
-        const file = e.target.files[0];
-
-        if (!file) return;
-
-        if (file.size > 500 * 1024) {
-
-            alert('Logo troppo grande (max 500KB)');
-
-            return;
-
-        }
-
-        const reader = new FileReader();
-
-        reader.onload = () => onLogoChange(reader.result);
-
-        reader.readAsDataURL(file);
-
-    };
-
-    return (
-
-        <div className="detail-avatar-wrapper" onClick={() => fileRef.current?.click()}>
-
-            {logo ? (
-
-                <img src={logo} alt="Logo" className="detail-avatar-img" />
-
-            ) : (
-
-                <div className="detail-avatar">
-
-                    {(name || '?').charAt(0).toUpperCase()}
-
-                </div>
-
-            )}
-
-            <div className="detail-avatar-overlay">📷</div>
-
-            <input ref={fileRef} type="file" accept="image/*" hidden onChange={handleUpload} />
 
         </div>
 
@@ -4515,7 +4461,7 @@ const LinksSection = React.memo(({ form, update, confirmDelete }) => {
 
 /* ── FILES ── */
 
-const FilesSection = React.memo(({ form, update, confirmDelete, filterOutQuotes, initialPreviewFile, clearInitialPreviewFile, initialPath, clearInitialPath }) => {
+const FilesSection = React.memo(({ form, update, confirmDelete, filterOutQuotes, initialPath, clearInitialPath }) => {
 
     const allFiles = form.files || [];
 
@@ -4525,23 +4471,9 @@ const FilesSection = React.memo(({ form, update, confirmDelete, filterOutQuotes,
 
     const folderRef = useRef(null);
 
-    const [previewFile, setPreviewFile] = useState(null);
-
     const [currentPath, setCurrentPath] = useState('');
 
     const [uploadProgress, setUploadProgress] = useState(null);
-
-    useEffect(() => {
-
-        if (initialPreviewFile) {
-
-            setPreviewFile(initialPreviewFile);
-
-            clearInitialPreviewFile();
-
-        }
-
-    }, [initialPreviewFile, clearInitialPreviewFile]);
 
     useEffect(() => {
 
@@ -5069,21 +5001,13 @@ const FilesSection = React.memo(({ form, update, confirmDelete, filterOutQuotes,
 
                 {visibleFiles.map((file, idx) => {
 
-                    const lowerName = (file.name || '').toLowerCase();
-
-                    const isImage = file.type && file.type.startsWith('image/');
-
-                    const isPdf = file.type === 'application/pdf';
-
-                    const isText = file.type && file.type.startsWith('text/');
-
-                    const isDocx = lowerName.endsWith('.docx');
-
-                    const isXlsx = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls');
-
                     const isFolderLink = file.isFolderLink;
 
-                    const canPreview = isImage || isPdf || isText || isDocx || isXlsx;
+                    const isImage = viewKind(file) === 'image';
+
+                    const canPreview = !isFolderLink && !!viewKind(file) && !!file.data;
+
+                    const preview = () => { const list = visibleFiles.filter(f => f.data && viewKind(f)); viewFiles(list, list.indexOf(file)); };
 
                     return (
 
@@ -5119,7 +5043,7 @@ const FilesSection = React.memo(({ form, update, confirmDelete, filterOutQuotes,
 
                                         }
 
-                                    } else if (canPreview) setPreviewFile(file);
+                                    } else if (canPreview) preview();
 
                                 }}>
 
@@ -5155,7 +5079,7 @@ const FilesSection = React.memo(({ form, update, confirmDelete, filterOutQuotes,
 
                                         }
 
-                                    } else if (canPreview) setPreviewFile(file);
+                                    } else if (canPreview) preview();
 
                                 }}>
 
@@ -5202,12 +5126,6 @@ const FilesSection = React.memo(({ form, update, confirmDelete, filterOutQuotes,
                 })}
 
             </div>
-
-            {previewFile && (
-
-                <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
-
-            )}
 
             <style>{`
 
@@ -6178,54 +6096,6 @@ const NotesSection = React.memo(({ form, update, confirmDelete, newNote, setNewN
     );
 });
 
-/* ── FILE PREVIEW MODAL ── */
-
-function FilePreviewModal({ file, onClose }) {
-
-    const isImage = file.type?.startsWith('image/');
-
-    const isPdf = file.type === 'application/pdf';
-
-    const isText = file.type?.startsWith('text/');
-
-    return (
-
-        <div className="modal-overlay" style={{ zIndex: 1100 }} onClick={onClose}>
-
-            <div className="modal-content" style={{ maxWidth: '90vw', maxHeight: '90vh', background: '#000' }} onClick={e => e.stopPropagation()}>
-
-                <div style={{ position: 'absolute', top: '10px', right: '10px', zIndex: 10 }}>
-
-                    <button className="btn btn-ghost btn-icon" onClick={onClose} style={{ color: '#fff', background: 'rgba(0,0,0,0.5)' }}>✕</button>
-
-                </div>
-
-                <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto' }}>
-
-                    {isImage && <img src={file.data} alt={file.name} style={{ maxWidth: '100%', maxHeight: '100%' }} />}
-
-                    {isPdf && <iframe src={file.data} title={file.name} style={{ width: '100%', height: '80vh', border: 'none' }} />}
-
-                    {isText && (
-
-                        <div style={{ padding: '40px', background: '#fff', color: '#000', width: '100%', minHeight: '100%', whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
-
-                            {file.data}
-
-                        </div>
-
-                    )}
-
-                </div>
-
-            </div>
-
-        </div>
-
-    );
-
-}
-
 /* ── ADVANCED INSTALLMENT MODAL ── */
 
 function AdvancedInstallmentModal({ quoteAmount, currentTotal, onConfirm, onClose, defaultCount = 3 }) {
@@ -6706,8 +6576,6 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
 
     const quotes = (form.files || []).filter(f => f.isQuote);
 
-    const [previewFile, setPreviewFile] = useState(null);
-
     const [busy, setBusy] = useState(false);
 
     const [confirmId, setConfirmId] = useState(null);
@@ -6819,19 +6687,15 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
 
     const withData = async (file) => file.data ? file : { ...file, data: await fetchQuoteDataUrl(file.storedPath) };
 
-    const openPreview = async (file) => {
+    const openPreview = (file) => {
 
-        try {
+        const list = quotes.map(q => ({ name: q.name, type: q.type, data: q.data, url: q.data ? '' : `/api/quotes?path=${encodeURIComponent(q.storedPath)}` }));
 
-            setPreviewFile(await withData(file));
-
-        } catch (err) {
-
-            alert(err.message);
-
-        }
+        viewFiles(list, quotes.indexOf(file));
 
     };
+
+
 
     const downloadFile = async (file) => {
 
@@ -6946,12 +6810,6 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
             </div>
 
             <input ref={fileRef} type="file" accept=".pdf,.docx" multiple hidden onChange={handleUpload} />
-
-            {previewFile && (
-
-                <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
-
-            )}
 
             <style>{`
 

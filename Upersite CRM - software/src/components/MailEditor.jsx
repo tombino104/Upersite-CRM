@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, ImagePlus, Paperclip, Pencil, X } from 'lucide-react';
+import FieldText from './FieldText';
 import MailText from './MailText';
-import { mailFileUrl, preparePhoto, uploadMailFile } from '../utils/mailClient';
+import { mailFileUrl, preparePhoto, uploadMailFile, viewMailFiles } from '../utils/mailClient';
 import { photoToken } from '../utils/mailTemplates';
 
 // Testo di un'email con foto e allegati: lo usano la scrittura delle email e i modelli.
@@ -12,7 +13,7 @@ const FILE_TYPES = '.pdf,.docx,.xlsx,.pptx,.odt,.ods,.txt,.csv,.zip,.jpg,.jpeg,.
 // Toglie il segno di una foto, con la riga che occupava
 const withoutToken = (body, n) => body.replace(new RegExp(`\\n?\\[foto ${n}\\]`, 'gi'), '');
 
-export default function MailEditor({ id, body, files, onChange, customerFiles = [], rows = 10, placeholder, className = '', textRef, onFocus }) {
+export default function MailEditor({ id, body, files, onChange, customerFiles = [], placeholder, className = '', textRef, onFocus, actualValue }) {
     const own = useRef(null);
     const area = textRef || own;
     const photoInput = useRef(null);
@@ -74,9 +75,9 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
     return (
         <>
             {showPreview ? <div className={`cm-field cm-preview ${className}`}><MailText text={body} files={files} /></div> : (
-                <textarea
-                    id={id} ref={area} className={`cm-field ${className}${over ? ' over' : ''}`} rows={rows} value={body} placeholder={placeholder} onFocus={onFocus}
-                    onChange={e => onChange({ body: e.target.value })}
+                <FieldText
+                    id={id} textRef={area} className={`cm-text ${className}${over ? ' over' : ''}`} value={body} placeholder={placeholder} onFocus={onFocus} actualValue={actualValue}
+                    onChange={text => onChange({ body: text })}
                     onPaste={e => { const images = imagesOf(e.clipboardData); if (images.length) { e.preventDefault(); add(images, true); } }}
                     onDragOver={e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); setOver(true); } }}
                     onDragLeave={() => setOver(false)} onDrop={drop}
@@ -86,7 +87,7 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
                 <div className="cm-photos">
                     {photos.map(f => (
                         <div key={f.photo} className="cm-photo">
-                            <img src={mailFileUrl(f)} alt={f.name} />
+                            <button type="button" className="cm-photo-open" title="Ingrandisci" onClick={() => viewMailFiles(photos, f)}><img src={mailFileUrl(f)} alt={f.name} /></button>
                             {isPlaced(f) ? <span>foto {f.photo}</span>
                                 : <button type="button" className="cm-link" title="Non è nel testo: partirebbe come allegato" onClick={() => onChange({ body: withTokens(body, [f.photo]) })}>Metti nel testo</button>}
                             <button type="button" className="cm-photo-x" aria-label={`Togli la foto ${f.photo}`} onClick={() => onChange({ attachments: files.filter(x => x !== f), body: withoutToken(body, f.photo) })}><X size={13} /></button>
@@ -97,7 +98,7 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
             <div className="cm-files">
                 {others.map(a => (
                     <span key={a.path} className="cm-file">
-                        <span title={a.name}>{a.name}</span>
+                        <button type="button" className="cm-file-open" title={`Apri ${a.name}`} onClick={() => viewMailFiles(others, a)}>{a.name}</button>
                         <button type="button" aria-label={`Togli ${a.name}`} onClick={() => onChange({ attachments: files.filter(x => x !== a) })}><X size={14} /></button>
                     </span>
                 ))}

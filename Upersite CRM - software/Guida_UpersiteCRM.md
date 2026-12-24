@@ -58,34 +58,35 @@ Al primo avvio crei il **nome utente** e la **password master**. È l'unica chia
 - **«X clienti ▾»** accanto al nome: elenco rapido dei clienti, più profilo utente e calendario.
 - **🔍 Ricerca** (premi **Spazio** per andarci): cerca per nome, azienda, email, pacchetto e **tag** (anche scrivendo `#tag`).
 - **🔔 Notifiche**: todo in scadenza o scaduti, rate scadute o in scadenza nei prossimi 3 giorni.
-- **Pulsanti tondi in basso:** ⚡ Automazioni, 🟩 Monitoraggio siti, 📊 Panoramica business, 🧮 Calcolatore preventivi, 📈 Calcolatore ROI, 🧲 Pipeline prospect, ✉️ Email, 🗺️ Mappa attività, 📦 Archivio clienti, 🔧 Cassetta degli attrezzi; ✨ in basso a destra l'Assistente AI.
+- **Pulsanti tondi in basso:** ⚡ Workflow, 🟩 Monitoraggio siti, 📊 Panoramica business, 🧮 Calcolatore preventivi, 📈 Calcolatore ROI, 🧲 Pipeline prospect, ✉️ Email, 🗺️ Mappa attività, 📦 Archivio clienti, 🔧 Cassetta degli attrezzi; ✨ in basso a destra l'Assistente AI.
 
 ---
 
 ## ⚙️ 4. La scheda cliente
 
-Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se chiudi senza salvare te lo chiede); preventivi, fogli ore e configurazione del calcolatore si salvano subito.
+Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se chiudi senza salvare te lo chiede); logo, preventivi, ore lavorate e configurazione del calcolatore si salvano subito. Foto e documenti si aprono sopra al CRM.
 
-1. **Logo:** clic sul tondo colorato per assegnare il logo dell'azienda.
+1. **Logo:** clic sul riquadro colorato, o trascinaci un'immagine, per mettere il logo o una foto. Si vede anche nelle liste e nella posta.
 2. **Finanza:** totale del preventivo e rate con le scadenze. Prima di eliminare una rata, un file, un link o una credenziale il CRM chiede conferma.
 3. **Configurazione:** mostra in sola lettura la configurazione creata con il calcolatore (voci, sconto, IVA, totale, ore stimate, redditività). Per cambiarla: **🧮 Apri nel calcolatore**, modifica e premi di nuovo «Aggiungi al cliente».
 4. **File:** archivia documenti del cliente (es. carta d'identità); vedi quanto spazio occupano.
 5. **Note:** appunti in Markdown con anteprima dal vivo (titoli, grassetto, elenchi, checklist, tabelle, immagini), collegamenti tra note con `[[`, data e ora di salvataggio.
 6. **Più email:** "+ Aggiungi email" sotto il campo Email; tutti gli indirizzi sono cercabili.
 7. **Stato dei preventivi:** per ogni preventivo scegli *In attesa*, *Accettato* o *Rifiutato*.
-8. **Fogli ore (⏱️):** tabella delle ore lavorate con grafici, filtro per periodo, export CSV/PDF e **guadagno €/ora**. Se c'è una configurazione del calcolatore mostra anche le ore stimate e quelle residue (o lo sforamento).
+8. **Ore lavorate (⏱️):** ogni volta che lavori per il cliente segni quanto; il CRM divide il valore del progetto per le ore e ti dice **quanto guadagni all'ora**. Se c'è un preventivo del calcolatore mostra anche le ore previste e quelle che restano. Grafico, PDF ed Excel sono in fondo.
+9. **Email e Workflow:** la posta con quel cliente e i workflow in corso, dentro la sua scheda.
 
 > **Calcolatore preventivi (🧮):** scegli pacchetto, funzioni e «Lavoro e spese in più» (ricerca, studio, marca da bollo); le ore si sommano da sole. Con **Aggiungi al cliente** scegli il cliente: la configurazione va nella scheda Configurazione, l'importo del preventivo si aggiorna (te lo chiede) e puoi allegare il PDF/Word tra i preventivi del cliente. Listini (prezzi e ore), voci in più, costi dello studio e guadagno minimo si gestiscono in Impostazioni → Calcolatore. Ogni preventivo salvato mantiene i prezzi, le ore e i costi usati.
 
-> **Calcolatore ROI (📈):** mostra quanto ti rende ogni lavoro, dagli importi, dai fogli ore e dalle spese.
+> **Calcolatore ROI (📈):** mostra quanto ti rende ogni lavoro, dagli importi, dalle ore lavorate e dalle spese.
 
-> **Email (✉️):** il pulsante in basso apre la posta con i clienti a tutto schermo: leggi le risposte e rispondi da lì. Le email si riconoscono dagli indirizzi nelle schede; in Gmail quelle nuove passano sotto l'etichetta **CRM** e le altre il CRM non le apre. Nella scheda del cliente, tab **Email**, prepari il brief del suo pacchetto dal modello, lo rileggi e lo invii o lo programmi. In email e modelli puoi mettere foto e allegati. I dati tra parentesi quadre (`[nome]`, `[nome-pacchetto]`…) si riempiono dalla scheda. I solleciti si fermano da soli quando il cliente risponde. Le email passano dal tuo Gmail, collegato con l'accesso di Google. Casella e modelli si impostano dal pulsante Email in basso; gli orari sono quelli del server e le email partono anche con il CRM chiuso.
+> **Email (✉️):** il pulsante in basso apre la posta con i clienti a tutto schermo: leggi le risposte e rispondi da lì. Le email si riconoscono dagli indirizzi nelle schede; in Gmail quelle nuove passano sotto l'etichetta **CRM** e le altre il CRM non le apre. Nella scheda del cliente, tab **Email**, prepari il brief del suo pacchetto dal modello, lo rileggi e lo invii o lo programmi. In email e modelli puoi mettere foto e allegati. I dati tra parentesi quadre (`[nome]`, `[prossima-rata]`…) si riempiono dalla scheda: scrivi `[` e te li suggerisce. I solleciti si fermano da soli quando il cliente risponde. Le email passano dal tuo Gmail, collegato con l'accesso di Google. Casella e modelli si impostano dal pulsante Email in basso; gli orari sono quelli del server e le email partono anche con il CRM chiuso.
 
 > **Mappa attività (🗺️):** sposta la mappa e premi **Cerca qui** (o **Scegli area**) per trovare le attività della zona da OpenStreetMap. Per ognuna segni se l'hai fatta tu, se ha già un sito o se non ce l'ha, e la colleghi a un cliente o la trasformi in prospect. Cliccando un comune puoi cercare in tutto il suo territorio. Se una ricerca fallisce l'area non viene segnata come cercata: riprova dopo qualche minuto.
 
 > **Cassetta degli attrezzi (🔧):** link ai tool online (🧰 Attrezzi) e a guide e risorse (📚 Documenti), con categorie, note e ⭐ per tenerli in alto. Finiscono in ogni backup.
 
-> **Automazioni (⚡):** quelle a tempo (a un'ora, in una data o a intervalli) girano **sul server**: partono anche con il CRM chiuso, una volta sola, secondo il fuso orario del server (`TZ`, predefinito Europe/Rome). Se il server si riavvia, un orario saltato viene recuperato entro un'ora. Quelle legate a un evento partono dalla finestra in cui l'evento succede. Le attese durano al massimo 5 minuti. L'esito di ogni esecuzione, anche di un backup, è nel registro dell'automazione.
+> **Workflow (⚡):** una fila di passaggi (email, attese, to-do, note, cambi di stato, «Se… allora…») che prepari una volta e applichi ai clienti che vuoi, anche mentre ne crei uno nuovo. Ogni cliente ha la sua copia, che puoi personalizzare. Possono anche partire da soli, per esempio con un cliente nuovo o a un'ora fissa. Le email vengono solo preparate: partono quando premi **Invia**. Girano **sul server**, anche con il CRM chiuso, secondo il suo fuso orario (`TZ`, predefinito Europe/Rome). Le automazioni di prima continuano a funzionare.
 
 > **Clienti completati:** quando un cliente passa a "Completato", i suoi todo spariscono dall'elenco e dalla matrice di Eisenhower.
 
@@ -95,7 +96,7 @@ Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se ch
 
 Imposta la **cartella dei backup** in Impostazioni → Backup e dati (es. un disco esterno). Il CRM ci crea **una cartella per giorno** (`gg-mm-aa`) e dentro **una cartella per ogni backup** (`hh-mm-ss`), con il file dati di quell'ora, i Preventivi, il Calcolatore e le altre cartelle di `Dati`. Più backup nello stesso giorno non si mescolano: ognuno ha il suo file e le sue copie.
 
-**Quando si fa un backup:** con **💾 Crea Backup Ora** nelle Impostazioni, con **⋯ → Termina sessione di lavoro**, da un'automazione, e sempre prima di un ripristino.
+**Quando si fa un backup:** con **💾 Crea Backup Ora** nelle Impostazioni, con **⋯ → Termina sessione di lavoro**, da un workflow, e sempre prima di un ripristino.
 
 **Per tornare indietro:** Impostazioni → Backup e dati → **♻️ Ripristina da un backup…**, scegli giorno e ora, poi **Ripristina tutto** oppure **Solo alcuni clienti**, scrivi la password master e ricarica. Prima del ripristino il CRM salva lo stato attuale, quindi puoi sempre annullare.
 
