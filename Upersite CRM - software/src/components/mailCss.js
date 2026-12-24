@@ -291,7 +291,32 @@ const MAIL_CSS = `
   .ml-list button { flex-shrink: 0; white-space: nowrap; padding: 7px 11px; }
   .ml-list .btn { margin-top: 0; }
 }
+.qq > b { font-size: .95rem; }
+.qq .btn { display: inline-flex; align-items: center; gap: 7px; }
+.qq .btn:disabled { opacity: .45; cursor: not-allowed; }
+.qq-own { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.qq-file { display: flex; align-items: center; gap: 8px; min-width: 0; height: 32px; padding: 0 12px; border: none; border-radius: 10px; background: var(--bg-input); color: inherit; font: inherit; font-size: .82rem; cursor: pointer; }
+.qq-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qq-file svg { flex-shrink: 0; color: var(--primary); }
+.qq-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.qq-or { flex-basis: 100%; font-size: .8rem; color: var(--text-secondary); }
+.qq-choice { min-width: 104px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.qq-choice:hover { background: var(--bg-hover); }
+.qq-choice.on { border-color: var(--primary); background: var(--primary-ghost); }
+.qq-choice b, .qq-choice span { display: block; }
+.qq-choice b { font-size: .86rem; }
+.qq-choice span { margin-top: 1px; font-size: .82rem; color: var(--text-secondary); }
+.qq-off { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .82rem; color: var(--text-secondary); }
+.qq-off .cm-field { width: 90px; }
+.cm-file .cm-file-open:disabled { cursor: default; text-decoration: none; }
+.sq-people label.fix { cursor: default; }
+.sq-people label > .btn { flex-shrink: 0; margin-left: auto; }
+.sq-new .cm-pick, .ml-list .cm-pick { max-width: 210px; }
 @media (max-width: 600px) {
+  .qq-choices { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .qq-choice { min-width: 0; padding: 8px 12px; }
+  .qq-or, .qq-choice.saved { grid-column: 1 / -1; }
+  .qq-choice.saved { display: flex; justify-content: space-between; }
   .ml-tabs svg { display: none; }
   .ml-tabs button { padding: 0 2px !important; font-size: .78rem !important; }
   .cm-field, .cm-files select { font-size: 16px; }

@@ -4,10 +4,12 @@ import ConfirmLink from './ConfirmLink';
 import CustomerLogo from './CustomerLogo';
 import FieldText from './FieldText';
 import MailEditor from './MailEditor';
+import QuickQuote from './QuickQuote';
 import { SequencePlan, SequenceRun } from './SequenceParts';
 import { startSequence } from '../utils/mailClient';
+import { customerQuote } from '../utils/mailTemplates';
 import { generateId } from '../utils/storage';
-import { DEFAULT_SEQUENCES, aboutSequence, customerProblem, needsYou, newSequence, newStep, runsOf, sequenceProblem, waitText } from '../utils/sequences';
+import { DEFAULT_SEQUENCES, aboutSequence, customerProblem, needsYou, newSequence, newStep, runsOf, sendsQuote, sequenceProblem, waitText } from '../utils/sequences';
 
 // Scheda "Sequenze" della finestra Email: si scrivono le email una volta, si avviano sui clienti e poi partono da sole.
 
@@ -99,24 +101,36 @@ function Editor({ sequence, templates, running, onChange, onStart, onCopy, onDel
 
 // ── Avvio su uno o più clienti ──
 
-function StartForm({ sequence, customers, busyIds, state, onDone, onBack, onOpenAccount }) {
+function StartForm({ sequence, customers, settings, busyIds, state, onDone, onBack, onOpenAccount, onUpdateCustomer, onCustomizeQuote }) {
+    const [quoting, setQuoting] = useState(''); // cliente a cui creare il preventivo che manca
     const [chosen, setChosen] = useState([]);
     const [query, setQuery] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const { account, now, tz } = state;
     const problems = useMemo(() => new Map(customers.map(c => [c.id, busyIds.has(String(c.id)) ? 'ha già una sequenza in corso' : customerProblem(sequence, { customer: c, account, now, tz })])), [customers, busyIds, sequence, account, now, tz]);
+    const noQuote = c => sendsQuote(sequence) && !busyIds.has(String(c.id)) && !!c.email && !customerQuote(c);
+    const rank = c => (!problems.get(c.id) ? 0 : noQuote(c) ? 1 : 2);
     const words = query.trim().toLowerCase();
     const list = customers.filter(c => !words || `${c.name} ${c.company} ${c.email}`.toLowerCase().includes(words))
-        .sort((a, b) => !!problems.get(a.id) - !!problems.get(b.id) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        .sort((a, b) => rank(a) - rank(b) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     const toggle = id => setChosen(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
     const unable = !account.ready ? 'Per avviarla collega Gmail.' : sequence.stopOnReply && !account.canRead ? 'Ricollega Gmail: senza leggere le risposte la sequenza non saprebbe quando fermarsi.' : '';
     const start = async () => {
         setBusy(true);
         setError('');
-        try { onDone(await startSequence(sequence, chosen)); } catch (e) { setError(e.message); setBusy(false); }
+        try { onDone(await startSequence(sequence, customers.filter(c => chosen.includes(c.id)))); } catch (e) { setError(e.message); setBusy(false); }
     };
     const first = customers.find(c => c.id === chosen[0]);
+    const target = customers.find(c => c.id === quoting);
+    if (target) {
+        return (
+            <div className="sq">
+                <QuickQuote customer={target} settings={settings} label="Crea" onUpdateCustomer={onUpdateCustomer} onCustomize={onCustomizeQuote}
+                    onCancel={() => setQuoting('')} onReady={updated => { setQuoting(''); if (!customerProblem(sequence, { customer: updated, account, now, tz })) toggle(target.id); }} />
+            </div>
+        );
+    }
     return (
         <div className="sq">
             <div className="sq-top">
@@ -129,10 +143,11 @@ function StartForm({ sequence, customers, busyIds, state, onDone, onBack, onOpen
                 {list.map(c => {
                     const problem = problems.get(c.id);
                     return (
-                        <label key={c.id} className={problem ? 'off' : ''}>
+                        <label key={c.id} className={!problem ? '' : noQuote(c) ? 'fix' : 'off'}>
                             <input type="checkbox" disabled={!!problem} checked={chosen.includes(c.id)} onChange={() => toggle(c.id)} />
                             <i><CustomerLogo customer={c} letters={2} /></i>
                             <span><b>{nameOf(c)}</b><small>{problem || c.email}</small></span>
+                            {problem && noQuote(c) && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setQuoting(c.id)}>Crea preventivo</button>}
                         </label>
                     );
                 })}
@@ -153,7 +168,7 @@ function StartForm({ sequence, customers, busyIds, state, onDone, onBack, onOpen
 
 const RECENT = 20;
 
-export default function MailSequences({ sequences, templates, state, customers, onChange, onOpenCustomer, onOpenAccount }) {
+export default function MailSequences({ sequences, templates, settings, state, customers, onUpdateCustomer, onCustomizeQuote, onChange, onOpenCustomer, onOpenAccount }) {
     const [view, setView] = useState({ name: 'list' }); // { name: 'list' | 'edit' | 'start', id, back }
     const [result, setResult] = useState(null);
     const byId = useMemo(() => new Map(customers.map(c => [String(c.id), c])), [customers]);
@@ -163,6 +178,7 @@ export default function MailSequences({ sequences, templates, state, customers, 
     const ended = runs.filter(r => r.status !== 'active').slice(0, RECENT);
     const busyIds = useMemo(() => new Set(runs.filter(r => r.status === 'active').map(r => r.customerId)), [runs]);
     const current = sequences.find(s => s.id === view.id);
+    const examples = DEFAULT_SEQUENCES.filter(d => !sequences.some(s => s.id === d.id));
     const list = () => setView({ name: 'list' });
     const put = sequence => { onChange([...sequences, sequence]); setResult(null); setView({ name: 'edit', id: sequence.id }); };
 
@@ -177,7 +193,7 @@ export default function MailSequences({ sequences, templates, state, customers, 
     }
     if (view.name === 'start' && current) {
         return (
-            <StartForm sequence={current} customers={reachable} busyIds={busyIds} state={state} onOpenAccount={onOpenAccount}
+            <StartForm sequence={current} customers={reachable} settings={settings} onUpdateCustomer={onUpdateCustomer} onCustomizeQuote={onCustomizeQuote} busyIds={busyIds} state={state} onOpenAccount={onOpenAccount}
                 onBack={() => setView({ name: view.back || 'list', id: current.id })} onDone={r => { setResult({ ...r, name: current.name }); list(); }} />
         );
     }
@@ -204,7 +220,12 @@ export default function MailSequences({ sequences, templates, state, customers, 
             })}
             <div className="ml-actions sq-new">
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => put(newSequence())}><Plus size={15} /> Nuova sequenza</button>
-                {!sequences.length && <button type="button" className="cm-link" onClick={() => onChange(DEFAULT_SEQUENCES)}>Rimetti quelle iniziali</button>}
+                {examples.length > 0 && (
+                    <select className="cm-field cm-pick" value="" aria-label="Aggiungi un esempio" onChange={e => { onChange([...sequences, examples.find(s => s.id === e.target.value)]); setResult(null); }}>
+                        <option value="" disabled>Aggiungi un esempio…</option>
+                        {examples.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                )}
             </div>
             {active.length > 0 && <><h4>In corso ({active.length})</h4>{active.map(row)}</>}
             {ended.length > 0 && <><h4>Finite</h4>{ended.map(row)}</>}

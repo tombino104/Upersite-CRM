@@ -4,7 +4,7 @@
 //   afterId: l'email precedente · stopOnReply: si ferma tutto se il cliente risponde
 // Se un'email parte più tardi del previsto si spostano anche le successive, così le distanze restano quelle volute.
 import crypto from 'crypto'
-import { clockAfterDays } from '../src/utils/mailTemplates.js'
+import { clockAfterDays, customerQuote, needsQuote } from '../src/utils/mailTemplates.js'
 
 const MAX_STEPS = 20
 const MAX_CUSTOMERS = 200
@@ -78,18 +78,25 @@ export function createSequences({ items, save, makeItem, check, account, findCus
     const ids = [...new Set((Array.isArray(input.customerIds) ? input.customerIds : []).map(String))]
     if (!ids.length) throw fail('Scegli almeno un cliente')
     if (ids.length > MAX_CUSTOMERS) throw fail(`Al massimo ${MAX_CUSTOMERS} clienti alla volta`)
+    const sendsQuote = steps.some(s => needsQuote(s.attachments))
+    const quotes = input.quotes // l'ultimo preventivo che il browser ha già, cliente per cliente
     const started = []
     const skipped = []
     for (const id of ids) {
       const customer = findCustomer(id)
+      const quote = customerQuote(customer)?.storedPath || ''
       let reason = ''
+      // Il salvataggio del browser arriva un attimo dopo: non deve partire il preventivo di prima
+      const unsaved = !customer || (!!quotes && String(quotes[id] || '') !== quote)
       if (!customer) reason = 'non è ancora salvato nel CRM'
       else if (customer.archivedAt) reason = 'è archiviato'
       else if (activeOf(id)) reason = `ha già in corso «${activeOf(id).seq.name}»`
+      else if (sendsQuote && !quote && !unsaved) reason = 'manca il preventivo'
+      else if (unsaved) reason = 'le ultime modifiche non sono ancora salvate'
       else {
         try { items().push(...prepare(customer, { seq, steps, stopOnReply }, now)); started.push(id) } catch (e) { reason = e.message }
       }
-      if (reason) skipped.push({ customerId: id, reason, ...(customer ? {} : { unsaved: true }) })
+      if (reason) skipped.push({ customerId: id, reason, ...(unsaved ? { unsaved: true } : {}) })
     }
     if (started.length) save()
     return { started, skipped }

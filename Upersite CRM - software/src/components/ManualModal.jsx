@@ -159,8 +159,18 @@ Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti sc
 - **Orari:** valgono quelli del server, e le email partono anche con il CRM chiuso. Se il server era spento e sono passate più di 3 ore, l'email resta ferma e ti chiede conferma.
 - **Da controllare:** Gmail non ha confermato l'invio. Guarda in Posta inviata e premi **È partita** o **Non è partita**: il CRM non la rimanda da solo, per non mandarla due volte.
 
+### Preventivo in pochi clic
+1. Nella conversazione con il cliente premi **Preventivo**.
+2. Scegli il pacchetto, con lo sconto se serve, e premi **Crea e prepara l'email**.
+3. Rileggi e premi **Invia**.
+
+Prezzi, voci e PDF sono quelli del calcolatore. Il preventivo finisce anche nella scheda del cliente, con importo e pacchetto. Per aggiungere funzioni premi **Personalizza nel calcolatore**: quando hai finito, **Aggiungi al cliente** e poi **Scrivi l'email**.
+
+- **Se c'è già un preventivo** puoi mandare quello, con **Usa questo**, o crearne uno nuovo.
+- **Nei modelli e nelle sequenze** il pulsante **Preventivo** allega l'ultimo preventivo di ogni cliente, esclusi quelli rifiutati. Se manca, l'email non parte e il CRM ti propone di crearlo.
+
 ### Sequenze
-Una fila di email già pronte che partono da sole, a distanza di giorni. Le trovi in **Email → Sequenze**: ce ne sono tre da cui partire, e puoi crearne altre.
+Una fila di email già pronte che partono da sole, a distanza di giorni. Le trovi in **Email → Sequenze**: ce ne sono alcune da cui partire, e puoi crearne altre. **Invia preventivo** manda il preventivo e poi due solleciti. Se non la vedi, scegli **Aggiungi un esempio…**.
 1. Premi **Modifica** per cambiare testi, foto e giorni tra un'email e l'altra. Si salva da solo.
 2. Premi **Avvia** e scegli uno o più clienti. Prima di confermare vedi cosa riceve il cliente e quando.
 3. Da lì in poi non devi fare altro.

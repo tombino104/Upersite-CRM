@@ -30,7 +30,7 @@ function Row({ row, customer, selected, tz, onSelect }) {
     );
 }
 
-export default function MailInbox({ state, customers, settings, customerId, onSelect, onOpenCustomer, onOpenAccount, onUpdateCustomer }) {
+export default function MailInbox({ state, customers, settings, customerId, onSelect, action, onActionDone, onOpenCustomer, onOpenAccount, onUpdateCustomer, onCustomizeQuote }) {
     const [query, setQuery] = useState('');
     const [onlyUnread, setOnlyUnread] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
@@ -84,7 +84,7 @@ export default function MailInbox({ state, customers, settings, customerId, onSe
                 </div>
             </aside>
             {selected ? (
-                <MailConversation key={selected.id} customer={selected} settings={settings} onBack={() => onSelect(null)} onOpenCustomer={onOpenCustomer} onOpenAccount={onOpenAccount} onUpdateCustomer={onUpdateCustomer} />
+                <MailConversation key={selected.id} customer={selected} settings={settings} onBack={() => onSelect(null)} onOpenCustomer={onOpenCustomer} onOpenAccount={onOpenAccount} onUpdateCustomer={onUpdateCustomer} action={action} onActionDone={onActionDone} onCustomizeQuote={onCustomizeQuote} />
             ) : (
                 <section className="mb-main mb-blank"><MessageCircleReply size={30} aria-hidden="true" /><p>Scegli una conversazione</p></section>
             )}

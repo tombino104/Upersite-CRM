@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, ImagePlus, Paperclip, Pencil, X } from 'lucide-react';
+import { Eye, FileText, ImagePlus, Paperclip, Pencil, X } from 'lucide-react';
 import FieldText from './FieldText';
 import MailText from './MailText';
 import { mailFileUrl, preparePhoto, uploadMailFile, viewMailFiles } from '../utils/mailClient';
-import { photoToken } from '../utils/mailTemplates';
+import { QUOTE_SLOT, photoToken } from '../utils/mailTemplates';
 
 // Testo di un'email con foto e allegati: lo usano la scrittura delle email e i modelli.
 // Una foto sta nel testo come [foto 1]; si può incollare, trascinare o scegliere.
@@ -97,13 +97,14 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
             )}
             <div className="cm-files">
                 {others.map(a => (
-                    <span key={a.path} className="cm-file">
-                        <button type="button" className="cm-file-open" title={`Apri ${a.name}`} onClick={() => viewMailFiles(others, a)}>{a.name}</button>
+                    <span key={a.path || 'quote'} className="cm-file">
+                        <button type="button" className="cm-file-open" disabled={!a.path} title={`Apri ${a.name}`} onClick={() => viewMailFiles(others, a)}>{a.name}</button>
                         <button type="button" aria-label={`Togli ${a.name}`} onClick={() => onChange({ attachments: files.filter(x => x !== a) })}><X size={14} /></button>
                     </span>
                 ))}
                 <button type="button" className="cm-chip cm-tool" disabled={busy || showPreview} onClick={() => photoInput.current?.click()}><ImagePlus size={15} /> Foto</button>
                 <button type="button" className="cm-chip cm-tool" disabled={busy} onClick={() => fileInput.current?.click()}><Paperclip size={15} /> Allegato</button>
+                {!files.some(f => f.quote) && <button type="button" className="cm-chip cm-tool" disabled={busy} title="Allega l'ultimo preventivo del cliente" onClick={() => onChange({ attachments: [...files, QUOTE_SLOT] })}><FileText size={15} /> Preventivo</button>}
                 {customerFiles.length > 0 && (
                     <select className="cm-field" value="" aria-label="Allega un file della scheda" onChange={e => {
                         const file = customerFiles.find(f => f.storedPath === e.target.value);

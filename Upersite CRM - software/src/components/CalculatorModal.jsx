@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { generateId, uploadQuote } from '../utils/storage';
+import { calcConfigFrom, saveQuoteFile } from '../utils/quickQuote';
 import { getActiveListino, CALC_PACKAGE_NAMES } from '../utils/calcListino';
 import { getCalcCosts, getWorks, calcSettingsFromBackup } from '../utils/calcCosts';
 
@@ -17,7 +17,7 @@ function notifyCustomerUpdate(id, updates) {
     window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id, updates } }));
 }
 
-export default function CalculatorModal({ open, onClose, customers, settings, updateSettings, updateCustomer, onOpenSettings, onOpenCustomer, request, onRequestDone, settingsOpen }) {
+export default function CalculatorModal({ open, onClose, customers, settings, updateSettings, updateCustomer, onOpenSettings, onOpenCustomer, onSendQuote, request, onRequestDone, settingsOpen }) {
     const [mounted, setMounted] = useState(false);
     const iframeRef = useRef(null);
     const [attach, setAttach] = useState(null); // payload ricevuto dal calcolatore
@@ -165,6 +165,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                     customers={customers}
                     updateCustomer={updateCustomer}
                     getApi={() => apiRef.current}
+                    onSendQuote={c => { setAttach(null); onSendQuote(c); }}
                     onOpenCustomer={c => { setAttach(null); onClose(); onOpenCustomer(c); }}
                     onClose={() => setAttach(null)}
                 />
@@ -240,7 +241,7 @@ function Toggle({ checked, onChange, title, children }) {
     );
 }
 
-function AttachToCustomerDialog({ payload: initialPayload, customers, updateCustomer, getApi, onOpenCustomer, onClose }) {
+function AttachToCustomerDialog({ payload: initialPayload, customers, updateCustomer, getApi, onOpenCustomer, onSendQuote, onClose }) {
     const [payload, setPayload] = useState(initialPayload);
     const suggestedId = useMemo(() => guessCustomer(customers, initialPayload.quote.client)?.id || null, [customers, initialPayload]);
     const sorted = useMemo(() => {
@@ -292,15 +293,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                 data = api.getPayload() || payload;
                 setPayload(data);
             }
-            const calcConfig = {
-                attachedAt: new Date().toISOString(),
-                configName: data.configName || null,
-                config: data.config,
-                quote: data.quote,
-                hours: data.hours,
-                margin: data.margin,
-                quoteFileId: null,
-            };
+            const calcConfig = calcConfigFrom(data);
             const updates = { calcConfig };
             if (data.config.state.package) updates.packageType = data.config.state.package;
             if (updateAmount) updates.quoteAmount = String(round2(data.quote.totals.total));
@@ -327,13 +320,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
         try {
             const added = [];
             for (const kind of kinds) {
-                const f = await api.makeFile(kind);
-                const storedPath = await uploadQuote(f.blob, f.name, customer.name);
-                added.push({
-                    id: generateId(), name: f.name, size: f.blob.size, type: f.blob.type,
-                    storedPath, uploadedAt: new Date().toISOString(), isQuote: true, quoteStatus: 'pending',
-                    fromCalculator: true,
-                });
+                added.push(await saveQuoteFile(api, kind, customer.name));
             }
             // Cliente aggiornato (dopo il primo passaggio): i file e la config appena salvata
             const latest = customers.find(c => c.id === customer.id) || customer;
@@ -511,8 +498,9 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                         </div>
                         <div className="ca-foot">
                             <span className="ca-foot-hint" />
-                            <button className="btn btn-secondary" onClick={onClose}>Torna al calcolatore</button>
-                            <button className="btn btn-primary" onClick={() => onOpenCustomer(customer)}>Apri scheda cliente</button>
+                            <button className="btn btn-secondary" onClick={onClose}>Chiudi</button>
+                            <button className={`btn ${doneFiles.length ? 'btn-secondary' : 'btn-primary'}`} onClick={() => onOpenCustomer(customer)}>Apri scheda</button>
+                            {doneFiles.length > 0 && <button className="btn btn-primary" onClick={() => onSendQuote(customer)}>Scrivi l&apos;email</button>}
                         </div>
                     </>
                 )}

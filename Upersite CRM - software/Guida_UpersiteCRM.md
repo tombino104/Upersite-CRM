@@ -74,7 +74,7 @@ Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se ch
 6. **Più email:** "+ Aggiungi email" sotto il campo Email; tutti gli indirizzi sono cercabili.
 7. **Stato dei preventivi:** per ogni preventivo scegli *In attesa*, *Accettato* o *Rifiutato*.
 8. **Ore lavorate (⏱️):** ogni volta che lavori per il cliente segni quanto; il CRM divide il valore del progetto per le ore e ti dice **quanto guadagni all'ora**. Se c'è un preventivo del calcolatore mostra anche le ore previste e quelle che restano. Grafico, PDF ed Excel sono in fondo.
-9. **Email:** la posta con quel cliente e la sequenza in corso, dentro la sua scheda.
+9. **Email:** la posta con quel cliente e la sequenza in corso, dentro la sua scheda. Con **Preventivo** scegli il pacchetto e l'email è pronta con il PDF allegato.
 
 > **Calcolatore preventivi (🧮):** scegli pacchetto, funzioni e «Lavoro e spese in più» (ricerca, studio, marca da bollo); le ore si sommano da sole. Con **Aggiungi al cliente** scegli il cliente: la configurazione va nella scheda Configurazione, l'importo del preventivo si aggiorna (te lo chiede) e puoi allegare il PDF/Word tra i preventivi del cliente. Listini (prezzi e ore), voci in più, costi dello studio e guadagno minimo si gestiscono in Impostazioni → Calcolatore. Ogni preventivo salvato mantiene i prezzi, le ore e i costi usati.
 

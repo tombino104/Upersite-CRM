@@ -4,7 +4,7 @@ import FieldText from './FieldText';
 import MailEditor from './MailEditor';
 import ConfirmLink from './ConfirmLink';
 import { mailCall, notifyMailChanged, clockLabel } from '../utils/mailClient';
-import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress } from '../utils/mailTemplates';
+import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress, needsQuote, withQuote } from '../utils/mailTemplates';
 
 const FOLLOWUP_DAYS = 5;
 
@@ -36,7 +36,7 @@ function useAutosave(draft) {
 // ── Preparazione di un'email ──
 
 // Destinatario e oggetto stanno in una riga sola finché vanno bene
-export default function MailComposer({ item, form, templates, account, tz, now, baseDate, initialAt, onDone, onClose, onOpenMail }) {
+export default function MailComposer({ item, form, templates, account, tz, now, baseDate, initialAt, onDone, onClose, onOpenMail, onNeedQuote }) {
     const [fields, setFields] = useState(() => ({
         to: item.to, subject: item.subject, body: item.body, attachments: item.attachments || [],
         templateId: item.templateId, templateName: item.templateName, kind: item.kind, packageId: item.packageId, stopOnReply: !!item.stopOnReply,
@@ -71,9 +71,11 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     const subject = fillTemplate(fields.subject, data);
     const body = fillTemplate(fields.body, data);
     const missing = unfilledFields(subject, body);
-    const missingPics = missingPhotos(body, fields.attachments);
+    const attachments = withQuote(fields.attachments, form);
+    const noQuote = needsQuote(attachments);
+    const missingPics = missingPhotos(body, attachments);
 
-    const draft = useAutosave({ id: item.id, ...fields, subject, body });
+    const draft = useAutosave({ id: item.id, ...fields, subject, body, attachments });
     const change = changes => {
         setFields(prev => ({ ...prev, ...changes }));
         setSaved(false);
@@ -101,9 +103,9 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     };
 
     // ── Allegati ──
-    const customerFiles = (form.files || []).filter(f => f.storedPath && !fields.attachments.some(a => a.path === f.storedPath));
+    const customerFiles = (form.files || []).filter(f => f.storedPath && !attachments.some(a => a.path === f.storedPath));
     const addresses = [form.email, ...(form.extraEmails || [])].map(m => String(m || '').trim()).filter(isMailAddress);
-    const ready = account.ready && isMailAddress(fields.to.trim()) && subject.trim() && body.trim() && !missing.length && !missingPics.length;
+    const ready = account.ready && isMailAddress(fields.to.trim()) && subject.trim() && body.trim() && !missing.length && !missingPics.length && !noQuote;
 
     const submit = async () => {
         setBusy(true);
@@ -149,7 +151,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
             </>)}
 
             <MailEditor
-                id={`body-${item.id}`} body={body} files={fields.attachments} customerFiles={customerFiles}
+                id={`body-${item.id}`} body={body} files={attachments} customerFiles={customerFiles}
                 className="short" placeholder="Scrivi… ( [ per inserire un dato )" onChange={change} actualValue={f => fieldValue(f, data)}
             />
 
@@ -164,6 +166,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
                 </div>
             )}
 
+            {noQuote && <div className="cm-missing" role="status">Manca il preventivo di {form.name || 'questo cliente'}. <button type="button" className="cm-link" onClick={onNeedQuote}>Crealo adesso</button></div>}
             {missingPics.length > 0 && <div className="cm-missing" role="status">Manca la foto per <b>{missingPics.join(', ')}</b>: aggiungila o togli il segno dal testo.</div>}
 
             {showWhen && (<>

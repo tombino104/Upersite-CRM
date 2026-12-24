@@ -34,6 +34,7 @@ export default function MailText({ text = '', quoted = '', files = [], gmail }) 
             {loose.length > 0 && (
                 <div className="mt-files">
                     {loose.map((f, i) => {
+                        if (f.quote && !f.path) return <span key={i} className="mt-file"><Paperclip size={14} /> <span>{f.name}</span></span>;
                         if (!f.path) return <a key={i} className="mt-file" href={gmail ? gmailUrl(gmail.email, gmail.threadId) : undefined} target="_blank" rel="noopener noreferrer" title="Allegato grande di una vecchia email: è rimasto in Gmail"><Paperclip size={14} /> <span>{f.name}</span> <small>in Gmail</small></a>;
                         if (isImage(f)) return <button key={i} type="button" className="mt-thumb" title={f.name} onClick={() => viewMailFiles(files, f)}><img src={mailFileUrl(f)} alt={f.name} loading="lazy" /></button>;
                         return <button key={i} type="button" className="mt-file" title={f.name} onClick={() => viewMailFiles(files, f)}><Paperclip size={14} /> <span>{f.name}</span> <small>{size(f.size)}</small></button>;

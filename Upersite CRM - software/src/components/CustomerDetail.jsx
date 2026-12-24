@@ -11,6 +11,7 @@ import SmartReportSection from './SmartReportSection';
 
 import TicketSection from './TicketSection';
 import CustomerMail from './CustomerMail';
+import MasterPasswordInput from './MasterPasswordInput';
 import { LogoPicker } from './CustomerLogo';
 import TimesheetSection from './TimesheetSection';
 import { formatHours } from '../utils/timesheet';
@@ -2804,6 +2805,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
                                 onUpdate={saveNow}
                                 sequence={newSequence}
                                 onSequence={setNewSequence}
+                                onCustomizeQuote={onOpenInCalculator}
                             />
                         )}
 
@@ -3204,11 +3206,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                                     </div>
 
-                                    <input
-
-                                        type="password"
-
-                                        className="input"
+                                    <form onSubmit={e => e.preventDefault()}><MasterPasswordInput
 
                                         value={deletePassword}
 
@@ -3228,7 +3226,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                                         }}
 
-                                    />
+                                    /></form>
 
                                     <div style={{ display: 'flex', gap: '6px' }}>
 
@@ -4207,9 +4205,7 @@ const CredentialsSection = React.memo(({ form, update, updateWith, confirmDelete
 
                 <form onSubmit={handleUnlock} style={{ maxWidth: '300px', margin: '0 auto' }}>
 
-                    <input
-
-                        type="password"
+                    <MasterPasswordInput
 
                         className={`input ${error ? 'input-error' : ''}`}
 

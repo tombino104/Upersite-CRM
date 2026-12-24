@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import MasterPasswordInput from './MasterPasswordInput';
 import { CRM_REQUEST_HEADERS, verifyMasterPassword, applyBrowserPrefs, getBrowserPrefs } from '../utils/storage';
 import { analyzeFolder, uploadCandidate, discardStage } from '../utils/folderRestore';
 
@@ -315,8 +316,8 @@ export default function RestoreModal({ onClose }) {
                             puoi sempre tornare indietro. I file non vengono mai cancellati.
                         </div>
                         <div className="rs-foot-actions">
-                            <input type="password" className="input" placeholder="Password master" value={password}
-                                onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && canRestore) restore(); }} />
+                            <form onSubmit={e => e.preventDefault()} style={{ display: 'contents' }}><MasterPasswordInput placeholder="Password master" value={password}
+                                onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && canRestore) restore(); }} /></form>
                             <button className="btn btn-secondary" onClick={close} disabled={busy || !!uploading}>Annulla</button>
                             <button className="btn btn-primary" onClick={restore} disabled={!canRestore}>
                                 {busy ? 'Ripristino…' : mode === 'all' ? 'Ripristina' : `Ripristina ${picked.length || ''} client${picked.length === 1 ? 'e' : 'i'}`}

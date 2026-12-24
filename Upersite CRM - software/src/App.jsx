@@ -26,7 +26,7 @@ import ArchiveModal from './components/ArchiveModal';
 import ToolboxModal from './components/ToolboxModal';
 import MailToast from './components/MailToast';
 import { useMailAlerts } from './utils/mailAlerts';
-import { startWhenSaved } from './utils/mailClient';
+import { startSequence } from './utils/mailClient';
 // La mappa (Leaflet) si carica solo quando la si apre
 const MapModal = lazy(() => import('./components/MapModal'));
 const RoiModal = lazy(() => import('./components/RoiModal'));
@@ -309,9 +309,10 @@ export default function App() {
   const [mailCustomer, setMailCustomer] = useState(null); // conversazione da aprire per prima
   const [detailTab, setDetailTab] = useState(null); // scheda del cliente da aprire per prima
   const [mailKey, setMailKey] = useState(0); // aprendo da un avviso la finestra Email riparte da quel cliente
-  const openMailOf = customerId => { setMailCustomer(customerId); setMailTab('inbox'); setMailKey(k => k + 1); };
+  const [mailAction, setMailAction] = useState('');
+  const openMailOf = (customerId, action = '') => { setMailCustomer(customerId); setMailAction(action); setMailTab('inbox'); setMailKey(k => k + 1); };
   const mailAlerts = useMailAlerts(isLoggedIn, openMailOf);
-  const closeMail = useCallback(() => { setMailTab(null); setMailCustomer(null); }, []);
+  const closeMail = useCallback(() => { setMailTab(null); setMailCustomer(null); setMailAction(''); }, []);
   const closeRoi = useCallback(() => setShowRoi(false), []);
   const [mapFocusId, setMapFocusId] = useState(null);
   // Configurazione da aprire nel calcolatore ("Apri nel calcolatore" dalla scheda cliente)
@@ -695,7 +696,8 @@ export default function App() {
     } else {
       addCustomer(customer);
       if (sequence) {
-        startWhenSaved(sequence, customer.id)
+        startSequence(sequence, [customer])
+          .then(({ skipped }) => { if (skipped.length) throw new Error(skipped[0].reason); })
           .catch(e => window.alert(`Il cliente è stato aggiunto, ma la sequenza «${sequence.name}» non è partita: ${e.message}`));
       }
     }
@@ -765,6 +767,12 @@ export default function App() {
             key={mailKey}
             initialTab={mailTab}
             initialCustomer={mailCustomer}
+            initialAction={mailAction}
+            onCustomizeQuote={c => {
+              closeMail();
+              if (isPhone && !phoneFull) choosePhoneFull(true);
+              openInCalculator(c);
+            }}
             customers={allCustomers}
             settings={settings}
             onChangeTemplates={mailTemplates => updateSettings({ mailTemplates })}
@@ -1365,6 +1373,7 @@ export default function App() {
         updateCustomer={updateCustomer}
         onOpenSettings={openSettingsFromCalculator}
         onOpenCustomer={openCustomerFromCalculator}
+        onSendQuote={c => { closeCalculator(); openMailOf(c.id, 'quote'); }}
         request={calcRequest}
         onRequestDone={clearCalcRequest}
         settingsOpen={showSettings}

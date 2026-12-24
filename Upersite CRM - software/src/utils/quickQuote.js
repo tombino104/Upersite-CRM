@@ -1,0 +1,43 @@
+// Preventivo veloce: usa la pagina del calcolatore, nascosta, così prezzi, voci e PDF sono gli stessi.
+import { generateId, uploadQuote } from './storage';
+import { getActiveListino } from './calcListino';
+import { getCalcCosts, getWorks } from './calcCosts';
+
+const LOAD_MS = 20000;
+const nothing = () => {};
+
+// Apre una copia nascosta del calcolatore: { ready → api della pagina, close }. Non tocca quella che stai usando
+export function openHiddenCalculator(settings) {
+    const frame = document.createElement('iframe');
+    Object.assign(frame, { title: 'Calcolatore', tabIndex: -1 });
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:800px;border:0;visibility:hidden';
+    const ready = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Il calcolatore non risponde: riprova')), LOAD_MS);
+        // La pagina lo cerca sul suo iframe prima che in window.UpersiteCalcHost
+        frame.crmHost = {
+            getListino: () => getActiveListino(settings), getCosts: () => getCalcCosts(settings.calc), getWorks: () => getWorks(settings.calc || {}),
+            saveCalcSettings: nothing, restoreCalcSettings: nothing, attachToCustomer: nothing, openSettings: nothing,
+            ready: api => { clearTimeout(timer); resolve(api); },
+        };
+    });
+    frame.src = '/calcolatore/index.html';
+    document.body.appendChild(frame);
+    return { ready, close: () => frame.remove() };
+}
+
+// ── Dal calcolatore alla scheda del cliente ──
+
+export const quoteTotal = (payload) => Math.round((Number(payload.quote.totals.total) || 0) * 100) / 100;
+
+export const calcConfigFrom = (payload, quoteFileId = null) => ({
+    attachedAt: new Date().toISOString(), configName: payload.configName || null, config: payload.config,
+    quote: payload.quote, hours: payload.hours, margin: payload.margin, quoteFileId,
+});
+
+// Genera il file (pdf o docx) e lo mette nella cartella Preventivi: restituisce la voce per customer.files
+export async function saveQuoteFile(api, kind, customerName) {
+    const { blob, name } = await api.makeFile(kind);
+    const storedPath = await uploadQuote(blob, name, customerName);
+    return { id: generateId(), name, size: blob.size, type: blob.type, storedPath, uploadedAt: new Date().toISOString(), isQuote: true, quoteStatus: 'pending', fromCalculator: true };
+}

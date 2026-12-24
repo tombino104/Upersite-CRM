@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import MasterPasswordInput from './MasterPasswordInput';
 import { CRM_REQUEST_HEADERS } from '../utils/storage';
 
 async function call(action, body) {
@@ -69,11 +70,11 @@ export default function McpSettings() {
                     </div>
 
                     {!status.enabled ? (
-                        <div className="detail-group">
+                        <form className="detail-group" onSubmit={e => { e.preventDefault(); if (password && !busy) toggle(true); }}>
                             <label className="input-label" htmlFor="mcp-password">Password per confermare</label>
-                            <input id="mcp-password" type="password" className="input" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" />
+                            <MasterPasswordInput id="mcp-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" />
                             <button type="button" className="btn btn-primary" disabled={busy || !password} style={{ marginTop: '8px' }} onClick={() => toggle(true)}>Accendi il server MCP</button>
-                        </div>
+                        </form>
                     ) : (
                         <>
                             {newToken && (
@@ -105,7 +106,7 @@ export default function McpSettings() {
                                         <option value={7}>7 giorni</option><option value={30}>30 giorni</option><option value={90}>90 giorni</option><option value={365}>1 anno</option>
                                     </select>
                                 </div>
-                                <input type="password" className="input" value={password} onChange={e => setPassword(e.target.value)} placeholder="Password per confermare" autoComplete="current-password" aria-label="Password per confermare" />
+                                <MasterPasswordInput value={password} onChange={e => setPassword(e.target.value)} placeholder="Password per confermare" aria-label="Password per confermare" />
                                 <button type="submit" className="btn btn-primary" disabled={busy || !password || name.trim().length < 2}>Crea chiave</button>
                             </form>
 

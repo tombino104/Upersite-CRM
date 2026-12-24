@@ -3,7 +3,7 @@
 // days: giorni dopo l'email precedente (per la prima: dopo l'avvio, 0 = subito) · subject vuoto: risponde all'email precedente
 // Le email vere le crea e le manda il server (server/mailSequences.js).
 import { generateId } from './ids';
-import { clockAfterDays, fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields } from './mailTemplates';
+import { QUOTE_TEMPLATE, clockAfterDays, fillAllButDates, fillDates, isMailAddress, missingPhotos, needsQuote, unfilledFields, withQuote } from './mailTemplates';
 
 const step = (id, days, subject, body) => ({ id, days, subject, body, attachments: [] });
 
@@ -35,6 +35,24 @@ A presto,
             step('first-3', 7, '', `Ciao [nome],
 
 non voglio disturbarti oltre: questa è l'ultima email che ti mando su questo argomento. Se più avanti ti serve il sito, scrivimi e riprendiamo da qui.
+
+A presto,
+[firma]`),
+        ],
+    },
+    {
+        id: 'seq-send-quote', name: 'Invia preventivo', time: '09:00', stopOnReply: true,
+        steps: [
+            { ...step('send-quote-1', 0, QUOTE_TEMPLATE.subject, QUOTE_TEMPLATE.body), attachments: QUOTE_TEMPLATE.attachments },
+            step('send-quote-2', 3, '', `Ciao [nome],
+
+hai avuto modo di guardare il preventivo? Se hai domande, rispondimi pure qui.
+
+A presto,
+[firma]`),
+            step('send-quote-3', 7, '', `Ciao [nome],
+
+per ora metto da parte il preventivo. Se vuoi riprenderlo basta rispondere a questa email.
 
 A presto,
 [firma]`),
@@ -128,7 +146,7 @@ export function planFor(sequence, { customer, account, now, tz }) {
         const own = !i || !!s.subject.trim();
         const subject = own ? fill(s.subject) : thread;
         if (own) thread = /^re\s*:/i.test(subject) ? subject : `Re: ${subject}`;
-        return { id: s.id, at, subject, body: fill(s.body), attachments: s.attachments || [] };
+        return { id: s.id, at, subject, body: fill(s.body), attachments: customer ? withQuote(s.attachments, customer) : s.attachments || [] };
     });
 }
 
@@ -136,9 +154,12 @@ export function planFor(sequence, { customer, account, now, tz }) {
 export function customerProblem(sequence, { customer, account, now, tz }) {
     if (!String(customer.email || '').trim()) return 'senza email';
     if (!isMailAddress(String(customer.email).trim())) return 'email non valida';
-    const missing = unfilledFields(...planFor(sequence, { customer, account, now, tz }).flatMap(m => [m.subject, m.body]));
-    return missing.length ? `manca ${missing.map(m => m.token).join(', ')}` : '';
+    const plan = planFor(sequence, { customer, account, now, tz });
+    const missing = [...(plan.some(m => needsQuote(m.attachments)) ? ['il preventivo'] : []), ...unfilledFields(...plan.flatMap(m => [m.subject, m.body])).map(m => m.token)];
+    return missing.length ? `manca ${missing.join(', ')}` : '';
 }
+// C'è un'email con il preventivo allegato
+export const sendsQuote = (sequence) => sequence.steps.some(s => needsQuote(s.attachments));
 
 // ── Avviate ──
 

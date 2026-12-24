@@ -101,6 +101,24 @@ export function missingPhotos(text, files) {
   return [...new Set([...String(text || '').matchAll(PHOTO)].filter(m => !(files || []).some(f => f.photo === Number(m[1]))).map(m => m[0]))];
 }
 
+// ── Preventivo allegato ──
+// Nei modelli e nelle sequenze è un posto da riempire: { quote: true, name, path: '' }. Diventa il file del cliente a cui si scrive.
+export const QUOTE_SLOT = { quote: true, name: 'Preventivo del cliente', path: '' };
+export const needsQuote = (attachments) => (attachments || []).some(a => a.quote && !a.path);
+
+// L'ultimo preventivo del cliente (non rifiutato), meglio se in PDF
+export function customerQuote(customer) {
+  const quotes = (customer?.files || []).filter(f => f.isQuote && f.storedPath && f.quoteStatus !== 'rejected');
+  const pdfs = quotes.filter(f => /\.pdf$/i.test(f.storedPath));
+  return (pdfs.length ? pdfs : quotes).reduce((last, f) => (!last || String(f.uploadedAt || '') >= String(last.uploadedAt || '') ? f : last), null);
+}
+
+export function withQuote(attachments, customer) {
+  const file = needsQuote(attachments) ? customerQuote(customer) : null;
+  if (!file) return attachments || [];
+  return attachments.filter(a => a.path !== file.storedPath).map(a => (a.quote && !a.path ? { quote: true, name: file.name, path: file.storedPath } : a));
+}
+
 const valueOfField = (field, data) => {
   const value = field?.value({ ...data, customer: data?.customer || {} });
   return value === undefined || value === null ? '' : String(value).trim();
@@ -177,10 +195,25 @@ A presto,
   attachments: [],
 });
 
+export const QUOTE_TEMPLATE = {
+  id: 'quote', name: 'Preventivo', kind: 'other', packageId: '',
+  subject: 'Il preventivo per il tuo sito',
+  body: `Ciao [nome],
+
+ti allego il preventivo per il tuo sito.
+
+Se qualcosa non è chiaro o vuoi cambiarlo, rispondimi pure qui. Se invece va bene così, dimmelo e iniziamo.
+
+A presto,
+[firma]`,
+  attachments: [QUOTE_SLOT],
+};
+
 export const DEFAULT_TEMPLATES = [
   brief('base', 'Per quello che ti serve ti propongo una soluzione essenziale: poche pagine chiare, con le informazioni che contano.'),
   brief('pro', 'Per quello che ti serve ti propongo una soluzione completa, con lo spazio per raccontare bene la tua attività e i tuoi servizi.'),
   brief('premium', 'Per quello che ti serve ti propongo la soluzione più ampia, con lo spazio per presentare nel dettaglio servizi, lavori e contenuti.'),
+  QUOTE_TEMPLATE,
   {
     id: 'followup', name: 'Sollecito', kind: 'followup', packageId: '',
     subject: 'Hai avuto modo di vedere la proposta?',
@@ -236,7 +269,7 @@ export function draftFrom({ customer, account, template, reply, previous }) {
         to: reply ? reply.replyTo || reply.from.address : String(customer.email || '').trim(),
         subject: reply ? (/^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.trim()) : fillTemplate(template?.subject, data),
         body: fillTemplate(template?.body, data),
-        attachments: template?.attachments || [], templateId: template?.id || '', templateName: template?.name || '',
+        attachments: withQuote(template?.attachments, customer), templateId: template?.id || '', templateName: template?.name || '',
         kind: template?.kind || 'other', packageId,
         ...(reply ? { replyTo: reply.id } : {}),
         ...(template?.kind === 'followup' && previous ? { afterId: previous.id, stopOnReply: true } : {}),

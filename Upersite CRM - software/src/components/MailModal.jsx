@@ -62,6 +62,7 @@ function TemplatesTab({ templates, onChange }) {
     const selected = templates.find(t => t.id === selectedId) || templates[0];
 
     const select = id => { setSelectedId(id); setAskDelete(false); };
+    const examples = DEFAULT_TEMPLATES.filter(d => !templates.some(t => t.id === d.id));
     const set = changes => onChange(templates.map(t => (t.id === selected.id ? { ...t, ...changes } : t)));
     const add = () => {
         const id = generateId();
@@ -83,6 +84,12 @@ function TemplatesTab({ templates, onChange }) {
             <div className="ml-list">
                 {templates.map(t => <button key={t.id} type="button" className={t.id === selected?.id ? 'on' : ''} onClick={() => select(t.id)}>{t.name || 'Senza nome'}</button>)}
                 <button type="button" className="btn btn-secondary btn-sm" onClick={add}><Plus size={14} /> Nuovo</button>
+                {templates.length > 0 && examples.length > 0 && (
+                    <select className="cm-field cm-pick" value="" aria-label="Aggiungi un esempio" onChange={e => { onChange([...templates, examples.find(t => t.id === e.target.value)]); select(e.target.value); }}>
+                        <option value="" disabled>Esempi…</option>
+                        {examples.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                )}
             </div>
             {!selected ? (
                 <div className="roi-empty">
@@ -125,9 +132,10 @@ function TemplatesTab({ templates, onChange }) {
     );
 }
 
-export default function MailModal({ initialTab = 'inbox', initialCustomer = null, customers, settings, onChangeTemplates, onChangeSequences, onOpenCustomer, onUpdateCustomer, onClose }) {
+export default function MailModal({ initialTab = 'inbox', initialCustomer = null, initialAction = '', customers, settings, onChangeTemplates, onChangeSequences, onOpenCustomer, onUpdateCustomer, onCustomizeQuote, onClose }) {
     const [tab, setTab] = useState(initialTab);
     const [customerId, setCustomerId] = useState(initialCustomer);
+    const [action, setAction] = useState(initialAction); // da fare una volta sola, aprendo la conversazione
     const read = id => { setCustomerId(id); setTab('inbox'); };
     const { state, error, reload } = useMail();
     const frame = useRef(null);
@@ -164,12 +172,12 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
                             {error && <div className="ml-message bad" role="alert">{error}</div>}
                             {tab === 'inbox' && (
                                 <MailInbox
-                                    state={state} customers={customers} settings={settings} customerId={customerId} onSelect={setCustomerId}
+                                    state={state} customers={customers} settings={settings} customerId={customerId} onSelect={setCustomerId} action={action} onActionDone={() => setAction('')} onCustomizeQuote={onCustomizeQuote}
                                     onOpenCustomer={onOpenCustomer} onOpenAccount={() => setTab('account')} onUpdateCustomer={onUpdateCustomer}
                                 />
                             )}
                             {tab === 'queue' && <QueueTab state={state} customers={customers} onOpenCustomer={c => read(c.id)} />}
-                            {tab === 'sequences' && <MailSequences sequences={sequences} templates={templates} state={state} customers={customers} onChange={onChangeSequences} onOpenCustomer={c => read(c.id)} onOpenAccount={() => setTab('account')} />}
+                            {tab === 'sequences' && <MailSequences settings={settings} onUpdateCustomer={onUpdateCustomer} onCustomizeQuote={onCustomizeQuote} sequences={sequences} templates={templates} state={state} customers={customers} onChange={onChangeSequences} onOpenCustomer={c => read(c.id)} onOpenAccount={() => setTab('account')} />}
                             {tab === 'templates' && <TemplatesTab templates={templates} onChange={onChangeTemplates} />}
                             {tab === 'account' && <MailAccount state={state} reload={reload} />}
                         </>

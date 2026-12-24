@@ -112,6 +112,7 @@ const LoginCard = memo(({
                     <label className="input-label">Nome utente</label>
                     <input
                         type="text"
+                        name="username"
                         className="input login-input"
                         value={username}
                         onChange={e => setUsername(e.target.value)}
@@ -129,6 +130,7 @@ const LoginCard = memo(({
                         value={password}
                         onChange={e => setPassword(e.target.value)}
                         placeholder="••••••••"
+                        name="password"
                         autoComplete={isSetup ? "new-password" : "current-password"}
                     />
                 </div>

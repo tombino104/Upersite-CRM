@@ -3,8 +3,8 @@ import { ChevronDown, Send, TriangleAlert } from 'lucide-react';
 import ConfirmLink from './ConfirmLink';
 import MailText from './MailText';
 import { clockLabel, mailCall, mailDate, notifyMailChanged, startSequence } from '../utils/mailClient';
-import { fillDates } from '../utils/mailTemplates';
-import { aboutSequence, customerProblem, needsYou, nextAt, planFor } from '../utils/sequences';
+import { customerQuote, fillDates } from '../utils/mailTemplates';
+import { aboutSequence, customerProblem, needsYou, nextAt, planFor, sendsQuote } from '../utils/sequences';
 
 // Pezzi delle sequenze usati sia nella finestra Email sia nella scheda del cliente.
 
@@ -34,17 +34,18 @@ export function SequencePlan({ sequence, customer, account, now, tz }) {
 
 // ── Avvio per un cliente, dalla sua conversazione ──
 
-export function SequenceStart({ sequence, customer, state, onStarted, onCancel, onOpenAccount }) {
+export function SequenceStart({ sequence, customer, state, onStarted, onCancel, onOpenAccount, onNeedQuote }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const { account, now, tz } = state;
     const problem = customerProblem(sequence, { customer, account, now, tz });
+    const noQuote = sendsQuote(sequence) && !customerQuote(customer);
     const unable = !account.ready ? 'Collega prima Gmail.' : sequence.stopOnReply && !account.canRead ? 'Ricollega Gmail: senza leggere le risposte la sequenza non saprebbe quando fermarsi.' : '';
     const start = async () => {
         setBusy(true);
         setError('');
         try {
-            const { skipped } = await startSequence(sequence, [customer.id]);
+            const { skipped } = await startSequence(sequence, [customer]);
             if (skipped.length) throw new Error(`Non è partita: ${skipped[0].reason}`);
             onStarted();
         } catch (e) { setError(e.message); setBusy(false); }
@@ -54,7 +55,7 @@ export function SequenceStart({ sequence, customer, state, onStarted, onCancel, 
             <b>Sequenza «{sequence.name || 'Senza nome'}»</b>
             <p>{aboutSequence(sequence)}. Parte da sola, non devi fare altro.</p>
             <SequencePlan sequence={sequence} customer={customer} account={account} now={now} tz={tz} />
-            {problem && <div className="cm-missing" role="status">Non può partire: {problem}. Completa la scheda del cliente.</div>}
+            {problem && <div className="cm-missing" role="status">Non può partire: {problem}. {noQuote ? <button type="button" className="cm-link" onClick={onNeedQuote}>Crea il preventivo</button> : 'Completa la scheda del cliente.'}</div>}
             {unable && <div className="cm-missing" role="status">{unable} <button type="button" className="cm-link" onClick={() => onOpenAccount('account')}>Apri Casella</button></div>}
             {error && <div className="cm-error" role="alert">{error}</div>}
             <div className="cm-row">

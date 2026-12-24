@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
+import MasterPasswordInput from './MasterPasswordInput';
 import { getMasterPassword, getMasterUsername, verifyMasterPassword, setMasterPassword, exportData, importData, formatBytes, getStorageInfo } from '../utils/storage';
 import { reencryptCredentials } from '../utils/credentialVault';
 import FolderPicker from './FolderPicker';
@@ -523,15 +524,15 @@ export default function SettingsModal({ settings, updateSettings, onClose, setCu
                                 <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                                     <div className="detail-group">
                                         <label className="input-label">Password Attuale</label>
-                                        <input type="password" className="input" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} placeholder="••••••••" />
+                                        <MasterPasswordInput value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} placeholder="••••••••" />
                                     </div>
                                     <div className="detail-group">
                                         <label className="input-label">Nuova Password</label>
-                                        <input type="password" className="input" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="••••••••" />
+                                        <input type="password" autoComplete="new-password" className="input" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="••••••••" />
                                     </div>
                                     <div className="detail-group">
                                         <label className="input-label">Conferma Nuova Password</label>
-                                        <input type="password" className="input" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="••••••••" />
+                                        <input type="password" autoComplete="new-password" className="input" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="••••••••" />
                                     </div>
                                     {error && <div style={{ color: 'var(--danger)', fontSize: '0.8rem', fontWeight: 600, marginTop: '4px' }}>⚠️ {error}</div>}
                                     {success && <div style={{ color: 'var(--success)', fontSize: '0.8rem', fontWeight: 600, marginTop: '4px' }}>✅ {success}</div>}

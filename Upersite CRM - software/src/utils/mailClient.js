@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { apiCall, useAttention, useLiveState } from './liveClient';
 import { CRM_REQUEST_HEADERS } from './storage';
 import { viewFiles } from './fileViewer';
+import { customerQuote } from './mailTemplates';
 
 // Qualcosa è cambiato nelle email: le altre schermate aperte si aggiornano
 export const MAIL_CHANGED_EVENT = 'crm-mail-changed';
@@ -18,20 +19,24 @@ export const useMailAttention = enabled => useAttention('mail', enabled, EVENTS)
 
 // ── Sequenze ──
 
-export async function startSequence(sequence, customerIds) {
-    const result = await mailCall('sequence/start', { sequenceId: sequence.id, name: sequence.name, time: sequence.time, stopOnReply: sequence.stopOnReply, steps: sequence.steps, customerIds });
-    notifyMailChanged();
-    return result;
-}
-
-// Cliente appena aggiunto: il salvataggio arriva al server un attimo dopo
-export async function startWhenSaved(sequence, customerId) {
-    for (let tries = 0; ; tries++) {
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        const { skipped } = await startSequence(sequence, [customerId]);
-        if (!skipped.length) return;
-        if (!skipped[0].unsaved || tries >= 20) throw new Error(skipped[0].reason);
+// Quello che hai appena cambiato (cliente nuovo, preventivo nuovo) arriva al server un attimo dopo: si riprova finché c'è
+export async function startSequence(sequence, customers) {
+    const started = [];
+    let waiting = customers;
+    let skipped = [];
+    for (let tries = 0; waiting.length && tries < 15; tries++) {
+        if (tries) await new Promise(resolve => setTimeout(resolve, 1500));
+        const result = await mailCall('sequence/start', {
+            sequenceId: sequence.id, name: sequence.name, time: sequence.time, stopOnReply: sequence.stopOnReply, steps: sequence.steps,
+            customerIds: waiting.map(c => c.id), quotes: Object.fromEntries(waiting.map(c => [c.id, customerQuote(c)?.storedPath || ''])),
+        });
+        started.push(...result.started);
+        const again = result.skipped.filter(s => s.unsaved);
+        skipped = [...skipped.filter(s => !s.unsaved), ...result.skipped];
+        waiting = waiting.filter(c => again.some(s => String(s.customerId) === String(c.id)));
     }
+    notifyMailChanged();
+    return { started, skipped };
 }
 
 // Con una conversazione aperta si guarda più spesso se è arrivato qualcosa

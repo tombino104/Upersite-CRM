@@ -19,7 +19,7 @@ import crypto from 'crypto'
 import { buildMessage, newMessageId } from './mailMessage.js'
 import { createInbox } from './mailInbox.js'
 import { createSequences, laterTry } from './mailSequences.js'
-import { fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields } from '../src/utils/mailTemplates.js'
+import { fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields, withQuote } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
 const UNDO_MS = 10 * 1000 // "Invia" aspetta qualche secondo: c'è il tempo di annullare
@@ -344,9 +344,10 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     if (list.length > MAX_ATTACHMENTS) throw fail(`Al massimo ${MAX_ATTACHMENTS} allegati`)
     return list.map(a => ({
       name: String(a?.name || 'allegato').slice(0, 200), path: String(a?.path || ''),
+      ...(a?.quote === true ? { quote: true } : {}), // il preventivo del cliente: senza path è ancora da scegliere
       // Foto dentro il testo: numero usato in [foto 1] e larghezza in pixel
       ...(Number.isInteger(a?.photo) && a.photo > 0 && a.photo < 100 ? { photo: a.photo, width: Math.min(Math.max(Math.round(Number(a.width)) || 0, 0), 5000) } : {}),
-    })).filter(a => a.path)
+    })).filter(a => a.path || a.quote)
   }
 
   // Crea o aggiorna una bozza. Un'email ferma o non riuscita, se la modifichi, torna bozza.
@@ -409,6 +410,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
 
   function loadAttachments(item) {
     const files = item.attachments.map(a => {
+      if (!a.path) throw fail('Manca il preventivo: crealo e riprova')
       try { return { ...readFile(a.path), ...a } } catch { throw fail(`Allegato non trovato: ${a.name}`) }
     })
     if (files.reduce((sum, f) => sum + f.content.length, 0) > MAX_ATTACHMENT_BYTES) throw fail('Gli allegati superano 15 MB: molti servizi di posta li rifiutano')
@@ -483,7 +485,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       const { signature, me } = publicAccount()
       const fill = (text) => fillAllButDates(text, { customer, packageId: '', signature, me })
       const now = iso(Date.now())
-      return { id: crypto.randomUUID(), customerId: customer.id, ...cleanFields({ to: customer.email, subject: fill(subject), body: fill(body), attachments }), status: 'draft', createdAt: now, updatedAt: now }
+      return { id: crypto.randomUUID(), customerId: customer.id, ...cleanFields({ to: customer.email, subject: fill(subject), body: fill(body), attachments: withQuote(attachments, customer) }), status: 'draft', createdAt: now, updatedAt: now }
     },
   })
   function startSequence(input) {

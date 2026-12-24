@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import MasterPasswordInput from './MasterPasswordInput';
 import { passkeySupported, listPasskeys, registerPasskey, removePasskey } from '../utils/passkey';
 
 const when = (iso) => new Date(iso).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -84,7 +85,7 @@ export default function PasskeySettings({ refreshKey }) {
                 <form onSubmit={handleAdd} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     <div className="detail-group">
                         <label className="input-label" htmlFor="passkey-password">Password per confermare</label>
-                        <input id="passkey-password" type="password" className="input" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" />
+                        <MasterPasswordInput id="passkey-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" />
                     </div>
                     <button type="submit" className="btn btn-primary" disabled={busy || !password} style={{ width: '100%', justifyContent: 'center' }}>
                         👆 Attiva Touch ID / Face ID su questo dispositivo

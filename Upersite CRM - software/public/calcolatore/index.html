@@ -5,7 +5,8 @@
     // aperta da sola avvisa di usare il CRM.
     (function () {
         var host = null;
-        try { host = window.parent !== window && window.parent.UpersiteCalcHost ? window.parent.UpersiteCalcHost : null; } catch (e) { host = null; }
+        // Preventivo veloce: una copia nascosta della pagina, con il suo host sull'iframe
+        try { host = window.parent !== window && window.frameElement && window.frameElement.crmHost ? window.frameElement.crmHost : window.parent !== window && window.parent.UpersiteCalcHost ? window.parent.UpersiteCalcHost : null; } catch (e) { host = null; }
         window.__CRM_HOST = host;
         if (!host) return;
 
@@ -4871,6 +4872,25 @@
         window.UpersiteCalc = {
             getPayload: function () { return getQuoteData() ? buildCrmPayload() : null; },
             makeFile: makeCrmFile,
+            // Preventivo con la data di oggi, senza toccare la pagina a mano: { package, discount } oppure { config }, più client e contact
+            quickQuote: function (o) {
+                if (o.config) {
+                    if (!isValidConfig(o.config)) throw new Error('La configurazione salvata nel cliente non è valida');
+                    var data = JSON.parse(JSON.stringify(o.config));
+                    var saved = data.state.client || {};
+                    data.state.client = { name: saved.name || o.client, contact: saved.contact || o.contact };
+                    data.state.quote = Object.assign({}, data.state.quote, { date: todayIso() });
+                    openConfigData(data, null);
+                } else {
+                    resetCalculator();
+                    applyConfigState({
+                        package: o.package, client: { name: o.client, contact: o.contact },
+                        quote: { date: todayIso(), terms: DEFAULT_TERMS, discount: { type: 'eur', value: o.discount || 0, label: '' } }
+                    });
+                }
+                if (!getQuoteData()) throw new Error('Scegli un pacchetto');
+                return buildCrmPayload();
+            },
             saveConfig: function () { return saveConfig(false) || Promise.resolve(); },
             isSaved: function () { return !!currentConfigName && !hasUnsavedChanges(); },
             // Lavoro in corso, da riaprire quando il CRM ricarica la pagina perché sono cambiate le Impostazioni.

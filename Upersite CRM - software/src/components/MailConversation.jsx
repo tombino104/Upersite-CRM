@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Clock, ExternalLink, Mail, MessageCircleReply, PenLine, Reply, TriangleAlert, UserPlus } from 'lucide-react';
+import { ArrowLeft, Clock, ExternalLink, FileText, Mail, MessageCircleReply, PenLine, Reply, TriangleAlert, UserPlus } from 'lucide-react';
 import ConfirmLink from './ConfirmLink';
 import MailComposer from './MailComposer';
 import MailText from './MailText';
+import QuickQuote from './QuickQuote';
 import { SequenceRun, SequenceStart } from './SequenceParts';
 import { gmailUrl, mailCall, mailDate, notifyMailChanged, statusText, useMail, useMailSync } from '../utils/mailClient';
-import { draftFrom, templatesOf } from '../utils/mailTemplates';
+import { QUOTE_TEMPLATE, customerQuote, draftFrom, needsQuote, templatesOf } from '../utils/mailTemplates';
 import { runsOf, sequenceProblem, sequencesOf } from '../utils/sequences';
 
 // Conversazione con un cliente e risposta: la usano la finestra Email e la scheda del cliente (`embedded`).
@@ -70,12 +71,14 @@ function suggestionsFor({ customer, templates, items, lastIn, lastSent, replied 
     return lastSent && !replied && followup && !waiting ? [followup] : [];
 }
 
-export default function MailConversation({ customer, settings, embedded = false, onBack, onOpenCustomer, onOpenAccount, onUpdateCustomer }) {
+// action: 'quote' = apre subito l'email con il preventivo (dal calcolatore) · onCustomizeQuote(cliente): apre il calcolatore vero
+export default function MailConversation({ customer, settings, embedded = false, action = '', onActionDone, onBack, onOpenCustomer, onOpenAccount, onUpdateCustomer, onCustomizeQuote }) {
     const { state, error, reload } = useMail(customer.id);
     const [open, setOpen] = useState(null); // bozza aperta: { id, sendAt } · null = la più recente · { id: '' } = nessuna
     const [actionError, setActionError] = useState('');
     const [busy, setBusy] = useState(false);
     const [starting, setStarting] = useState(null); // sequenza scelta, da confermare
+    const [quoting, setQuoting] = useState(null); // preventivo da creare o scegliere: { label, then(cliente aggiornato) }
     const thread = useRef(null);
     const templates = useMemo(() => templatesOf(settings), [settings]);
     const sequences = useMemo(() => sequencesOf(settings).filter(s => !sequenceProblem(s)), [settings]);
@@ -142,15 +145,31 @@ export default function MailConversation({ customer, settings, embedded = false,
     const visible = entries.filter(e => e.id !== current?.id);
     const waitingDrafts = drafts.filter(d => d.id !== current?.id);
 
-    const create = (template, reply) => {
-        if (template?.packageId && !customer.packageType) onUpdateCustomer(customer.id, { packageType: template.packageId });
+    // who: la scheda con quello che è appena cambiato
+    const create = (template, reply, who = customer) => {
+        if (needsQuote(template?.attachments) && !customerQuote(who)) {
+            setQuoting({ label: 'Crea e prepara l\'email', then: updated => create(template, reply, updated) });
+            return;
+        }
+        if (template?.packageId && !who.packageType) onUpdateCustomer(customer.id, { packageType: template.packageId });
         const followup = template?.kind === 'followup';
-        run('draft', draftFrom({ customer, account: state.account, template, reply: followup ? null : reply, previous: lastSent }), created => edit(created.id));
+        run('draft', draftFrom({ customer: who, account: state.account, template, reply: followup ? null : reply, previous: lastSent }), created => edit(created.id));
     };
     const previous = current?.afterId ? (state?.items || []).find(i => i.id === current.afterId) : null;
     const threadId = [...entries].reverse().find(e => e.threadId)?.threadId;
     const inGmail = state?.account.email && threadId ? gmailUrl(state.account.email, threadId) : '';
     const suggestions = activeRun ? [] : suggestionsFor({ customer, templates, items: state?.items || [], lastIn, lastSent, replied });
+    const quoteTemplate = templates.find(t => needsQuote(t.attachments)) || QUOTE_TEMPLATE;
+    const writeQuote = () => setQuoting({ label: 'Crea e prepara l\'email', then: updated => create(quoteTemplate, lastIn, updated) });
+    // Arrivando dal calcolatore il preventivo c'è già: manca solo l'email
+    const asked = useRef(action);
+    useEffect(() => {
+        if (!state || !asked.current) return;
+        asked.current = '';
+        onActionDone?.();
+        create(quoteTemplate, lastIn);
+    });
+
     const known = [customer.email, ...(customer.extraEmails || [])].filter(Boolean);
 
     return (
@@ -188,9 +207,12 @@ export default function MailConversation({ customer, settings, embedded = false,
             {state && (
                 <div className="mb-foot">
                     {actionError && <div className="cm-error" role="alert">{actionError}</div>}
-                    {activeRun && !starting && <SequenceRun key={activeRun.id} run={activeRun} tz={state.tz} onEdit={mail => run('cancel', { id: mail.id }, () => edit(mail.id, mail.sendAt))} />}
-                    {starting ? (
-                        <SequenceStart sequence={starting} customer={customer} state={state} onOpenAccount={onOpenAccount} onCancel={() => setStarting(null)} onStarted={() => { setStarting(null); setOpen({ id: '' }); reload(); }} />
+                    {activeRun && !starting && !quoting && <SequenceRun key={activeRun.id} run={activeRun} tz={state.tz} onEdit={mail => run('cancel', { id: mail.id }, () => edit(mail.id, mail.sendAt))} />}
+                    {quoting ? (
+                        <QuickQuote customer={customer} settings={settings} label={quoting.label} onUpdateCustomer={onUpdateCustomer} onCustomize={onCustomizeQuote}
+                            onCancel={() => setQuoting(null)} onReady={updated => { setQuoting(null); quoting.then(updated); }} />
+                    ) : starting ? (
+                        <SequenceStart sequence={starting} customer={customer} state={state} onOpenAccount={onOpenAccount} onNeedQuote={() => setQuoting({ label: 'Crea', then: () => {} })} onCancel={() => setStarting(null)} onStarted={() => { setStarting(null); setOpen({ id: '' }); reload(); }} />
                     ) : current ? (
                         <MailComposer
                             key={current.id} item={current} form={customer} templates={templates} account={state.account} tz={state.tz} now={state.now}
@@ -198,12 +220,14 @@ export default function MailConversation({ customer, settings, embedded = false,
                             onDone={() => { setOpen(null); reload(); notifyMailChanged(); }}
                             onClose={() => { setOpen({ id: '' }); reload(); }}
                             onOpenMail={onOpenAccount}
+                            onNeedQuote={() => setQuoting({ label: 'Crea', then: () => {} })}
                         />
                     ) : (
                         <div className="mb-actions">
                             {lastIn && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => create(null, lastIn)}><Reply size={16} /> Rispondi</button>}
                             {suggestions.map((t, i) => <button key={t.id} type="button" className={`btn ${lastIn || i ? 'btn-secondary' : 'btn-primary'}`} disabled={busy} onClick={() => create(t, lastIn)}>{t.kind === 'followup' ? 'Prepara un sollecito' : t.name}</button>)}
                             <button type="button" className={`btn ${lastIn ? 'btn-secondary mb-new' : suggestions.length ? 'btn-secondary' : 'btn-primary'}`} disabled={busy} aria-label={lastIn ? 'Nuovo oggetto' : undefined} onClick={() => create(null, null)}><PenLine size={16} /> <span>{lastIn ? 'Nuovo oggetto' : 'Scrivi'}</span></button>
+                            <button type="button" className="btn btn-secondary" disabled={busy} title="Crea o scegli il preventivo e prepara l'email" onClick={writeQuote}><FileText size={16} /> Preventivo</button>
                             <select className="cm-field cm-pick" value="" disabled={busy} aria-label="Scrivi da un modello" onChange={e => create(templates.find(t => t.id === e.target.value), lastIn)}>
                                 <option value="" disabled>Da un modello…</option>
                                 {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
