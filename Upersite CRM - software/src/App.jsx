@@ -19,7 +19,7 @@ import AutomationEditor from './components/AutomationEditor/AutomationEditor';
 import RecentTransactionsModal from './components/RecentTransactionsModal';
 import CRMAnalyticsModal from './components/CRMAnalyticsModal';
 import MonitorModal from './components/MonitorModal';
-import CalculatorModal from './components/CalculatorModal';
+import CalculatorModal, { CUSTOMER_EXTERNAL_UPDATE } from './components/CalculatorModal';
 import LeadsModal from './components/LeadsModal';
 import ArchiveModal from './components/ArchiveModal';
 import ToolboxModal from './components/ToolboxModal';
@@ -303,9 +303,10 @@ export default function App() {
   const [showMap, setShowMap] = useState(false);
   const [showRoi, setShowRoi] = useState(false);
   const [mailTab, setMailTab] = useState(null); // finestra Email: scheda aperta, null = chiusa
+  const [mailCustomer, setMailCustomer] = useState(null); // conversazione da aprire per prima
   const [detailTab, setDetailTab] = useState(null); // scheda del cliente da aprire per prima
   const mailAttention = useMailAttention(isLoggedIn);
-  const closeMail = useCallback(() => setMailTab(null), []);
+  const closeMail = useCallback(() => { setMailTab(null); setMailCustomer(null); }, []);
   const closeRoi = useCallback(() => setShowRoi(false), []);
   const [mapFocusId, setMapFocusId] = useState(null);
   // Configurazione da aprire nel calcolatore ("Apri nel calcolatore" dalla scheda cliente)
@@ -1098,7 +1099,7 @@ export default function App() {
           updateCustomer={updateCustomer}
           onClose={() => { setSelectedCustomer(null); setShowNew(false); setDetailTab(null); }}
           initialTab={detailTab}
-          onOpenMail={tab => setMailTab(tab || 'queue')}
+          onOpenMail={(tab, customerId = null) => { setMailCustomer(customerId); setMailTab(tab || 'inbox'); }}
           onOpenInCalculator={openInCalculator}
           onOpenMap={placeId => { setMapFocusId(placeId); setShowMap(true); }}
         />
@@ -1254,14 +1255,20 @@ export default function App() {
         <Suspense fallback={null}>
           <MailModal
             initialTab={mailTab}
+            initialCustomer={mailCustomer}
             customers={allCustomers}
             settings={settings}
             onChangeTemplates={mailTemplates => updateSettings({ mailTemplates })}
             onOpenCustomer={c => {
-              setMailTab(null);
+              closeMail();
               setDetailTab('mail');
               setSelectedCustomer(c);
               window.dispatchEvent(new CustomEvent('setActiveTab', { detail: 'mail' }));
+            }}
+            onUpdateCustomer={(id, updates) => {
+              updateCustomer(id, updates);
+              // Se la scheda è aperta sotto, si aggiorna anche lì
+              window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id, updates } }));
             }}
             onClose={closeMail}
           />
@@ -1273,7 +1280,6 @@ export default function App() {
           <RoiModal
             customers={allCustomers}
             prefs={settings.roi || EMPTY_OBJECT}
-            studio={userProfile?.company || ''}
             onChangePrefs={changes => updateSettings(prev => ({ roi: { ...(prev.roi || {}), ...changes } }))}
             onUpdateCustomer={updateCustomer}
             onOpenCustomer={c => { setShowRoi(false); setSelectedCustomer(c); }}
@@ -1349,7 +1355,7 @@ export default function App() {
           archive: () => setShowArchive(true),
           toolbox: () => setShowToolbox(true),
           roi: () => setShowRoi(true),
-          mail: () => setMailTab('queue'),
+          mail: () => setMailTab('inbox'),
           map: () => { setMapFocusId(null); setShowMap(true); },
         }}
       />

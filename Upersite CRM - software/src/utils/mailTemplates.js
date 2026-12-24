@@ -42,6 +42,30 @@ const FIELD_BY_ID = Object.fromEntries(MAIL_FIELDS.map(f => [f.id, f]));
 const TOKEN = /\[([a-zà-ù][a-zà-ù0-9 _-]{0,38})\]/gi;
 const normalize = (name) => name.trim().toLowerCase().replace(/[ _]+/g, '-');
 
+// Foto dentro il testo: [foto 1] indica l'allegato con `photo: 1`
+export const photoToken = (n) => `[foto ${n}]`;
+const PHOTO = /\[foto (\d{1,2})\]/gi;
+
+// Testo diviso in pezzi: { text } oppure { photo: file }. Un numero senza la sua foto resta testo.
+export function splitPhotos(text, files) {
+  const pieces = [];
+  let last = 0;
+  for (const match of String(text || '').matchAll(PHOTO)) {
+    const photo = (files || []).find(f => f.photo === Number(match[1]));
+    if (!photo) continue;
+    if (match.index > last) pieces.push({ text: text.slice(last, match.index) });
+    pieces.push({ photo });
+    last = match.index + match[0].length;
+  }
+  if (last < String(text || '').length) pieces.push({ text: text.slice(last) });
+  return pieces;
+}
+
+// Numeri scritti nel testo ma senza foto: da sistemare prima dell'invio
+export function missingPhotos(text, files) {
+  return [...new Set([...String(text || '').matchAll(PHOTO)].filter(m => !(files || []).some(f => f.photo === Number(m[1]))).map(m => m[0]))];
+}
+
 export function fillTemplate(text, data) {
   return String(text || '').replace(TOKEN, (match, name) => {
     const value = FIELD_BY_ID[normalize(name)]?.value(data);
@@ -56,6 +80,7 @@ export function unfilledFields(...texts) {
   for (const text of texts) {
     for (const [match, name] of String(text || '').matchAll(TOKEN)) {
       const id = normalize(name);
+      if (/^foto-\d{1,2}$/.test(id)) continue; // le foto si controllano con missingPhotos
       if (!found.has(id)) found.set(id, { id, token: match, where: FIELD_BY_ID[id]?.where || '' });
     }
   }

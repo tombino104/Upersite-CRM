@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, FileUp, Mail } from 'lucide-react';
 import { mailCall, notifyMailChanged } from '../utils/mailClient';
 
-// Scheda "Casella": collegamento a Gmail (con l'app Google dell'utente), nome del mittente e firma.
+// Scheda "Casella": collegamento a Gmail (con l'app Google dell'utente), nome del mittente, firma e ordine in Gmail.
 
 const PERSONAL_APP_URL = 'https://console.cloud.google.com/auth/overview/personal';
 const GMAIL_API_URL = 'https://console.cloud.google.com/apis/library/gmail.googleapis.com';
@@ -101,7 +101,7 @@ function LinkSteps({ app, setApp, onLink, busy }) {
             </li>
             <li>
                 <b>Dai il permesso</b>
-                <p>Google ti chiede se il CRM può inviare email per tuo conto. Poi ti arriva un'email di prova.</p>
+                <p>Google ti chiede se il CRM può leggere, inviare e spostare la posta: lascia tutte le spunte. Poi ti arriva un'email di prova.</p>
                 <div className="cm-row"><button type="button" className="btn btn-primary" disabled={!loaded || busy} onClick={() => onLink(app)}><Mail size={16} /> Collega Gmail</button></div>
             </li>
         </ol>
@@ -116,7 +116,7 @@ export default function MailAccount({ state, reload }) {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(null);
     const [askRemove, setAskRemove] = useState(false);
-    const [f, setF] = useState(() => ({ fromName: account.fromName, signature: account.signature, dailyLimit: account.dailyLimit }));
+    const [f, setF] = useState(() => ({ fromName: account.fromName, signature: account.signature, dailyLimit: account.dailyLimit, moveToLabel: account.moveToLabel }));
     const [formMessage, setFormMessage] = useState(null);
     const set = changes => { setF(prev => ({ ...prev, ...changes })); setFormMessage(null); };
 
@@ -201,11 +201,23 @@ export default function MailAccount({ state, reload }) {
                 </div>
             </div>
         );
+    } else if (account.ready && !account.canRead) {
+        connection = (
+            <div className="ml-box warn">
+                <b>{account.email} può solo inviare</b>
+                <p>Per ricevere le risposte nel CRM Google deve darti un permesso in più: basta ricollegare una volta, con la stessa app.</p>
+                <div className="cm-row">
+                    <button type="button" className="btn btn-primary btn-sm" disabled={busy || !canLink} onClick={() => link()}><Mail size={14} /> Ricollega Gmail</button>
+                    <button type="button" className="cm-link muted" disabled={busy} onClick={remove}>{askRemove ? 'Scollega davvero' : 'Scollega'}</button>
+                </div>
+                {!canLink && <p>Apri prima il CRM dal suo indirizzo https.</p>}
+            </div>
+        );
     } else if (account.ready) {
         connection = (
             <div className="ml-box ok">
                 <b><Check size={16} /> {account.email}</b>
-                <p>Il CRM può solo inviare: non legge la tua posta. Le email le ritrovi in Gmail, in Posta inviata. Non devi rinnovare niente.</p>
+                <p>Il CRM cerca solo le email degli indirizzi nelle schede dei clienti e le risposte nelle loro conversazioni: le altre non le apre. Non devi rinnovare niente.</p>
                 <div className="cm-row">
                     <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={test}>Manda una prova</button>
                     <button type="button" className="cm-link muted" disabled={busy} onClick={remove}>{askRemove ? 'Scollega davvero' : 'Scollega'}</button>
@@ -259,8 +271,13 @@ export default function MailAccount({ state, reload }) {
                 </div>
                 <label className="cm-label" htmlFor="ml-signature">Firma ([firma] nei modelli)</label>
                 <textarea id="ml-signature" className="cm-field short" rows={3} value={f.signature} placeholder={'Nome\nStudio\nTelefono'} onChange={e => set({ signature: e.target.value })} />
+                <label className="cm-check">
+                    <input type="checkbox" checked={f.moveToLabel} onChange={e => set({ moveToLabel: e.target.checked })} />
+                    Sposta le email dei clienti dalla posta in arrivo di Gmail all'etichetta «CRM»
+                </label>
+                <p className="ml-hint">Vale per quelle che arrivano da quando hai collegato la casella. In Gmail non si elimina niente.</p>
                 <Message message={formMessage} />
-                <div className="ml-actions"><button type="submit" className={`btn ${account.ready ? 'btn-primary' : 'btn-secondary'}`} disabled={busy}>Salva nome e firma</button></div>
+                <div className="ml-actions"><button type="submit" className={`btn ${account.ready ? 'btn-primary' : 'btn-secondary'}`} disabled={busy}>Salva</button></div>
             </form>
         </div>
     );

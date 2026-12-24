@@ -48,9 +48,9 @@ Su computer è la barra in basso a sinistra; sul telefono è la barra di navigaz
 - **Monitoraggio** dei siti (UptimeRobot)
 - **Panoramica business** (liquidità, crediti aperti, produzione, qualità dei dati)
 - **Calcolatore preventivi**
-- **Calcolatore ROI** (quanto rende il sito al cliente e quanto rendono a te i progetti)
+- **Calcolatore ROI** (quanto ti rende ogni lavoro)
 - **Pipeline prospect** (trattative in corso)
-- **Email** (in programma, modelli e casella; il numero rosso indica quelle da controllare)
+- **Email** (la posta con i clienti, a tutto schermo; il numero rosso indica quelle da leggere o da controllare)
 - **Mappa attività** (chi contattare nella tua zona)
 - **Archivio clienti**
 - **Cassetta degli attrezzi**
@@ -119,16 +119,6 @@ La scheda **Configurazione** del cliente mostra voci, totale, ore stimate e redd
     {
         id: 'roi', group: 'lavoro', icon: '📈', title: 'Calcolatore ROI',
         text: `
-### Per il cliente
-Stima quanto gli rende il sito, da mostrare in trattativa.
-1. Scegli il cliente: il costo arriva dal suo preventivo.
-2. Inserisci quanto incassa da un cliente e quanto gli resta. Visite e percentuali sono valori di partenza: cambiali con quelli veri.
-3. Guarda quanti clienti nuovi servono per rientrare e i tre scenari. *Prudente* conta la metà dei clienti nuovi, *Ottimistico* il 50% in più.
-4. Premi **Scarica PDF** oppure **Allega al cliente**: il PDF finisce tra i suoi preventivi e i dati restano salvati. Un prospect resta prospect.
-
-> È una stima, non una promessa: il PDF riporta tutti i dati di partenza e lo dice chiaramente.
-
-### I miei progetti
 Mostra quanto rende ogni lavoro, prospect esclusi. Il valore è il preventivo (o le rate) più gli abbonamenti già maturati; le ore arrivano dal foglio ore o, se è vuoto, dalla stima del calcolatore.
 - Imposta quanto vale una tua ora e la percentuale di tasse e contributi. In **Spese** scrivi i costi del progetto (dominio, foto, plugin).
 - **0%** vuol dire che hai guadagnato esattamente il valore delle tue ore; sotto zero, meno.
@@ -138,7 +128,7 @@ Mostra quanto rende ogni lavoro, prospect esclusi. Il valore è il preventivo (o
     {
         id: 'email', group: 'lavoro', icon: '✉️', title: 'Email ai clienti',
         text: `
-Prepara le email dai tuoi modelli, con i dati presi dalla scheda. Non parte niente senza il tuo clic.
+Scrivi ai clienti e leggi le loro risposte senza uscire dal CRM. Non parte niente senza il tuo clic.
 
 ### Prima volta
 Apri il CRM dal suo indirizzo **https** e vai in **Email → Casella**: i passi sono scritti lì, con i link.
@@ -147,7 +137,15 @@ Apri il CRM dal suo indirizzo **https** e vai in **Email → Casella**: i passi 
 3. Attivi la **Gmail API**.
 4. Premi **Collega Gmail** e confermi su Google. Ti arriva un'email di prova.
 
-Compila anche **nome** e **firma**. Il CRM ha solo il permesso di inviare: non può leggere la tua posta. Non c'è niente da rinnovare: va ricollegato, con un clic, solo se cambi la password di Google o togli il permesso.
+Compila anche **nome** e **firma**. Non c'è niente da rinnovare: va ricollegato, con un clic, solo se cambi la password di Google o togli il permesso. Se avevi collegato Gmail quando il CRM poteva solo inviare, premi **Ricollega Gmail** una volta.
+
+### Posta
+Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti scrivi, a destra la conversazione. Cerca un cliente per scrivergli la prima volta.
+
+- **Come riconosce i clienti:** dagli indirizzi email nelle schede, anche quelli aggiuntivi. Se in una conversazione degli ultimi 45 giorni risponde qualcuno da un altro indirizzo, la risposta arriva lo stesso nella scheda giusta e puoi aggiungere l'indirizzo con un clic.
+- **Il resto della posta:** il CRM cerca solo gli indirizzi dei clienti e le risposte alle loro conversazioni. Le altre email non le apre.
+- **In Gmail:** le nuove email dei clienti passano dalla posta in arrivo all'etichetta **CRM**. Non si elimina niente. Si può spegnere in **Email → Casella**.
+- **Conversazioni passate:** al primo collegamento il CRM copia quelle dell'ultimo anno, senza spostarle.
 
 ### Scrivere a un cliente
 1. Apri la scheda del cliente, tab **Email**.
@@ -155,12 +153,13 @@ Compila anche **nome** e **firma**. Il CRM ha solo il permesso di inviare: non p
 3. Rileggi e correggi il testo. Se manca un dato, il CRM ti dice quale.
 4. Premi **Invia**, oppure scegli un giorno e premi **Programma**. Dopo **Invia** hai 10 secondi per annullare.
 
-- **Sollecito:** dopo un'email il CRM ti propone il sollecito a 5 giorni. Se il cliente risponde premi **Ha risposto**: i solleciti in programma si fermano. Il CRM non legge la tua posta, quindi va segnato a mano.
+- **Foto:** premi **Foto**, incollala o trascinala nel testo. Nel punto scelto compare **[foto 1]**; con **Anteprima** vedi il risultato.
+- **Sollecito:** dopo un'email il CRM ti propone il sollecito a 5 giorni. Se il cliente risponde via email, i solleciti in programma si fermano da soli. Se ti risponde a voce o su WhatsApp premi **Ha risposto**.
 - **Orari:** valgono quelli del server, e le email partono anche con il CRM chiuso. Se il server era spento e sono passate più di 3 ore, l'email resta ferma e ti chiede conferma.
 - **Da controllare:** Gmail non ha confermato l'invio. Guarda in Posta inviata e premi **È partita** o **Non è partita**: il CRM non la rimanda da solo, per non mandarla due volte.
 
 ### Modelli
-In **Email → Modelli** scrivi i tuoi testi. I dati tra parentesi quadre, come **[nome]** o **[nome-pacchetto]**, si riempiono da soli. Puoi allegare un PDF o DOCX a ogni modello.
+In **Email → Modelli** scrivi i tuoi testi. I dati tra parentesi quadre, come **[nome]** o **[nome-pacchetto]**, si riempiono da soli. A ogni modello puoi aggiungere foto e allegati.
 `,
     },
     {

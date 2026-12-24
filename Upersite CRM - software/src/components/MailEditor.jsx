@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState } from 'react';
+import { Eye, ImagePlus, Paperclip, Pencil, X } from 'lucide-react';
+import MailText from './MailText';
+import { mailFileUrl, preparePhoto, uploadMailFile } from '../utils/mailClient';
+import { photoToken } from '../utils/mailTemplates';
+
+// Testo di un'email con foto e allegati: lo usano la scrittura delle email e i modelli.
+// Una foto sta nel testo come [foto 1]; si può incollare, trascinare o scegliere.
+
+const FILE_TYPES = '.pdf,.docx,.xlsx,.pptx,.odt,.ods,.txt,.csv,.zip,.jpg,.jpeg,.png,.gif,.webp,.heic,.svg,.mp4';
+
+// Toglie il segno di una foto, con la riga che occupava
+const withoutToken = (body, n) => body.replace(new RegExp(`\\n?\\[foto ${n}\\]`, 'gi'), '');
+
+export default function MailEditor({ id, body, files, onChange, customerFiles = [], rows = 10, placeholder, className = '', textRef, onFocus }) {
+    const own = useRef(null);
+    const area = textRef || own;
+    const photoInput = useRef(null);
+    const fileInput = useRef(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const [preview, setPreview] = useState(false);
+    const [over, setOver] = useState(false);
+    // Il caricamento dura: intanto il testo può essere cambiato
+    const latest = useRef({ body, files });
+    useEffect(() => { latest.current = { body, files }; });
+
+    // Mette i segni delle foto dov'è il cursore, ognuno su una riga sua
+    const withTokens = (text, numbers) => {
+        const at = Math.min(area.current?.selectionStart ?? text.length, text.length);
+        const before = text.slice(0, at);
+        const after = text.slice(at);
+        const block = `${before && !before.endsWith('\n') ? '\n' : ''}${numbers.map(photoToken).join('\n')}${after.startsWith('\n') ? '' : '\n'}`;
+        requestAnimationFrame(() => { const end = at + block.length; area.current?.setSelectionRange(end, end); });
+        return before + block + after;
+    };
+
+    const add = async (list, asPhoto) => {
+        const chosen = [...(list || [])];
+        if (!chosen.length) return;
+        setBusy(true);
+        setError('');
+        const added = [];
+        try {
+            for (const file of chosen) {
+                if (asPhoto) {
+                    const { blob, name, width } = await preparePhoto(file);
+                    added.push({ name, path: await uploadMailFile(blob, name), width });
+                } else added.push({ name: file.name, path: await uploadMailFile(file, file.name) });
+            }
+        } catch (e) { setError(e.message); }
+        setBusy(false);
+        if (!added.length) return;
+        const now = latest.current;
+        if (!asPhoto) { onChange({ attachments: [...now.files, ...added.filter(a => !now.files.some(f => f.path === a.path))] }); return; }
+        const first = Math.max(0, ...now.files.map(f => f.photo || 0)) + 1;
+        const photos = added.map((a, i) => ({ ...a, photo: first + i }));
+        onChange({ attachments: [...now.files, ...photos], body: withTokens(now.body, photos.map(p => p.photo)) });
+    };
+    const imagesOf = data => [...(data?.files || [])].filter(f => f.type.startsWith('image/'));
+    const drop = e => {
+        e.preventDefault();
+        setOver(false);
+        const images = imagesOf(e.dataTransfer);
+        const others = [...e.dataTransfer.files].filter(f => !images.includes(f));
+        if (images.length) add(images, true);
+        else add(others, false);
+    };
+
+    const photos = files.filter(f => f.photo);
+    const others = files.filter(f => !f.photo);
+    const isPlaced = f => body.toLowerCase().includes(photoToken(f.photo));
+    const showPreview = preview && photos.length > 0;
+    return (
+        <>
+            {showPreview ? <div className={`cm-field cm-preview ${className}`}><MailText text={body} files={files} /></div> : (
+                <textarea
+                    id={id} ref={area} className={`cm-field ${className}${over ? ' over' : ''}`} rows={rows} value={body} placeholder={placeholder} onFocus={onFocus}
+                    onChange={e => onChange({ body: e.target.value })}
+                    onPaste={e => { const images = imagesOf(e.clipboardData); if (images.length) { e.preventDefault(); add(images, true); } }}
+                    onDragOver={e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); setOver(true); } }}
+                    onDragLeave={() => setOver(false)} onDrop={drop}
+                />
+            )}
+            {photos.length > 0 && (
+                <div className="cm-photos">
+                    {photos.map(f => (
+                        <div key={f.photo} className="cm-photo">
+                            <img src={mailFileUrl(f)} alt={f.name} />
+                            {isPlaced(f) ? <span>foto {f.photo}</span>
+                                : <button type="button" className="cm-link" title="Non è nel testo: partirebbe come allegato" onClick={() => onChange({ body: withTokens(body, [f.photo]) })}>Metti nel testo</button>}
+                            <button type="button" className="cm-photo-x" aria-label={`Togli la foto ${f.photo}`} onClick={() => onChange({ attachments: files.filter(x => x !== f), body: withoutToken(body, f.photo) })}><X size={13} /></button>
+                        </div>
+                    ))}
+                </div>
+            )}
+            <div className="cm-files">
+                {others.map(a => (
+                    <span key={a.path} className="cm-file">
+                        <span title={a.name}>{a.name}</span>
+                        <button type="button" aria-label={`Togli ${a.name}`} onClick={() => onChange({ attachments: files.filter(x => x !== a) })}><X size={14} /></button>
+                    </span>
+                ))}
+                <button type="button" className="cm-chip cm-tool" disabled={busy || showPreview} onClick={() => photoInput.current?.click()}><ImagePlus size={15} /> Foto</button>
+                <button type="button" className="cm-chip cm-tool" disabled={busy} onClick={() => fileInput.current?.click()}><Paperclip size={15} /> Allegato</button>
+                {customerFiles.length > 0 && (
+                    <select className="cm-field" value="" aria-label="Allega un file della scheda" onChange={e => {
+                        const file = customerFiles.find(f => f.storedPath === e.target.value);
+                        if (file) onChange({ attachments: [...files, { name: file.name, path: file.storedPath }] });
+                    }}>
+                        <option value="">Dalla scheda…</option>
+                        {customerFiles.map(f => <option key={f.storedPath} value={f.storedPath}>{f.name}</option>)}
+                    </select>
+                )}
+                {photos.length > 0 && <button type="button" className="cm-chip cm-tool" aria-pressed={showPreview} onClick={() => setPreview(p => !p)}>{showPreview ? <><Pencil size={14} /> Modifica</> : <><Eye size={15} /> Anteprima</>}</button>}
+                {busy && <span className="cm-saved" role="status">Carico…</span>}
+                <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={e => { add(e.target.files, true); e.target.value = ''; }} />
+                <input ref={fileInput} type="file" accept={FILE_TYPES} multiple hidden onChange={e => { add(e.target.files, false); e.target.value = ''; }} />
+            </div>
+            {error && <div className="cm-error" role="alert">{error}</div>}
+        </>
+    );
+}

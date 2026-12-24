@@ -314,7 +314,7 @@ export function useCustomers(enabled = true) {
 
             const hasNotes = (merged.notes && merged.notes.length > 0);
 
-            // La stima ROI si manda ai prospect per convincerli: da sola non apre un lavoro
+            // I PDF di stima ROI allegati fino alla 2.13 non contano: da soli non aprono un lavoro
 
             const hasFiles = (merged.files || []).some(f => !f.isRoi);
 

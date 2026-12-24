@@ -31,6 +31,7 @@ crm_passkeys.json*
 crm_push.json*
 crm_mcp.json*
 crm_mail.json*
+crm_inbox.json*
 
 # Docker: dati, backup e chiavi non vanno mai su git
 /data/

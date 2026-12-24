@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Inbox, FileText, Mail, Plus, Upload } from 'lucide-react';
+import { X, Inbox, Clock, FileText, Settings2, Plus } from 'lucide-react';
 import FRAME_CSS from './roiModalCss';
 import MAIL_CSS from './mailCss';
 import MailAccount from './MailAccount';
+import MailEditor from './MailEditor';
+import MailInbox from './MailInbox';
 import { useMail, mailDate } from '../utils/mailClient';
 import { DEFAULT_TEMPLATES, MAIL_FIELDS, MAIL_PACKAGES, templatesOf } from '../utils/mailTemplates';
-import { generateId, uploadQuote } from '../utils/storage';
+import { generateId } from '../utils/storage';
 
-// Finestra "Email": cosa è in programma o da controllare, i modelli e la casella da cui partono.
+// Finestra "Email", a tutto schermo: la posta dei clienti, cosa è in programma o da controllare, i modelli e il collegamento a Gmail.
 
 // ── In corso ──
 
@@ -15,14 +17,14 @@ const RECENT = 30;
 
 function QueueTab({ state, customers, onOpenCustomer }) {
     const byId = useMemo(() => new Map(customers.map(c => [String(c.id), c])), [customers]);
-    const mails = state.items.filter(i => i.kind !== 'reply');
+    const mails = state.items.filter(i => i.kind !== 'reply' && !i.empty);
     const groups = [
         { title: 'Da controllare', items: mails.filter(i => ['held', 'failed', 'uncertain'].includes(i.status)), date: i => i.sendAt },
         { title: 'In programma', items: mails.filter(i => ['scheduled', 'sending'].includes(i.status)).sort((a, b) => a.sendAt.localeCompare(b.sendAt)), date: i => i.sendAt },
         { title: 'Bozze', items: mails.filter(i => i.status === 'draft').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), date: () => '' },
         { title: 'Ultime inviate', items: mails.filter(i => i.status === 'sent').sort((a, b) => b.sentAt.localeCompare(a.sentAt)).slice(0, RECENT), date: i => i.sentAt },
     ].filter(g => g.items.length);
-    if (!groups.length) return <div className="roi-empty">Nessuna email. Apri un cliente, scheda Email, per scrivere la prima.</div>;
+    if (!groups.length) return <div className="roi-empty">Niente in programma o da controllare.</div>;
     return groups.map(g => (
         <section key={g.title} className="ml-section">
             <h4>{g.title} ({g.items.length})</h4>
@@ -48,14 +50,12 @@ const typeOf = t => (t.kind === 'brief' ? `brief:${t.packageId}` : t.kind);
 function TemplatesTab({ templates, onChange }) {
     const [selectedId, setSelectedId] = useState(templates[0]?.id || '');
     const [askDelete, setAskDelete] = useState(false);
-    const [error, setError] = useState('');
     const target = useRef('body'); // campo in cui inserire i dati: l'ultimo toccato
     const subjectInput = useRef(null);
     const bodyInput = useRef(null);
-    const fileInput = useRef(null);
     const selected = templates.find(t => t.id === selectedId) || templates[0];
 
-    const select = id => { setSelectedId(id); setAskDelete(false); setError(''); };
+    const select = id => { setSelectedId(id); setAskDelete(false); };
     const set = changes => onChange(templates.map(t => (t.id === selected.id ? { ...t, ...changes } : t)));
     const add = () => {
         const id = generateId();
@@ -70,14 +70,6 @@ function TemplatesTab({ templates, onChange }) {
         const end = el?.selectionEnd ?? start;
         set({ [key]: text.slice(0, start) + token + text.slice(end) });
         requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(start + token.length, start + token.length); });
-    };
-    const upload = async file => {
-        if (!file) return;
-        setError('');
-        try {
-            const path = await uploadQuote(file, file.name, 'Modelli email');
-            set({ attachments: [...(selected.attachments || []), { name: file.name, path }] });
-        } catch (e) { setError(e.message); }
     };
 
     return (
@@ -110,22 +102,11 @@ function TemplatesTab({ templates, onChange }) {
                     <label className="cm-label" htmlFor="ml-subject">Oggetto</label>
                     <input id="ml-subject" ref={subjectInput} className="cm-field" value={selected.subject} onFocus={() => { target.current = 'subject'; }} onChange={e => set({ subject: e.target.value })} />
                     <label className="cm-label" htmlFor="ml-body">Testo</label>
-                    <textarea id="ml-body" ref={bodyInput} className="cm-field" rows={12} value={selected.body} onFocus={() => { target.current = 'body'; }} onChange={e => set({ body: e.target.value })} />
+                    <MailEditor key={selected.id} id="ml-body" textRef={bodyInput} rows={12} body={selected.body} files={selected.attachments || []} onFocus={() => { target.current = 'body'; }} onChange={set} />
                     <span className="cm-label">Inserisci un dato della scheda</span>
                     <div className="cm-chips">
                         {MAIL_FIELDS.map(f => <button key={f.id} type="button" className="cm-chip" title={f.label} onClick={() => insert(`[${f.id}]`)}>[{f.id}]</button>)}
                     </div>
-                    <div className="cm-files">
-                        {(selected.attachments || []).map(a => (
-                            <span key={a.path} className="cm-file">
-                                <span title={a.name}>{a.name}</span>
-                                <button type="button" aria-label={`Togli ${a.name}`} onClick={() => set({ attachments: selected.attachments.filter(x => x.path !== a.path) })}><X size={14} /></button>
-                            </span>
-                        ))}
-                        <button type="button" className="cm-link" onClick={() => fileInput.current?.click()}><Upload size={13} style={{ verticalAlign: '-2px' }} /> Allega sempre un PDF o DOCX</button>
-                        <input ref={fileInput} type="file" accept=".pdf,.docx" hidden onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} />
-                    </div>
-                    {error && <div className="cm-error" role="alert">{error}</div>}
                     <div className="ml-actions">
                         <button type="button" className="cm-link muted" onClick={() => {
                             if (!askDelete) { setAskDelete(true); return; }
@@ -140,8 +121,10 @@ function TemplatesTab({ templates, onChange }) {
     );
 }
 
-export default function MailModal({ initialTab = 'queue', customers, settings, onChangeTemplates, onOpenCustomer, onClose }) {
+export default function MailModal({ initialTab = 'inbox', initialCustomer = null, customers, settings, onChangeTemplates, onOpenCustomer, onUpdateCustomer, onClose }) {
     const [tab, setTab] = useState(initialTab);
+    const [customerId, setCustomerId] = useState(initialCustomer);
+    const read = id => { setCustomerId(id); setTab('inbox'); };
     const { state, error, reload } = useMail();
     const templates = useMemo(() => templatesOf(settings), [settings]);
 
@@ -153,13 +136,14 @@ export default function MailModal({ initialTab = 'queue', customers, settings, o
     }, [onClose]);
 
     const tabs = [
-        { id: 'queue', label: 'In corso', Icon: Inbox },
+        { id: 'inbox', label: 'Posta', Icon: Inbox },
+        { id: 'queue', label: 'In corso', Icon: Clock },
         { id: 'templates', label: 'Modelli', Icon: FileText },
-        { id: 'account', label: 'Casella', Icon: Mail },
+        { id: 'account', label: 'Casella', Icon: Settings2 },
     ];
     return (
         <div className="roi-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-            <div className="roi-card" role="dialog" aria-label="Email">
+            <div className="roi-card full" role="dialog" aria-label="Email">
                 <div className="roi-head">
                     <h2>Email</h2>
                     <div className="roi-seg" role="tablist">
@@ -167,11 +151,17 @@ export default function MailModal({ initialTab = 'queue', customers, settings, o
                     </div>
                     <button className="roi-close" onClick={onClose} title="Chiudi (Esc)" aria-label="Chiudi"><X size={18} /></button>
                 </div>
-                <div className="roi-body">
+                <div className={`roi-body${tab === 'inbox' ? ' flush' : ''}`}>
                     {!state ? <div className="roi-empty">{error || 'Carico le email…'}</div> : (
                         <>
                             {error && <div className="ml-message bad" role="alert">{error}</div>}
-                            {tab === 'queue' && <QueueTab state={state} customers={customers} onOpenCustomer={onOpenCustomer} />}
+                            {tab === 'inbox' && (
+                                <MailInbox
+                                    state={state} customers={customers} settings={settings} customerId={customerId} onSelect={setCustomerId}
+                                    onOpenCustomer={onOpenCustomer} onOpenAccount={() => setTab('account')} onUpdateCustomer={onUpdateCustomer}
+                                />
+                            )}
+                            {tab === 'queue' && <QueueTab state={state} customers={customers} onOpenCustomer={c => read(c.id)} />}
                             {tab === 'templates' && <TemplatesTab templates={templates} onChange={onChangeTemplates} />}
                             {tab === 'account' && <MailAccount state={state} reload={reload} />}
                         </>

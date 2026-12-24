@@ -1,6 +1,7 @@
 // Testo completo di un'email (MIME): intestazioni, testo e allegati. Nessuna libreria esterna.
 import crypto from 'crypto'
 import { Buffer } from 'buffer'
+import { splitPhotos } from '../src/utils/mailTemplates.js'
 
 // Mai a capo dentro un'intestazione: si potrebbero aggiungere destinatari o intestazioni di nascosto
 // eslint-disable-next-line no-control-regex
@@ -37,47 +38,64 @@ function fileNameParams(name) {
   return { ascii, encoded }
 }
 
-// attachments: [{ name, type, content: Buffer }]
-export function buildMessage({ from, to, subject, text, attachments = [], messageId, inReplyTo, date = new Date() }) {
+const escapeHtml = (text) => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const textPart = (type, content) => [`Content-Type: ${type}; charset=utf-8`, 'Content-Transfer-Encoding: base64', '', base64Lines(Buffer.from(content, 'utf-8'))]
+
+function filePart(file, cid) {
+  const { ascii, encoded } = fileNameParams(file.name)
+  return [
+    `Content-Type: ${file.type || 'application/octet-stream'}; name="${ascii}"`,
+    'Content-Transfer-Encoding: base64',
+    ...(cid ? [`Content-ID: <${cid}>`] : []),
+    `Content-Disposition: ${cid ? 'inline' : 'attachment'}; filename="${ascii}"; filename*=UTF-8''${encoded}`,
+    '',
+    base64Lines(file.content),
+  ]
+}
+
+// Più parti insieme: ognuna è un elenco di righe con le proprie intestazioni
+function multipart(kind, parts) {
+  const boundary = `upersite_${crypto.randomBytes(16).toString('hex')}`
+  return [`Content-Type: multipart/${kind}; boundary="${boundary}"`, '', ...parts.flatMap(part => [`--${boundary}`, ...part]), `--${boundary}--`]
+}
+
+// Versione con le foto al loro posto. Senza foto l'email resta di solo testo.
+function htmlBody(pieces, cids) {
+  const html = pieces.map(({ text, photo }) => {
+    if (photo) {
+      const width = photo.width > 0 ? ` width="${Math.min(Math.round(photo.width), 600)}"` : ''
+      return `<img src="cid:${cids.get(photo)}" alt="${escapeHtml(oneLine(photo.name))}"${width} style="max-width:100%;height:auto;border:0">`
+    }
+    return escapeHtml(text).replace(/https?:\/\/[^\s<>"]*[^\s<>".,;:!?)]/g, url => `<a href="${url}">${url}</a>`).replace(/\r?\n/g, '<br>\r\n')
+  }).join('')
+  return `<!doctype html><html><body><div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5">${html}</div></body></html>`
+}
+
+// attachments: [{ name, type, content: Buffer, photo?, width? }] · photo: numero usato nel testo come [foto 1]
+// references: email precedenti della conversazione, dalla più vecchia
+export function buildMessage({ from, to, subject, text, attachments = [], messageId, inReplyTo, references = [], date = new Date() }) {
   const headers = [
     `From: ${mailbox(from.name, from.address)}`,
     `To: <${to}>`,
     `Subject: ${encodeHeader(subject)}`,
     `Date: ${date.toUTCString().replace('GMT', '+0000')}`,
     `Message-ID: ${messageId}`,
-    ...(inReplyTo ? [`In-Reply-To: ${inReplyTo}`, `References: ${inReplyTo}`] : []),
+    ...(inReplyTo ? [`In-Reply-To: ${oneLine(inReplyTo)}`, `References: ${[...references.filter(r => r !== inReplyTo), inReplyTo].map(oneLine).join('\r\n ')}`] : []),
     'MIME-Version: 1.0',
   ]
-  const body = [
-    'Content-Type: text/plain; charset=utf-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    base64Lines(Buffer.from(String(text).replace(/\r?\n/g, '\r\n'), 'utf-8')),
-  ]
-  if (!attachments.length) return [...headers, ...body, ''].join('\r\n')
-
-  const boundary = `upersite_${crypto.randomBytes(16).toString('hex')}`
-  const parts = attachments.flatMap(file => {
-    const { ascii, encoded } = fileNameParams(file.name)
-    return [
-      `--${boundary}`,
-      `Content-Type: ${file.type || 'application/octet-stream'}; name="${ascii}"`,
-      'Content-Transfer-Encoding: base64',
-      `Content-Disposition: attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`,
-      '',
-      base64Lines(file.content),
-    ]
-  })
-  return [
-    ...headers,
-    `Content-Type: multipart/mixed; boundary="${boundary}"`,
-    '',
-    `--${boundary}`,
-    ...body,
-    ...parts,
-    `--${boundary}--`,
-    '',
-  ].join('\r\n')
+  const pieces = splitPhotos(text, attachments)
+  const photos = [...new Set(pieces.map(p => p.photo).filter(Boolean))]
+  const plain = pieces.map(p => (p.photo ? `[foto: ${oneLine(p.photo.name)}]` : p.text)).join('')
+  let body = textPart('text/plain', plain.replace(/\r?\n/g, '\r\n'))
+  if (photos.length) {
+    const domain = String(from.address).split('@')[1] || 'localhost'
+    const cids = new Map(photos.map(p => [p, `foto${p.photo}.${crypto.randomBytes(8).toString('hex')}@${domain}`]))
+    body = multipart('related', [multipart('alternative', [body, textPart('text/html', htmlBody(pieces, cids))]), ...photos.map(p => filePart(p, cids.get(p)))])
+  }
+  // Una foto tolta dal testo parte come allegato normale
+  const files = attachments.filter(a => !photos.includes(a))
+  if (files.length) body = multipart('mixed', [body, ...files.map(f => filePart(f))])
+  return [...headers, ...body, ''].join('\r\n')
 }
 
 export function newMessageId(address) {

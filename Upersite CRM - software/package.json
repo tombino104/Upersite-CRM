@@ -1,7 +1,7 @@
 {
   "name": "upersite-crm",
   "private": true,
-  "version": "2.13.0-stable",
+  "version": "2.14.0-stable",
   "type": "module",
   "scripts": {
     "dev": "vite",

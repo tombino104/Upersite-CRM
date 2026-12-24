@@ -809,8 +809,58 @@ const mailStore = {
     try { fs.chmodSync(MAIL_FILE, 0o600) } catch { /* disco senza permessi (es. exFAT) */ }
   },
 }
-// Allegato di un'email: solo file dentro Dati/Preventivi
+// Email ricevute dai clienti: in un altro file, perché cresce molto più in fretta
+const INBOX_FILE = path.join(DATA_ROOT, 'crm_inbox.json')
+const inboxStore = {
+  read: () => (fs.existsSync(INBOX_FILE) ? readJsonFile(INBOX_FILE) : null),
+  write: (state) => writeStored(INBOX_FILE, JSON.stringify(state)),
+}
+
+// Foto e allegati delle email: Dati/Email, con il contenuto come nome (lo stesso file si salva una volta sola)
+const MAIL_DIR = 'Email'
+const MAIL_FILE_RE = /^Email\/[a-f0-9]{32}(\.[a-z0-9]{1,8})?$/
+const MAX_MAIL_FILE = 25 * 1024 * 1024
+const PHOTO_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp' }
+// Quello che si può allegare: Gmail rifiuta programmi e script
+const MAIL_TYPES = {
+  ...QUOTE_TYPES, ...PHOTO_TYPES, '.heic': 'image/heic', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.csv': 'text/csv', '.zip': 'application/zip',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.odt': 'application/vnd.oasis.opendocument.text', '.ods': 'application/vnd.oasis.opendocument.spreadsheet', '.mp4': 'video/mp4',
+}
+const EXTENSION_OF = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'application/pdf': '.pdf' }
+function saveMailFile(content, name, type) {
+  const own = path.extname(String(name || '')).toLowerCase()
+  const ext = /^\.[a-z0-9]{1,8}$/.test(own) ? own : EXTENSION_OF[type] || ''
+  const rel = `${MAIL_DIR}/${crypto.createHash('sha256').update(content).digest('hex').slice(0, 32)}${ext}`
+  const file = path.join(DATA_DIR, rel)
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    writeStored(file, content)
+  }
+  return rel
+}
+
+// GET /api/mail/file?path=Email/…&name=…: foto e PDF si vedono, il resto si scarica soltanto
+function sendMailFile(res, query) {
+  const rel = query.get('path') || ''
+  const file = path.join(DATA_DIR, rel)
+  if (!MAIL_FILE_RE.test(rel) || statKind(file) !== 'file') throw Object.assign(new Error('File non trovato'), { status: 404 })
+  const ext = path.extname(rel)
+  const visible = PHOTO_TYPES[ext] || (ext === '.pdf' ? 'application/pdf' : '')
+  const name = encodeURIComponent(safeName(query.get('name'), `allegato${ext}`)).replace(/['()*]/g, c => `%${c.charCodeAt(0).toString(16)}`)
+  res.setHeader('Content-Type', visible || 'application/octet-stream')
+  res.setHeader('Content-Disposition', `${visible && query.get('download') !== '1' ? 'inline' : 'attachment'}; filename*=UTF-8''${name}`)
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  if (ext !== '.pdf') res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'")
+  res.setHeader('Cache-Control', 'private, max-age=86400')
+  res.end(readStoredBuffer(file))
+}
+
+// Allegato di un'email: solo file dentro Dati/Preventivi o Dati/Email
 function readMailAttachment(rel) {
+  if (MAIL_FILE_RE.test(rel)) {
+    return { type: MAIL_TYPES[path.extname(rel)] || 'application/octet-stream', content: readStoredBuffer(path.join(DATA_DIR, rel)) }
+  }
   const file = resolveInside(getQuotesRoot(), String(rel || '').replace(/^Preventivi\//, ''))
   if (statKind(file) !== 'file') throw new Error('Allegato non trovato')
   return { type: QUOTE_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', content: readStoredBuffer(file) }
@@ -843,6 +893,10 @@ function encryptExistingFiles() {
     }
   }
   walk(path.join(DATA_DIR, QUOTES_DIR))
+  // Email: collegamento, posta ricevuta e allegati
+  files.push(...[MAIL_FILE, INBOX_FILE].filter(f => fs.existsSync(f)))
+  const mailDir = path.join(DATA_DIR, MAIL_DIR)
+  if (fs.existsSync(mailDir)) files.push(...fs.readdirSync(mailDir).filter(n => MAIL_FILE_RE.test(`${MAIL_DIR}/${n}`)).map(n => path.join(mailDir, n)))
   let done = 0
   for (const file of files) {
     const plain = fs.readFileSync(file)
@@ -1013,7 +1067,7 @@ function handlePush(req, res, push) {
   })()))
 }
 
-// /api/mail/*: casella, bozze, invio e programmazione delle email
+// /api/mail/*: casella, bozze, invio, programmazione e posta ricevuta
 function handleMail(req, res, mail) {
   res.setHeader('Content-Type', 'application/json')
   res.setHeader('Cache-Control', 'no-store')
@@ -1022,10 +1076,17 @@ function handleMail(req, res, mail) {
   const done = (promise) => Promise.resolve(promise).then(
     (body) => res.end(JSON.stringify(body ?? { success: true })),
     (e) => { res.statusCode = e.status || 500; res.end(JSON.stringify({ error: e.message || 'Errore', link: e.link })) })
+  if (req.method === 'GET' && route === 'file') {
+    try { sendMailFile(res, url.searchParams) } catch (e) { sendError(res, e) }
+    return
+  }
   if (req.method === 'GET') {
     return done((async () => {
       if (route === 'google/status') return mail.linkStatus()
-      if (route === 'state') return { ...mail.snapshot(url.searchParams.get('customer') || ''), encrypted: encryptionEnabled() }
+      if (route === 'state') {
+        if (url.searchParams.get('revision') === mail.revision()) return { unchanged: true, now: new Date().toISOString() }
+        return { ...mail.snapshot(url.searchParams.get('customer') || ''), encrypted: encryptionEnabled() }
+      }
       if (route === 'attention') return mail.attention()
       throw Object.assign(new Error('Non trovato'), { status: 404 })
     })())
@@ -1034,8 +1095,16 @@ function handleMail(req, res, mail) {
   if (rejectForeignRequest(req, res)) return
   const chunks = []
   let size = 0
-  req.on('data', (c) => { size += c.length; if (size > 512 * 1024) req.destroy(); else chunks.push(c) })
+  // Foto e allegati arrivano come file, il resto in JSON
+  const upload = route === 'file'
+  req.on('data', (c) => { size += c.length; if (size > (upload ? MAX_MAIL_FILE : 512 * 1024)) { if (!upload) req.destroy() } else chunks.push(c) })
   req.on('end', () => done((async () => {
+    if (upload) {
+      if (size > MAX_MAIL_FILE) throw Object.assign(new Error('File troppo grande: al massimo 25 MB'), { status: 413 })
+      const name = decodeURIComponent(req.headers['x-file-name'] || '')
+      if (!MAIL_TYPES[path.extname(name).toLowerCase()]) throw Object.assign(new Error('Tipo di file non ammesso: usa foto, PDF, documenti o uno ZIP'), { status: 400 })
+      return { path: saveMailFile(Buffer.concat(chunks), name) }
+    }
     let body
     try { body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}') } catch { throw Object.assign(new Error('Richiesta non valida'), { status: 400 }) }
     switch (route) {
@@ -1049,6 +1118,9 @@ function handleMail(req, res, mail) {
       case 'cancel': return mail.cancel(body.id)
       case 'delete': return mail.remove(body.id)
       case 'resolve': return mail.resolve(body.id, body.sent === true)
+      case 'read': return mail.markRead(body.customerId)
+      // Con molta posta da copiare il giro continua da solo: qui si aspetta al massimo qualche secondo
+      case 'sync': await Promise.race([mail.sync({ force: body.force === true }), new Promise(r => setTimeout(r, 20000))]); return undefined
       case 'reply': return mail.markReply(body.customerId)
       case 'reply/undo': return mail.undoReply(body.id)
       default: throw Object.assign(new Error('Non trovato'), { status: 404 })
@@ -1093,6 +1165,7 @@ export function createApiMiddleware() {
   const scheduler = createScheduler(engineStore, {
     digest: (data, now) => {
       mail.tick(now.getTime()).catch(e => console.error(`[CRM] Email non inviate: ${e.message}`))
+      mail.checkInbox(now.getTime()).catch(e => console.error(`[CRM] Posta non aggiornata: ${e.message}`))
       mail.keepAlive(now.getTime()).catch(e => console.error(`[CRM] Collegamento a Gmail non controllato: ${e.message}`))
       return push.maybeSendDigest(data, now)
     },
@@ -1100,12 +1173,15 @@ export function createApiMiddleware() {
   // Le email programmate partono con lo stesso controllo delle automazioni a orario
   const mail = createMail({
     store: mailStore,
+    inboxStore,
     gmail: createGmail(),
     readData: () => engineStore.read(),
     readFile: readMailAttachment,
+    saveFile: saveMailFile,
+    dataRevision: getRevision,
     notify: (message) => push.sendAll(message),
-    // Un prospect a cui hai appena scritto non è "fermo"
-    onSent: (customerId) => {
+    // Un prospect con cui ti sei appena scritto non è "fermo"
+    onContact: (customerId) => {
       const customer = (engineStore.read()?.customers || []).find(c => c.id === customerId)
       if (customer && isInPipeline(customer)) scheduler.updateCustomer(customer.id, { leadUpdatedAt: new Date().toISOString() })
     },
