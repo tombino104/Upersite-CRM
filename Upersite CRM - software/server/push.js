@@ -160,7 +160,7 @@ export function createPush({ store }) {
   // Manda a tutti i dispositivi iscritti. Quelli che il servizio dichiara scaduti (404/410) si tolgono.
   async function sendAll(message) {
     const s = load()
-    const text = JSON.stringify({ title: String(message.title || 'Upersite CRM').slice(0, 80), body: String(message.body || '').slice(0, 300), tag: message.tag || 'upersite', url: '/' })
+    const text = JSON.stringify({ title: String(message.title || 'Upersite CRM').slice(0, 80), body: String(message.body || '').slice(0, 300), tag: message.tag || 'upersite', url: message.url || '/', badge: message.badge })
     const result = { sent: 0, failed: 0, removed: 0 }
     const gone = new Set()
     await Promise.all(s.subscriptions.map(async (sub) => {

@@ -8,7 +8,6 @@ import { createAiProxy } from './aiProxy.js'
 import { createAuth } from './auth.js'
 import { createScheduler } from './scheduler.js'
 import { createPush } from './push.js'
-import { createFlows } from './flows.js'
 import { createMail } from './mail.js'
 import { createGmail } from './gmail.js'
 import { createMcp } from './mcp.js'
@@ -414,8 +413,7 @@ function createBackup(backupPath, { includeFiles = true, suffix = '', prefs = nu
   }
   const cleanedPrefs = cleanPrefs(prefs)
   if (Object.keys(cleanedPrefs).length) backupData.browserPrefs = cleanedPrefs
-  // Workflow applicati ai clienti e storico delle email (senza il collegamento a Gmail): stanno in file a parte
-  try { if (flowsService) backupData.flows = flowsService.exportRuns() } catch (e) { console.error('[CRM] Percorsi dei workflow non inclusi nel backup:', e.message) }
+  // Storico delle email (senza il collegamento a Gmail): sta in un file a parte
   try { if (mailService) backupData.mail = mailService.exportHistory() } catch (e) { console.error('[CRM] Email non incluse nel backup:', e.message) }
   backupData.backupInfo = { createdAt: new Date().toISOString(), version: 2, includeFiles }
 
@@ -704,7 +702,6 @@ function applyRestoreFrom({ folder, file, mode = 'all', parts = {}, customerIds 
     const existing = new Set(customers.map(c => String(c.id)))
     chosen.forEach(c => { if (!existing.has(String(c.id))) customers.push(c) })
     writeStored(STORAGE_FILE, JSON.stringify({ ...current, customers }, null, 2))
-    if (flowsService) flowsService.importRuns([]) // un cliente recuperato non è un cliente nuovo
     // Preventivi di quei clienti (le loro cartelle in Preventivi)
     const folders = new Set()
     chosen.forEach(c => (c.files || []).forEach(f => {
@@ -720,7 +717,7 @@ function applyRestoreFrom({ folder, file, mode = 'all', parts = {}, customerIds 
   }
 
   if (parts.data !== false) {
-    const { browserPrefs, backupInfo: _info, mail, flows, ...data } = backup
+    const { browserPrefs, backupInfo: _info, mail, flows: _flows, ...data } = backup // flows: solo nei backup della 2.15
     // La cartella dei backup e quella del calcolatore restano quelle attuali (il backup può venire da un altro PC)
     const settings = { ...(data.settings || {}) }
     settings.backupPath = current.settings?.backupPath ?? settings.backupPath
@@ -730,8 +727,6 @@ function applyRestoreFrom({ folder, file, mode = 'all', parts = {}, customerIds 
     if (browserPrefs) result.prefs = browserPrefs
     const mails = mail && mailService ? mailService.importHistory(mail) : 0
     if (mails) result.restored.push(`${mails} email dello storico`)
-    const runs = flowsService ? flowsService.importRuns(flows) : 0
-    if (runs) result.restored.push(`${runs} percorsi dei workflow`)
   }
   if (parts.preventivi !== false) {
     const n = copyTree(path.join(dir, QUOTES_DIR), getQuotesRoot())
@@ -872,14 +867,6 @@ function readMailAttachment(rel) {
 }
 let mailService = null // creato con il middleware; serve anche a backup e ripristino
 
-// Workflow applicati ai clienti: a che punto sono (i workflow stanno nei dati del CRM)
-const FLOWS_FILE = path.join(DATA_ROOT, 'crm_flows.json')
-const flowsStore = {
-  read: () => (fs.existsSync(FLOWS_FILE) ? readJsonFile(FLOWS_FILE) : null),
-  write: (state) => writeStored(FLOWS_FILE, JSON.stringify(state)),
-}
-let flowsService = null
-
 // Server MCP (sola lettura): interruttore e chiavi di accesso (solo impronte), in un file a parte
 const MCP_FILE = path.join(DATA_ROOT, 'crm_mcp.json')
 const mcpStore = {
@@ -907,7 +894,7 @@ function encryptExistingFiles() {
   }
   walk(path.join(DATA_DIR, QUOTES_DIR))
   // Email: collegamento, posta ricevuta e allegati
-  files.push(...[MAIL_FILE, INBOX_FILE, FLOWS_FILE].filter(f => fs.existsSync(f)))
+  files.push(...[MAIL_FILE, INBOX_FILE, path.join(DATA_ROOT, 'crm_flows.json')].filter(f => fs.existsSync(f)))
   const mailDir = path.join(DATA_DIR, MAIL_DIR)
   if (fs.existsSync(mailDir)) files.push(...fs.readdirSync(mailDir).filter(n => MAIL_FILE_RE.test(`${MAIL_DIR}/${n}`)).map(n => path.join(mailDir, n)))
   let done = 0
@@ -1134,45 +1121,13 @@ function handleMail(req, res, mail) {
       case 'read': return mail.markRead(body.customerId)
       // Con molta posta da copiare il giro continua da solo: qui si aspetta al massimo qualche secondo
       case 'sync': await Promise.race([mail.sync({ force: body.force === true }), new Promise(r => setTimeout(r, 20000))]); return undefined
+      case 'sequence/start': return mail.startSequence(body)
+      case 'sequence/stop': return mail.stopSequence(body.run)
       case 'reply': return mail.markReply(body.customerId)
       case 'reply/undo': return mail.undoReply(body.id)
       default: throw Object.assign(new Error('Non trovato'), { status: 404 })
     }
   })()))
-}
-
-// /api/flows/*: workflow applicati ai clienti
-function handleFlows(req, res, flows) {
-  res.setHeader('Content-Type', 'application/json')
-  res.setHeader('Cache-Control', 'no-store')
-  const url = new URL(req.url, 'http://localhost')
-  const route = url.pathname.slice('/api/flows/'.length)
-  const done = (work) => Promise.resolve().then(work).then(
-    (body) => res.end(JSON.stringify(body ?? { success: true })),
-    (e) => { res.statusCode = e.status || 500; res.end(JSON.stringify({ error: e.message || 'Errore' })) })
-  const missing = () => { throw Object.assign(new Error('Non trovato'), { status: 404 }) }
-  if (req.method === 'GET') {
-    return done(async () => {
-      await flows.settle()
-      if (route === 'attention') return flows.attention()
-      if (route !== 'state') return missing()
-      if (url.searchParams.get('revision') === flows.revision()) return { unchanged: true, now: new Date().toISOString() }
-      return flows.snapshot(url.searchParams.get('customer') || '')
-    })
-  }
-  if (req.method !== 'POST') return done(missing)
-  if (rejectForeignRequest(req, res)) return
-  const chunks = []
-  let size = 0
-  req.on('data', (c) => { size += c.length; if (size > 1024 * 1024) req.destroy(); else chunks.push(c) })
-  req.on('end', () => done(() => {
-    let body
-    try { body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}') } catch { throw Object.assign(new Error('Richiesta non valida'), { status: 400 }) }
-    if (route === 'start') return flows.start(body)
-    if (route === 'edit') return flows.edit(body.id, body.blocks)
-    if (route === 'remove') return flows.remove(body.id)
-    return flows.act(body.id, route)
-  }))
 }
 
 // Ritorno da Google dopo "Collega Gmail": una paginetta con l'esito, che si chiude da sola
@@ -1213,7 +1168,6 @@ export function createApiMiddleware() {
     digest: (data, now) => {
       mail.tick(now.getTime()).catch(e => console.error(`[CRM] Email non inviate: ${e.message}`))
       mail.checkInbox(now.getTime()).catch(e => console.error(`[CRM] Posta non aggiornata: ${e.message}`))
-      flows.tick(now.getTime()).catch(e => console.error(`[CRM] Workflow non riusciti: ${e.message}`))
       mail.keepAlive(now.getTime()).catch(e => console.error(`[CRM] Collegamento a Gmail non controllato: ${e.message}`))
       return push.maybeSendDigest(data, now)
     },
@@ -1228,8 +1182,6 @@ export function createApiMiddleware() {
     saveFile: saveMailFile,
     dataRevision: getRevision,
     notify: (message) => push.sendAll(message),
-    onSaved: () => flowsService?.soon(),
-    onReceived: (customerId) => flowsService?.received(customerId),
     // Un prospect con cui ti sei appena scritto non è "fermo"
     onContact: (customerId) => {
       const customer = (engineStore.read()?.customers || []).find(c => c.id === customerId)
@@ -1237,15 +1189,6 @@ export function createApiMiddleware() {
     },
   })
   mailService = mail
-  const flows = createFlows({
-    store: flowsStore, mail,
-    readData: () => engineStore.read(),
-    updateCustomer: (id, updates) => scheduler.updateCustomer(id, updates),
-    backup: async () => engineStore.backup(),
-    notify: (message) => push.sendAll(message),
-    dataRevision: getRevision,
-  })
-  flowsService = flows
 
   const middleware = (req, res, next) => {
         // Server MCP: ha chiavi proprie (non la sessione del CRM) e gestisce da solo i rifiuti
@@ -1272,7 +1215,7 @@ export function createApiMiddleware() {
           }
           // Tutto il resto delle API richiede la sessione (o il primo avvio, senza password master)
           // Il controllo automatico delle modifiche non allunga la sessione: scade come prima
-          if (!auth.isAllowed(req, { touch: !/^\/api\/(storage\/changes|mail\/attention|mail\/state\?poll|flows\/attention|flows\/state\?poll)/.test(req.url) })) {
+          if (!auth.isAllowed(req, { touch: !/^\/api\/(storage\/changes|mail\/attention|mail\/state\?poll)/.test(req.url) })) {
             res.statusCode = 401;
             // Distingue la sessione scaduta da altri 401 (es. chiave di un servizio AI non valida)
             res.setHeader('X-CRM-Auth', 'required');
@@ -1294,8 +1237,6 @@ export function createApiMiddleware() {
           handlePush(req, res, push);
         } else if (req.url.startsWith('/api/mail/')) {
           handleMail(req, res, mail);
-        } else if (req.url.startsWith('/api/flows/')) {
-          handleFlows(req, res, flows);
         } else if (req.url === '/api/storage' && req.method === 'GET') {
           if (!fs.existsSync(STORAGE_FILE)) {
             res.end(JSON.stringify({}));
@@ -1356,8 +1297,8 @@ export function createApiMiddleware() {
               // Validazione minima: deve essere un oggetto JSON valido
               const file = JSON.parse(body);
               if (!file || typeof file !== 'object' || Array.isArray(file)) throw new Error('not an object');
-              // Email e workflow in corso (ci sono nei file delle cartelle di backup) hanno il loro posto
-              const { mail, flows, ...parsed } = file;
+              // Le email (ci sono nei file delle cartelle di backup) hanno il loro posto
+              const { mail, flows: _flows, ...parsed } = file;
               // Come nel ripristino: la cartella dei backup e quella del calcolatore restano quelle attuali
               // (un file importato non può spostarle altrove)
               const current = fs.existsSync(STORAGE_FILE) ? readJsonFile(STORAGE_FILE) : {};
@@ -1369,7 +1310,6 @@ export function createApiMiddleware() {
               // Sempre con a capo e indentazione, così il file (e l'export) si legge
               writeStored(STORAGE_FILE, JSON.stringify(changed ? { ...parsed, settings } : parsed, null, 2));
               if (mail && mailService) mailService.importHistory(mail);
-              if (flowsService) flowsService.importRuns(flows);
               res.end(JSON.stringify({ success: true }));
             } catch {
               res.statusCode = 400;
@@ -1605,7 +1545,6 @@ export function createApiMiddleware() {
               // Il browser manda il JSON compatto: si salva con a capo e indentazione, così il file (e l'export) si legge
               writeStored(STORAGE_FILE, JSON.stringify(ops.length ? applyOps(parsed, ops) : parsed, null, 2));
               res.end(JSON.stringify({ success: true, revision: getRevision(), ops }));
-              flows.soon(); // un cliente nuovo o cambiato può far partire un workflow
             } catch (e) {
               res.statusCode = 400;
               res.end(JSON.stringify({ error: e.message }));

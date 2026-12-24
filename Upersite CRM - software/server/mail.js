@@ -11,12 +11,15 @@
 //   failed     Gmail l'ha rifiutata
 //   uncertain  non si sa se è partita: non viene MAI rimandata da sola
 //   stopped    sollecito fermato perché il cliente ha risposto
+// Le email delle sequenze (seq, vedi mailSequences.js) sono programmate come le altre, ma non aspettano mai una conferma
+// solo perché è tardi: si spostano da sole.
 // Nella stessa lista ci sono anche le risposte segnate a mano (kind: 'reply').
 // Le email ricevute, e quelle scritte direttamente da Gmail, le tiene mailInbox.js in un file a parte.
 import crypto from 'crypto'
 import { buildMessage, newMessageId } from './mailMessage.js'
 import { createInbox } from './mailInbox.js'
-import { draftFrom, isMailAddress, missingPhotos, unfilledFields } from '../src/utils/mailTemplates.js'
+import { createSequences, laterTry } from './mailSequences.js'
+import { fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
 const UNDO_MS = 10 * 1000 // "Invia" aspetta qualche secondo: c'è il tempo di annullare
@@ -26,6 +29,7 @@ const MAX_ITEMS = 20000
 const MAX_TEXT = 50000
 const MAX_ATTACHMENTS = 10
 const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024
+const CHECK_CHOICES = [1, 2, 5, 10, 15, 30, 60] // ogni quanti minuti si guarda se c'è posta nuova
 const PROBLEMS = ['held', 'failed', 'uncertain']
 const EDITABLE = ['draft', 'held', 'failed', 'stopped']
 
@@ -41,15 +45,14 @@ const CHECK_RETRY_MS = 60 * 60 * 1000
 // lost: Google ha tolto il permesso (password cambiata, accesso revocato…) e va ridato
 // linkedAt, checkedAt, lostAt: collegato, controllato l'ultima volta, perso
 const NO_LINK = { clientId: '', clientSecret: '', refreshToken: '', email: '', canRead: false, lost: false, linkedAt: '', checkedAt: '', lostAt: '' }
-const DEFAULT_ACCOUNT = { ...NO_LINK, fromName: '', signature: '', dailyLimit: 50, moveToLabel: true }
+const DEFAULT_ACCOUNT = { ...NO_LINK, fromName: '', signature: '', dailyLimit: 50, moveToLabel: true, checkEvery: 1 }
 
 // store: { read() → oggetto o null, write(oggetto) }
 // readData(): dati del CRM · readFile(path): allegato → { name, type, content } (errore se manca)
 // gmail: collegamento, invio e lettura (gmail.js) · notify({ title, body, tag }): avviso push
 // inboxStore, saveFile(content, name, type) → percorso: email ricevute e loro allegati
-// onSaved(): qualcosa è cambiato · onReceived(customerId): il cliente ha scritto
 // onContact(customerId): email inviata o ricevuta · dataRevision(): cambia quando cambiano le schede
-export function createMail({ store, inboxStore, gmail, readData, readFile, saveFile, notify = () => {}, onContact = () => {}, onSaved = () => {}, onReceived = () => {}, dataRevision = () => '' }) {
+export function createMail({ store, inboxStore, gmail, readData, readFile, saveFile, notify = () => {}, onContact = () => {}, dataRevision = () => '' }) {
   let state = null
   let running = false
   let again = false
@@ -76,7 +79,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     if (changed) save()
     return state
   }
-  const save = () => { changes += 1; store.write(state); onSaved() }
+  const save = () => { changes += 1; store.write(state) }
   const revision = () => `${started}-${changes}-${dataRevision()}`
 
   const isReady = () => { const a = load().account; return !!(a.refreshToken && a.email && !a.lost) }
@@ -110,16 +113,22 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       push({ title: 'Upersite CRM · email', body: `Un'email a ${findCustomer(item.customerId)?.name || item.to} non è stata consegnata.`, tag: 'mail-problems' })
     },
     onIncoming: (list, quiet) => {
-      const names = new Set()
+      const people = new Map() // cliente → oggetto dell'ultima email
       for (const { message, customerIds } of list) {
         for (const id of customerIds) {
-          if (!message.auto) { stopFollowups(id, message); if (!quiet) { contacted(id); onReceived(id) } }
-          if (message.unread) names.add(findCustomer(id)?.name || message.from.address)
+          if (!message.auto) { stopFollowups(id, message); if (!quiet) contacted(id) }
+          if (message.unread) people.set(id, message)
         }
       }
-      if (quiet || !names.size) return
-      const [first] = names
-      push({ title: 'Upersite CRM · email', body: names.size === 1 ? `Nuova email da ${first}` : `Nuove email da ${first} e altri ${names.size - 1}`, tag: 'mail-new' })
+      if (quiet || !people.size) return
+      const [[id, message]] = people
+      const { unread } = attention()
+      const who = findCustomer(id)?.name || message.from.address
+      push({
+        title: people.size === 1 ? `Nuova email da ${who}` : `Nuove email da ${who} e altri ${people.size - 1}`,
+        body: [people.size === 1 ? message.subject || snippet(message.text) : '', unread > 1 ? `${unread} email da leggere` : ''].filter(Boolean).join('\n') || 'Apri il CRM per leggerla',
+        tag: 'mail-new', url: people.size === 1 ? `/?email=${encodeURIComponent(id)}` : '/?email', badge: unread,
+      })
     },
   })
 
@@ -141,12 +150,12 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   // ── Quello che vede il browser (segreto e permesso di Google non escono mai) ──
 
   function publicAccount() {
-    const { clientId, email, canRead, lost, linkedAt, lostAt, fromName, signature, dailyLimit, moveToLabel } = load().account
+    const { clientId, email, canRead, lost, linkedAt, lostAt, fromName, signature, dailyLimit, moveToLabel, checkEvery } = load().account
     // Durato una settimana giusta: è la scadenza delle app Google rimaste in "Test"
     const lasted = lost ? (new Date(lostAt) - new Date(linkedAt)) / DAY_MS : 0
     const profile = readData()?.userProfile || {}
     const me = { name: fromName || profile.name || '', email: email || profile.email || '', phone: profile.phone || '', company: profile.company || '' }
-    return { me, clientId, email, lost, testApp: lasted > 6.5 && lasted < 8.5, fromName, signature, dailyLimit, moveToLabel, ready: isReady(), canRead: isReady() && canRead }
+    return { me, clientId, email, lost, testApp: lasted > 6.5 && lasted < 8.5, fromName, signature, dailyLimit, moveToLabel, checkEvery, ready: isReady(), canRead: isReady() && canRead }
   }
 
   // Di un cliente: tutte le sue email. Senza cliente: l'elenco delle conversazioni, senza i testi.
@@ -191,11 +200,14 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     return [...rows.values()].sort((a, b) => b.at.localeCompare(a.at))
   }
 
-  // Quante email aspettano una decisione o sono da leggere (numero sul pulsante in basso)
+  // Numero sul pulsante Email: da leggere (unread) più quelle che aspettano una decisione. latest: l'ultima arrivata
   function attention() {
-    let count = load().items.filter(i => PROBLEMS.includes(i.status)).length
-    for (const messages of inbox.byCustomer().values()) if (messages.some(m => m.unread)) count += 1
-    return { count }
+    const unread = new Map()
+    for (const [customerId, messages] of inbox.byCustomer()) for (const m of messages) if (m.unread) unread.set(m.id, { customerId, m })
+    const problems = load().items.filter(i => PROBLEMS.includes(i.status)).length
+    const last = [...unread.values()].sort((a, b) => a.m.date.localeCompare(b.m.date)).at(-1)
+    const latest = last ? { id: last.m.id, customerId: last.customerId, name: findCustomer(last.customerId)?.name || last.m.from.address, subject: last.m.subject || '', date: last.m.date } : null
+    return { count: unread.size + problems, unread: unread.size, latest }
   }
 
   // ── Casella ──
@@ -208,8 +220,10 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       signature: String(input.signature ?? '').replace(/\r\n/g, '\n').trim().slice(0, 2000),
       dailyLimit,
       moveToLabel: input.moveToLabel !== false,
+      checkEvery: CHECK_CHOICES.includes(Number(input.checkEvery)) ? Number(input.checkEvery) : state.account.checkEvery,
     })
     save()
+    inbox.soon() // il nuovo intervallo vale da subito
     return publicAccount()
   }
 
@@ -338,17 +352,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   // Crea o aggiorna una bozza. Un'email ferma o non riuscita, se la modifichi, torna bozza.
   function saveDraft(input) {
     const s = load()
-    const fields = {
-      to: String(input.to ?? '').trim().slice(0, 254),
-      subject: String(input.subject ?? '').replace(/[\r\n]+/g, ' ').slice(0, 300),
-      body: String(input.body ?? '').replace(/\r\n/g, '\n').slice(0, MAX_TEXT),
-      attachments: cleanAttachments(input.attachments),
-      templateId: String(input.templateId || '').slice(0, 60),
-      templateName: String(input.templateName || '').slice(0, 100),
-      kind: ['brief', 'followup', 'other'].includes(input.kind) ? input.kind : 'other',
-      packageId: ['base', 'pro', 'premium'].includes(input.packageId) ? input.packageId : '',
-      stopOnReply: input.stopOnReply === true,
-    }
+    const fields = cleanFields(input)
     if (input.id) {
       const item = findItem(input.id)
       if (!EDITABLE.includes(item.status)) throw fail('Questa email non si può più modificare: ricarica la pagina', 409)
@@ -371,14 +375,32 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     return item
   }
 
+  function cleanFields(input) {
+    return {
+      to: String(input.to ?? '').trim().slice(0, 254),
+      subject: String(input.subject ?? '').replace(/[\r\n]+/g, ' ').slice(0, 300),
+      body: String(input.body ?? '').replace(/\r\n/g, '\n').slice(0, MAX_TEXT),
+      attachments: cleanAttachments(input.attachments),
+      templateId: String(input.templateId || '').slice(0, 60),
+      templateName: String(input.templateName || '').slice(0, 100),
+      kind: ['brief', 'followup', 'other'].includes(input.kind) ? input.kind : 'other',
+      packageId: ['base', 'pro', 'premium'].includes(input.packageId) ? input.packageId : '',
+      stopOnReply: input.stopOnReply === true,
+    }
+  }
+
   // Controlli prima di mettere un'email in partenza
   function checkSendable(item) {
     if (!isReady()) throw fail('Collega prima Gmail: Email → Casella', 409)
     if (!EDITABLE.includes(item.status)) throw fail('Questa email è già in partenza o inviata: ricarica la pagina', 409)
+    checkContent(item)
+  }
+
+  function checkContent(item) {
     if (!isMailAddress(item.to)) throw fail('L\'indirizzo del destinatario non è valido')
     if (!item.subject.trim()) throw fail('Scrivi l\'oggetto')
     if (!item.body.trim()) throw fail('Scrivi il testo')
-    const missing = unfilledFields(item.subject, item.body)
+    const missing = unfilledFields(fillDates(item.subject), fillDates(item.body))
     if (missing.length) throw fail(`Ci sono campi da completare: ${missing.map(m => m.token).join(', ')}`)
     const photos = missingPhotos(item.body, item.attachments)
     if (photos.length) throw fail(`Manca la foto per ${photos.join(', ')}: aggiungila o togli il segno dal testo`)
@@ -407,9 +429,10 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     const now = Date.now()
     if (sentLastDay(now) >= load().account.dailyLimit) throw fail(`Hai raggiunto il limite di ${load().account.dailyLimit} email in 24 ore. Puoi programmarla o alzare il limite in Email → Casella.`, 429)
     const item = schedule(id, now + UNDO_MS, { quick: true })
-    setTimeout(() => { tick().catch(e => console.error(`[CRM] Email non inviate: ${e.message}`)) }, UNDO_MS + 50)
+    sendSoon()
     return item
   }
+  const sendSoon = () => setTimeout(() => { tick().catch(e => console.error(`[CRM] Email non inviate: ${e.message}`)) }, UNDO_MS + 50)
 
   // clock: "2026-12-28T09:00", ora del server
   function scheduleAt(id, clock) {
@@ -442,30 +465,37 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     const item = findItem(id)
     if (item.status !== 'uncertain') throw fail('Questa email non è da controllare', 409)
     delete item.error
-    if (wasSent) Object.assign(item, { status: 'sent', sentAt: item.lastTryAt || item.sendAt || iso(Date.now()) })
+    if (wasSent) {
+      Object.assign(item, { status: 'sent', sentAt: item.lastTryAt || item.sendAt || iso(Date.now()) })
+      if (item.seq) sequences.replan(item)
+    }
     else item.status = 'draft'
     save()
     return item
   }
 
-  // ── Per i workflow (flows.js): la bozza si prepara qui, ma la invia sempre l'utente ──
+  // ── Sequenze: email già scritte che partono da sole (mailSequences.js) ──
 
-  const lastSent = (customerId) => load().items.filter(i => i.status === 'sent' && String(i.customerId) === String(customerId)).sort((a, b) => a.sentAt.localeCompare(b.sentAt)).at(-1) || null
-  function prepare({ customer, template, flow }) {
-    const item = saveDraft(draftFrom({ customer, account: publicAccount(), template, previous: lastSent(customer.id) }))
-    item.flow = flow
-    save()
-    return item
+  const sequences = createSequences({
+    items: () => load().items, save, findCustomer, account: publicAccount, firstDelay: UNDO_MS, check: checkContent,
+    makeItem: ({ customer, subject, body, attachments }) => {
+      if (load().items.length >= MAX_ITEMS) throw fail('Archivio delle email pieno: elimina quelle che non servono')
+      const { signature, me } = publicAccount()
+      const fill = (text) => fillAllButDates(text, { customer, packageId: '', signature, me })
+      const now = iso(Date.now())
+      return { id: crypto.randomUUID(), customerId: customer.id, ...cleanFields({ to: customer.email, subject: fill(subject), body: fill(body), attachments }), status: 'draft', createdAt: now, updatedAt: now }
+    },
+  })
+  function startSequence(input) {
+    const result = sequences.start(input)
+    if (result.started.length) sendSoon()
+    return result
   }
-  const ofFlow = (runId, blockId) => load().items.find(i => i.flow?.runId === runId && i.flow.blockId === blockId) || null
-  function dropUntouched(id) {
-    const item = load().items.find(i => i.id === id)
-    if (item?.status !== 'draft' || item.updatedAt !== item.createdAt) return
-    state.items = state.items.filter(i => i !== item)
+  function stopSequence(run) {
+    const gone = sequences.stop(run)
+    state.items = state.items.filter(i => !gone.has(i.id))
     save()
   }
-  const repliedSince = (customerId, since) => load().items.some(i => i.kind === 'reply' && String(i.customerId) === String(customerId) && i.createdAt > since)
-    || (inbox.byCustomer().get(String(customerId)) || []).some(m => m.dir === 'in' && !m.auto && !m.failed && m.date > since)
 
   // ── Il cliente ha risposto: i solleciti programmati si fermano ──
 
@@ -504,23 +534,25 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     delete item.retryAt
   }
 
-  // Motivo per cui un'email arrivata alla sua ora non deve partire da sola (null = può partire)
+  // Motivo per cui un'email arrivata alla sua ora non deve partire da sola (null = può partire).
+  // `wait`: passa da solo, quindi un'email di una sequenza riprova più tardi invece di chiedere conferma.
   function blocker(item, now) {
-    if (now - new Date(item.retryAt || item.sendAt).getTime() > LATE_MS) return 'Non è partita all\'ora prevista (server spento o Gmail non raggiungibile): conferma se vuoi ancora inviarla.'
+    if (now - new Date(item.retryAt || item.sendAt).getTime() > LATE_MS) return { wait: true, reason: 'Non è partita all\'ora prevista (server spento o Gmail non raggiungibile): conferma se vuoi ancora inviarla.' }
     const customer = findCustomer(item.customerId)
-    if (!customer) return 'Il cliente non è più nel CRM.'
-    if (customer.archivedAt) return 'Il cliente è archiviato.'
+    if (!customer) return { reason: 'Il cliente non è più nel CRM.' }
+    if (customer.archivedAt) return { reason: 'Il cliente è archiviato.' }
     if (item.afterId) {
       const previous = state.items.find(i => i.id === item.afterId)
-      if (previous && previous.status !== 'sent') return 'L\'email precedente non è partita.'
+      if (previous && previous.status !== 'sent') return { wait: true, reason: 'L\'email precedente non è partita.' }
     }
-    if (!isReady()) return 'Gmail non è collegato.'
-    if (sentLastDay(now) >= state.account.dailyLimit) return `Limite di ${state.account.dailyLimit} email in 24 ore raggiunto.`
+    if (!isReady()) return { wait: true, reason: 'Gmail non è collegato.' }
+    if (sentLastDay(now) >= state.account.dailyLimit) return { wait: true, reason: `Limite di ${state.account.dailyLimit} email in 24 ore raggiunto.` }
     return null
   }
 
   async function deliver(item, files) {
     const { account } = state
+    if (item.seq) Object.assign(item, { subject: fillDates(item.subject), body: fillDates(item.body) })
     const previous = item.afterId ? state.items.find(i => i.id === item.afterId) : null
     const messageId = newMessageId(account.email)
     // Stessa conversazione: in risposta a un'email ricevuta, oppure dopo una già inviata alla stessa persona
@@ -560,8 +592,9 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
           checked = true
           if (item.status !== 'scheduled') continue // ha risposto
         }
-        const reason = blocker(item, now)
-        if (reason) { hold(item, reason); save(); problems.push(item); continue }
+        const block = blocker(item, now)
+        if (block?.wait && item.seq) { item.retryAt = laterTry(item, now); save(); continue }
+        if (block) { hold(item, block.reason); save(); problems.push(item); continue }
         let files
         try { files = loadAttachments(item) } catch (e) { hold(item, e.message); save(); problems.push(item); continue }
         let sent
@@ -581,6 +614,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
         // Fuori dal try: un errore nel salvare non deve far sembrare non inviata un'email già partita
         Object.assign(item, { status: 'sent', sentAt: iso(Date.now()), ...(sent?.id ? { gmailId: sent.id, threadId: sent.threadId } : {}) })
         for (const key of ['error', 'attempts', 'quick']) delete item[key]
+        if (item.seq) sequences.replan(item)
         save()
         console.log('[CRM] Email inviata')
         contacted(item.customerId)
@@ -621,8 +655,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   return {
     snapshot, attention, setAccount, startLink, finishLink, linkStatus, removeAccount, testAccount, saveDraft, sendNow, scheduleAt, cancel, remove, resolve,
     markReply, undoReply, tick, keepAlive, exportHistory, importHistory, revision, markRead: inbox.markRead,
-    account: publicAccount, item: (id) => load().items.find(i => i.id === id) || null, prepare, ofFlow, dropUntouched, lastSent, repliedSince,
-    canTellReplies: async (now) => !inbox.isActive() || await inbox.sync({ now, force: true }) || !inbox.isActive(),
+    startSequence, stopSequence,
     sync: (options) => inbox.sync(options), checkInbox: (now) => inbox.maybeSync(now),
   }
 }

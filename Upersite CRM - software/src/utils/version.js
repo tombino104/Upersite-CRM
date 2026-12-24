@@ -1,6 +1,6 @@
 // Utilità per il versioning dell'applicazione
 
-export const APP_VERSION = '2.15.0-stable';
+export const APP_VERSION = '2.16.0-stable';
 
 export const VERSION_TYPES = {
   MAJOR: 'major',

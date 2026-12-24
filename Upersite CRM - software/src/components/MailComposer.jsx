@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Send, Workflow } from 'lucide-react';
+import { Clock, Send } from 'lucide-react';
 import FieldText from './FieldText';
 import MailEditor from './MailEditor';
 import ConfirmLink from './ConfirmLink';
@@ -56,7 +56,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     // Un'email tolta dalla programmazione per modificarla tiene il suo orario
     const [when, setWhen] = useState(() => {
         if (initialAt && initialAt > now) return toServerClock(initialAt, tz);
-        return isFollowup && item.status === 'draft' && !item.flow ? dayChoices[1].clock : ''; // in un workflow l'attesa c'è già stata
+        return isFollowup && item.status === 'draft' ? dayChoices[1].clock : '';
     });
     const [custom, setCustom] = useState(() => !!when && !dayChoices.some(c => c.clock === when));
     const [saved, setSaved] = useState(true);
@@ -64,7 +64,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     const [error, setError] = useState('');
     const [askReplace, setAskReplace] = useState(null);
     const [showDetails, setShowDetails] = useState(() => !isMailAddress(item.to) || !item.subject.trim());
-    const [showWhen, setShowWhen] = useState(() => !!initialAt || (item.kind === 'followup' && !item.flow));
+    const [showWhen, setShowWhen] = useState(() => !!initialAt || item.kind === 'followup');
 
     const data = useMemo(() => ({ customer: form, packageId: fields.packageId, signature: account.signature, me: account.me }), [form, fields.packageId, account.signature, account.me]);
     // I campi [tra parentesi] si riempiono appena il dato c'è, anche se lo aggiungi dopo
@@ -125,7 +125,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
 
     return (
         <div className="cm-compose">
-            {item.flow && <div className="cm-flow"><Workflow size={13} aria-hidden="true" /> Dal workflow «{item.flow.name}»: va avanti quando la invii</div>}
+            {item.seq && <div className="cm-seq">Sequenza «{item.seq.name}», email {item.seq.step} di {item.seq.total}{item.seq.step < item.seq.total ? ': le successive aspettano questa' : ''}</div>}
             {askReplace && (
                 <div className="cm-missing" role="alert">
                     Hai modificato il testo: passando a «{askReplace.name}» lo perdi.

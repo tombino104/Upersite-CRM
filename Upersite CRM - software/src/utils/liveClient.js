@@ -1,4 +1,4 @@
-// Dati che vivono sul server e cambiano da soli (email, workflow): chiamate e aggiornamento delle schermate aperte.
+// Dati che vivono sul server e cambiano da soli (email): chiamate e aggiornamento delle schermate aperte.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CRM_REQUEST_HEADERS } from './storage';
 
@@ -59,17 +59,17 @@ export function useLiveState(area, customerId, events, isBusy) {
     return { state, error, reload: load };
 }
 
-// Quante cose aspettano l'utente: numero sul pulsante in basso
+// Cosa aspetta l'utente (null finché non si sa). Si guarda anche con la scheda in secondo piano, per avvisare
 export function useAttention(area, enabled, events) {
-    const [count, setCount] = useState(0);
+    const [attention, setAttention] = useState(null);
     useEffect(() => {
         if (!enabled) return undefined;
         let alive = true;
-        const check = () => apiCall(`${area}/attention`).then(r => { if (alive) setCount(r.count || 0); }, () => {});
+        const check = () => apiCall(`${area}/attention`).then(r => { if (alive) setAttention(r); }, () => {});
         check();
-        const timer = setInterval(() => { if (!document.hidden) check(); }, 60000);
+        const timer = setInterval(check, 30000);
         const stop = listen(events, check);
         return () => { alive = false; clearInterval(timer); stop(); };
     }, [area, enabled, events]);
-    return count;
+    return attention;
 }

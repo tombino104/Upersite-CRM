@@ -11,7 +11,6 @@ import SmartReportSection from './SmartReportSection';
 
 import TicketSection from './TicketSection';
 import CustomerMail from './CustomerMail';
-import CustomerFlows, { FlowForNew } from './Flows/CustomerFlows';
 import { LogoPicker } from './CustomerLogo';
 import TimesheetSection from './TimesheetSection';
 import { formatHours } from '../utils/timesheet';
@@ -31,7 +30,7 @@ import { viewFiles, viewKind } from '../utils/fileViewer';
 import { encryptSecret, decryptSecret } from '../utils/credentialVault';
 import { OPEN_STAGES, ARCHIVE_KINDS, DEFAULT_LEAD_SOURCES, DEFAULT_LOST_REASONS, stageOf, stageProbability, archiveKindLabel } from '../utils/leads';
 import { calculateNextDueDate } from '../utils/taskRecurrence';
-import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, Workflow, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle } from 'lucide-react';
+import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle } from 'lucide-react';
 // Mini mappa dell'attività collegata (Leaflet si carica solo se serve)
 const CustomerMapCard = lazy(() => import('./CustomerMapCard'));
 
@@ -1916,7 +1915,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
 });
 
-export default function CustomerDetail({ customer, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap, initialTab, onOpenMail, workflows = [], onOpenFlows }) {
+export default function CustomerDetail({ customer, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap, initialTab, onOpenMail }) {
 
     const [form, setForm] = useState(customer || {
 
@@ -1963,7 +1962,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
     const [archiveReason, setArchiveReason] = useState('');
 
     const [activeTab, setActiveTab] = useState(initialTab || 'general');
-    const [newFlow, setNewFlow] = useState(''); // cliente nuovo: workflow da avviare quando lo si aggiunge
+    const [newSequence, setNewSequence] = useState(null); // cliente nuovo: sequenza di email da avviare quando lo si aggiunge
     // Attività della Mappa collegate a questo cliente
     const mapPlaces = settings?.map?.places;
     const linkedPlaces = useMemo(
@@ -2242,7 +2241,7 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
             // Salva i dati immediatamente
 
-            onSave(form, isNew ? workflows.find(w => w.id === newFlow) : undefined);
+            onSave(form, isNew ? newSequence : undefined);
 
             // Aggiorna lo snapshot per riflettere il salvataggio
 
@@ -2526,7 +2525,6 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
         { id: 'mail', label: 'Email', icon: Mail },
 
-        ...(isNew ? [] : [{ id: 'flows', label: 'Workflow', icon: Workflow }]),
 
         { id: 'credentials', label: 'Accessi', icon: KeyRound, unread: getUnread(form.credentials) },
 
@@ -2765,8 +2763,6 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
 
                     <>
 
-                        {isNew && activeTab === 'general' && <FlowForNew workflows={workflows} settings={settings} value={newFlow} onChange={setNewFlow} />}
-
                         {activeTab === 'general' && <GeneralSection form={form} update={update} updateWith={updateWith} formatPhone={formatPhone} onCompleteWithUnpaid={() => { setPendingStatus('completed'); setShowPaymentWarning(true); }} allTags={allTags} newTag={newTag} setNewTag={setNewTag} settings={settings} />}
 
                         {activeTab === 'general' && linkedPlaces.length > 0 && (
@@ -2806,10 +2802,10 @@ export default function CustomerDetail({ customer, allTags, settings, onSave, on
                                 settings={settings}
                                 onOpenMail={onOpenMail}
                                 onUpdate={saveNow}
+                                sequence={newSequence}
+                                onSequence={setNewSequence}
                             />
                         )}
-
-                        {activeTab === 'flows' && <CustomerFlows customer={form} workflows={workflows} settings={settings} tags={allTags} onGoTo={setActiveTab} onOpenFlows={onOpenFlows} />}
 
                         {activeTab === 'credentials' && (
 

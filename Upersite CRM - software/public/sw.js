@@ -5,6 +5,8 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 self.addEventListener('push', (event) => {
   let data = {}
   try { data = event.data ? event.data.json() : {} } catch { data = { body: event.data ? event.data.text() : '' } }
+  // Numero sull'icona dell'app installata
+  if (data.badge && self.navigator.setAppBadge) event.waitUntil(self.navigator.setAppBadge(data.badge).catch(() => {}))
   event.waitUntil(self.registration.showNotification(data.title || 'Upersite CRM', {
     body: data.body || '',
     tag: data.tag || 'upersite',
@@ -19,6 +21,8 @@ self.addEventListener('notificationclick', (event) => {
   const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     const open = list.find((c) => c.url.startsWith(self.location.origin))
-    return open ? open.focus() : self.clients.openWindow(url)
+    if (!open) return self.clients.openWindow(url)
+    open.postMessage({ type: 'crm-open', url })
+    return open.focus()
   }))
 })

@@ -5,11 +5,11 @@
 <h1 align="center">Upersite CRM</h1>
 
 <p align="center">
-  Il CRM di Upersite Studio: clienti, preventivi, pagamenti, prospect sulla mappa, task, note e workflow.<br>
+  Il CRM di Upersite Studio: clienti, preventivi, pagamenti, prospect sulla mappa, task, note e automazioni.<br>
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.15.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.16.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -38,7 +38,9 @@
 
 - **Clienti** in vista Kanban (Prospect → In lavorazione → Completato → Sospeso), lista e tabella, con tag, logo e ricerca
 - **Pipeline prospect** con fasi, valore pesato e prossime azioni, più l'archivio dei clienti
-- **Posta con i clienti** a tutto schermo, dal tuo Gmail (accesso con Google): una conversazione per cliente, risposte, foto e allegati, modelli con i dati della scheda (suggeriti mentre scrivi), brief per pacchetto, invio programmato con l'ora del server e solleciti che si fermano se il cliente risponde. In Gmail le email dei clienti finiscono sotto l'etichetta "CRM". Ogni email la confermi tu
+- **Posta con i clienti** a tutto schermo, dal tuo Gmail (accesso con Google): una conversazione per cliente, risposte, foto e allegati, modelli con i dati della scheda (suggeriti mentre scrivi), brief per pacchetto, invio programmato con l'ora del server e solleciti che si fermano se il cliente risponde. In Gmail le email dei clienti finiscono sotto l'etichetta "CRM"
+- **Sequenze di email**: più email già pronte che partono da sole a distanza di giorni, su uno o più clienti, e si fermano se il cliente risponde
+- **Avvisi di posta**: il server controlla ogni quanto vuoi tu e manda una notifica con il numero di email da leggere, solo per i clienti nel CRM
 - **Mappa attività**: le attività di una zona o di un intero comune (da OpenStreetMap) con stato, etichette, tabella, export Excel e collegamento ai clienti; zone e comuni da conquistare. Sito, Google Maps e Street View si aprono dentro il CRM
 - **Finanza**: preventivi (con sconto a importo o percentuale), rate e scadenze, **abbonamenti ricorrenti** che creano da soli le rate, transazioni recenti, dashboard con grafici e panoramica del business
 - **Notifiche push** giornaliere delle scadenze (attività e rate), anche con il CRM chiuso
@@ -53,7 +55,7 @@
 - **Calcolatore preventivi** integrato: pacchetto, funzioni, lavoro e spese in più, con prezzo, ore e guadagno all'ora sempre in vista; export PDF, Word ed Excel
 - **Calcolatore ROI**: quanto ti rende ogni lavoro, da importi, ore lavorate e spese
 - **Monitoraggio siti** con UptimeRobot e **cassetta degli attrezzi** con link e guide
-- **Workflow a blocchi**: si preparano una volta e si applicano ai clienti (email da confermare, attese, risposte, to-do, note, «Se… allora…», backup), con una copia personalizzabile per ognuno; girano sul server, anche con il CRM chiuso
+- **Automazioni**: editor a nodi per workflow (eventi, condizioni, azioni); quelle a orario girano sul server, anche con il CRM chiuso
 - **AI** (facoltativa): chat, report sui clienti, riassunti delle note. Servizi locali (LM Studio, Unsloth Studio) o cloud (Ollama Cloud, Google Gemini)
 - **Backup** con percorso reale verificato e ripristino, anche di soli alcuni clienti o da una cartella del tuo computer (non serve zipparla)
 
@@ -87,7 +89,7 @@ Nelle Impostazioni → Backup scrivi come cartella dei salvataggi `/backups`: è
 
 | Nel container | Sul computer | Contiene |
 |---|---|---|
-| `/data` | `./data` | `crm_data.json`, email (`crm_mail.json`, `crm_inbox.json`) con foto e allegati, workflow in corso (`crm_flows.json`), preventivi, calcolatore, chiavi AI |
+| `/data` | `./data` | `crm_data.json`, email (`crm_mail.json`, `crm_inbox.json`) con foto e allegati, preventivi, calcolatore, chiavi AI |
 | `/backups` | `./backups` | backup con data |
 
 Dati, backup e chiavi non finiscono mai nell'immagine né su git.
@@ -147,7 +149,7 @@ Poi nelle impostazioni dell'app su Umbrel scegli la cartella, e nel CRM la selez
 
 - **Login sul server:** ogni richiesta alle API richiede una sessione (cookie `HttpOnly`, `SameSite=Strict`, `Secure` in HTTPS). Dopo 5 password sbagliate il server blocca i tentativi, con attese sempre più lunghe.
 - **Touch ID / Face ID (passkey):** si attivano dalle Impostazioni confermando con la password. Il dispositivo tiene la chiave privata; sul server c'è solo quella pubblica (`crm_passkeys.json`, cifrato). Cambiare o reimpostare la password le annulla tutte.
-- **Cifratura a riposo:** `crm_data.json`, `crm_mail.json`, `crm_inbox.json`, `crm_flows.json`, le copie nei backup, i preventivi e gli allegati delle email sono cifrati con AES-256-GCM. La chiave la dai tu e non sta nel codice né nei dati. Se la chiave manca o è sbagliata il server non parte, senza rovinare i dati.
+- **Cifratura a riposo:** `crm_data.json`, `crm_mail.json`, `crm_inbox.json`, le copie nei backup, i preventivi e gli allegati delle email sono cifrati con AES-256-GCM. La chiave la dai tu e non sta nel codice né nei dati. Se la chiave manca o è sbagliata il server non parte, senza rovinare i dati.
 - **Credenziali dei clienti:** cifrate anche con la password master (AES-GCM, chiave da PBKDF2), quindi restano illeggibili anche a chi ha la chiave del server.
 - **Segreti:** le chiavi dei servizi AI restano sul server (`.env.local`), il browser parla solo con `/api/ai/*`. Il file `.env.local` e il calcolatore non sono cifrati.
 - **Notifiche push:** il server cifra il messaggio (RFC 8291) e lo manda solo ai servizi push noti (Google, Apple, Mozilla, Microsoft), senza seguire reindirizzamenti. Chiavi e dispositivi iscritti stanno in `crm_push.json` (cifrato come i dati). Servono https (o localhost); su iPhone e iPad il CRM va aggiunto alla schermata Home.
@@ -181,7 +183,7 @@ npm start            # server di produzione (serve dist/ e le API) su http://loc
 npm run reset-password
 ```
 
-Con `npm run dev` e `npm start` i dati stanno nella cartella del programma (`crm_data.json`, `crm_mail.json`, `crm_inbox.json`, `crm_flows.json`, `Dati/`, `.env.local`), a meno di impostare `CRM_DATA_DIR`. Sono tutti esclusi da git.
+Con `npm run dev` e `npm start` i dati stanno nella cartella del programma (`crm_data.json`, `crm_mail.json`, `crm_inbox.json`, `Dati/`, `.env.local`), a meno di impostare `CRM_DATA_DIR`. Sono tutti esclusi da git.
 
 ```
 Upersite CRM - software/
@@ -192,8 +194,8 @@ Upersite CRM - software/
 │   ├── auth.js           # login e sessioni
 │   ├── passkeys.js       # Touch ID e Face ID
 │   ├── scheduler.js      # automazioni a orario e abbonamenti
-│   ├── flows.js          # workflow a blocchi applicati ai clienti
 │   ├── mail.js           # email: bozze, programmazione, storico
+│   ├── mailSequences.js  # sequenze di email
 │   ├── gmail.js          # collegamento a Gmail (OAuth)
 │   ├── mailMessage.js    # testo completo dell'email (MIME)
 │   ├── mailInbox.js      # posta ricevuta: ricerca, conversazioni, etichetta in Gmail
@@ -223,8 +225,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.15.0-stable
-git push origin v2.15.0-stable
+git tag v2.16.0-stable
+git push origin v2.16.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.15.0-stable`, `2.15.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.16.0-stable`, `2.16.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

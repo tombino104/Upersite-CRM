@@ -58,7 +58,7 @@ Al primo avvio crei il **nome utente** e la **password master**. È l'unica chia
 - **«X clienti ▾»** accanto al nome: elenco rapido dei clienti, più profilo utente e calendario.
 - **🔍 Ricerca** (premi **Spazio** per andarci): cerca per nome, azienda, email, pacchetto e **tag** (anche scrivendo `#tag`).
 - **🔔 Notifiche**: todo in scadenza o scaduti, rate scadute o in scadenza nei prossimi 3 giorni.
-- **Pulsanti tondi in basso:** ⚡ Workflow, 🟩 Monitoraggio siti, 📊 Panoramica business, 🧮 Calcolatore preventivi, 📈 Calcolatore ROI, 🧲 Pipeline prospect, ✉️ Email, 🗺️ Mappa attività, 📦 Archivio clienti, 🔧 Cassetta degli attrezzi; ✨ in basso a destra l'Assistente AI.
+- **Pulsanti tondi in basso:** ⚡ Automazioni, 🟩 Monitoraggio siti, 📊 Panoramica business, 🧮 Calcolatore preventivi, 📈 Calcolatore ROI, 🧲 Pipeline prospect, ✉️ Email, 🗺️ Mappa attività, 📦 Archivio clienti, 🔧 Cassetta degli attrezzi; ✨ in basso a destra l'Assistente AI.
 
 ---
 
@@ -74,19 +74,19 @@ Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se ch
 6. **Più email:** "+ Aggiungi email" sotto il campo Email; tutti gli indirizzi sono cercabili.
 7. **Stato dei preventivi:** per ogni preventivo scegli *In attesa*, *Accettato* o *Rifiutato*.
 8. **Ore lavorate (⏱️):** ogni volta che lavori per il cliente segni quanto; il CRM divide il valore del progetto per le ore e ti dice **quanto guadagni all'ora**. Se c'è un preventivo del calcolatore mostra anche le ore previste e quelle che restano. Grafico, PDF ed Excel sono in fondo.
-9. **Email e Workflow:** la posta con quel cliente e i workflow in corso, dentro la sua scheda.
+9. **Email:** la posta con quel cliente e la sequenza in corso, dentro la sua scheda.
 
 > **Calcolatore preventivi (🧮):** scegli pacchetto, funzioni e «Lavoro e spese in più» (ricerca, studio, marca da bollo); le ore si sommano da sole. Con **Aggiungi al cliente** scegli il cliente: la configurazione va nella scheda Configurazione, l'importo del preventivo si aggiorna (te lo chiede) e puoi allegare il PDF/Word tra i preventivi del cliente. Listini (prezzi e ore), voci in più, costi dello studio e guadagno minimo si gestiscono in Impostazioni → Calcolatore. Ogni preventivo salvato mantiene i prezzi, le ore e i costi usati.
 
 > **Calcolatore ROI (📈):** mostra quanto ti rende ogni lavoro, dagli importi, dalle ore lavorate e dalle spese.
 
-> **Email (✉️):** il pulsante in basso apre la posta con i clienti a tutto schermo: leggi le risposte e rispondi da lì. Le email si riconoscono dagli indirizzi nelle schede; in Gmail quelle nuove passano sotto l'etichetta **CRM** e le altre il CRM non le apre. Nella scheda del cliente, tab **Email**, prepari il brief del suo pacchetto dal modello, lo rileggi e lo invii o lo programmi. In email e modelli puoi mettere foto e allegati. I dati tra parentesi quadre (`[nome]`, `[prossima-rata]`…) si riempiono dalla scheda: scrivi `[` e te li suggerisce. I solleciti si fermano da soli quando il cliente risponde. Le email passano dal tuo Gmail, collegato con l'accesso di Google. Casella e modelli si impostano dal pulsante Email in basso; gli orari sono quelli del server e le email partono anche con il CRM chiuso.
+> **Email (✉️):** il pulsante in basso apre la posta con i clienti a tutto schermo: leggi le risposte e rispondi da lì. Le email si riconoscono dagli indirizzi nelle schede; in Gmail quelle nuove passano sotto l'etichetta **CRM** e le altre il CRM non le apre. Nella scheda del cliente, tab **Email**, prepari il brief del suo pacchetto dal modello, lo rileggi e lo invii o lo programmi. In email e modelli puoi mettere foto e allegati. I dati tra parentesi quadre (`[nome]`, `[prossima-rata]`…) si riempiono dalla scheda: scrivi `[` e te li suggerisce. I solleciti si fermano da soli quando il cliente risponde. In **Sequenze** prepari più email che partono da sole a distanza di giorni: le avvii su uno o più clienti e si fermano se rispondono. Quando un cliente ti scrive ricevi una notifica con il numero di email da leggere: la accendi dalla posta, una volta per dispositivo, e in **Casella** scegli ogni quanto controllare. Le email passano dal tuo Gmail, collegato con l'accesso di Google. Casella e modelli si impostano dal pulsante Email in basso; gli orari sono quelli del server e le email partono anche con il CRM chiuso.
 
 > **Mappa attività (🗺️):** sposta la mappa e premi **Cerca qui** (o **Scegli area**) per trovare le attività della zona da OpenStreetMap. Per ognuna segni se l'hai fatta tu, se ha già un sito o se non ce l'ha, e la colleghi a un cliente o la trasformi in prospect. Cliccando un comune puoi cercare in tutto il suo territorio. Se una ricerca fallisce l'area non viene segnata come cercata: riprova dopo qualche minuto.
 
 > **Cassetta degli attrezzi (🔧):** link ai tool online (🧰 Attrezzi) e a guide e risorse (📚 Documenti), con categorie, note e ⭐ per tenerli in alto. Finiscono in ogni backup.
 
-> **Workflow (⚡):** una fila di passaggi (email, attese, to-do, note, cambi di stato, «Se… allora…») che prepari una volta e applichi ai clienti che vuoi, anche mentre ne crei uno nuovo. Ogni cliente ha la sua copia, che puoi personalizzare. Possono anche partire da soli, per esempio con un cliente nuovo o a un'ora fissa. Le email vengono solo preparate: partono quando premi **Invia**. Girano **sul server**, anche con il CRM chiuso, secondo il suo fuso orario (`TZ`, predefinito Europe/Rome). Le automazioni di prima continuano a funzionare.
+> **Automazioni (⚡):** quelle a tempo (a un'ora, in una data o a intervalli) girano **sul server**: partono anche con il CRM chiuso, una volta sola, secondo il fuso orario del server (`TZ`, predefinito Europe/Rome). Se il server si riavvia, un orario saltato viene recuperato entro un'ora. Quelle legate a un evento partono dalla finestra in cui l'evento succede. Le attese durano al massimo 5 minuti. L'esito di ogni esecuzione, anche di un backup, è nel registro dell'automazione.
 
 > **Clienti completati:** quando un cliente passa a "Completato", i suoi todo spariscono dall'elenco e dalla matrice di Eisenhower.
 

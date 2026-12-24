@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Clock, Mail, MessageCircleReply, PenLine, RefreshCw, Search, TriangleAlert } from 'lucide-react';
 import MailConversation from './MailConversation';
+import { PushHint } from './PushToggle';
 import { mailCall, notifyMailChanged, shortDate, useMailSync } from '../utils/mailClient';
 import CustomerLogo from './CustomerLogo';
 
@@ -72,6 +73,7 @@ export default function MailInbox({ state, customers, settings, customerId, onSe
                         <button type="button" className="btn btn-primary btn-sm" onClick={() => onOpenAccount('account')}><Mail size={14} /> {account.ready || account.lost ? 'Ricollega' : 'Collega'}</button>
                     </div>
                 )}
+                {account.canRead && <PushHint />}
                 {inbox.importing > 0 && account.canRead && <p className="mb-note" role="status">Copio le conversazioni passate: {inbox.importing} {inbox.importing === 1 ? 'indirizzo' : 'indirizzi'} da fare.</p>}
                 {inbox.error && account.canRead && <p className="mb-note bad" role="alert">{inbox.error}</p>}
                 <div className="mb-list">

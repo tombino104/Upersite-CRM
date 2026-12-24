@@ -11,10 +11,28 @@ export const notifyMailChanged = () => window.dispatchEvent(new Event(MAIL_CHANG
 export const mailCall = (route, body, options) => apiCall(`mail/${route}`, body, options);
 
 const EVENTS = [MAIL_CHANGED_EVENT];
-const isSending = state => state.items.some(i => i.status === 'sending' || (i.status === 'scheduled' && i.quick));
+const isSending = state => state.items.some(i => i.status === 'sending' || (i.status === 'scheduled' && (i.quick || Math.abs(new Date(i.sendAt) - new Date(state.now)) < 15000)));
 export const useMail = customerId => useLiveState('mail', customerId, EVENTS, isSending);
-// Email da leggere o che aspettano una decisione
+// { count: da leggere o da controllare, unread, latest: l'ultima da leggere }
 export const useMailAttention = enabled => useAttention('mail', enabled, EVENTS);
+
+// ── Sequenze ──
+
+export async function startSequence(sequence, customerIds) {
+    const result = await mailCall('sequence/start', { sequenceId: sequence.id, name: sequence.name, time: sequence.time, stopOnReply: sequence.stopOnReply, steps: sequence.steps, customerIds });
+    notifyMailChanged();
+    return result;
+}
+
+// Cliente appena aggiunto: il salvataggio arriva al server un attimo dopo
+export async function startWhenSaved(sequence, customerId) {
+    for (let tries = 0; ; tries++) {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        const { skipped } = await startSequence(sequence, [customerId]);
+        if (!skipped.length) return;
+        if (!skipped[0].unsaved || tries >= 20) throw new Error(skipped[0].reason);
+    }
+}
 
 // Con una conversazione aperta si guarda più spesso se è arrivato qualcosa
 export function useMailSync(active) {
@@ -61,7 +79,7 @@ export function statusText(item, tz) {
         case 'held': return 'Ferma: serve la tua conferma';
         case 'failed': return 'Non inviata';
         case 'uncertain': return 'Da controllare';
-        case 'stopped': return 'Fermata: il cliente ha risposto';
+        case 'stopped': return 'Non inviata: il cliente ha risposto';
         case 'reply': return mailDate(item.createdAt, tz);
         default: return 'Bozza da rivedere';
     }

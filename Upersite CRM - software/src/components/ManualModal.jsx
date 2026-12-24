@@ -44,7 +44,7 @@ Clic su **Clienti** apre la tabella dati (filtrabile); su **Incassato / Da incas
 
 ### Barra degli strumenti in basso
 Su computer è la barra in basso a sinistra; sul telefono è la barra di navigazione in fondo allo schermo (i primi 4 pulsanti, gli altri nel menu ⋯ «Altro»). Ordine e menu si scelgono in Impostazioni → Pulsanti.
-- **Workflow** (passaggi pronti da applicare ai clienti; il numero rosso indica quelli che aspettano te)
+- **Automazioni**
 - **Monitoraggio** dei siti (UptimeRobot)
 - **Panoramica business** (liquidità, crediti aperti, produzione, qualità dei dati)
 - **Calcolatore preventivi**
@@ -71,7 +71,6 @@ Clic su un cliente per aprire la scheda. Le modifiche ai campi si salvano con **
 - **Configurazione**: quello che hai scelto nel calcolatore, in sola lettura (vedi «Calcolatore preventivi»).
 - **Pagamenti**: importo del preventivo, rate (anche con lo strumento «rate avanzate» che divide l'importo con acconto e arrotondamenti), stato di ogni rata e i **preventivi** PDF/Word del cliente con lo stato In attesa / Accettato / Rifiutato.
 - **Email**: la posta con questo cliente, per leggere e scrivere senza uscire dalla scheda.
-- **Workflow**: quelli in corso con questo cliente, a che punto sono, e quelli che puoi applicare.
 - **Accessi**: credenziali del cliente (servizio, utente, password), cifrate con la password master. La sezione si sblocca inserendo la password.
 - **Link**: link utili con etichetta e nota.
 - **Note**: note in **Markdown** con anteprima dal vivo (come Obsidian): scrivi # Titolo, **grassetto**, - elenchi, - [ ] checklist e si formattano mentre scrivi; i simboli riappaiono dove sta il cursore. Digita **/** per i comandi, **[[** per collegare note e file, incolla o trascina un'immagine per inserirla. A destra c'è l'indice dei titoli. Cartelle, ricerca, filtri rapidi e **grafo delle note** come prima; l'AI è nel pulsante **AI** della barra (sul testo selezionato o su tutta la nota).
@@ -130,7 +129,7 @@ Mostra quanto rende ogni lavoro, prospect esclusi. Il valore è il preventivo (o
     {
         id: 'email', group: 'lavoro', icon: '✉️', title: 'Email ai clienti',
         text: `
-Scrivi ai clienti e leggi le loro risposte senza uscire dal CRM. Non parte niente senza il tuo clic.
+Scrivi ai clienti e leggi le loro risposte senza uscire dal CRM. Un'email parte solo se la invii, la programmi o avvii una sequenza.
 
 ### Prima volta
 Apri il CRM dal suo indirizzo **https** e vai in **Email → Casella**: i passi sono scritti lì, con i link.
@@ -159,6 +158,25 @@ Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti sc
 - **Sollecito:** dopo un'email il CRM ti propone il sollecito a 5 giorni. Se il cliente risponde via email, i solleciti in programma si fermano da soli. Se ti risponde a voce o su WhatsApp premi **Ha risposto**.
 - **Orari:** valgono quelli del server, e le email partono anche con il CRM chiuso. Se il server era spento e sono passate più di 3 ore, l'email resta ferma e ti chiede conferma.
 - **Da controllare:** Gmail non ha confermato l'invio. Guarda in Posta inviata e premi **È partita** o **Non è partita**: il CRM non la rimanda da solo, per non mandarla due volte.
+
+### Sequenze
+Una fila di email già pronte che partono da sole, a distanza di giorni. Le trovi in **Email → Sequenze**: ce ne sono tre da cui partire, e puoi crearne altre.
+1. Premi **Modifica** per cambiare testi, foto e giorni tra un'email e l'altra. Si salva da solo.
+2. Premi **Avvia** e scegli uno o più clienti. Prima di confermare vedi cosa riceve il cliente e quando.
+3. Da lì in poi non devi fare altro.
+
+- **Dalla scheda del cliente:** tab **Email**, poi **Avvia sequenza…**. Per un cliente nuovo la scegli mentre lo crei.
+- **Se il cliente risponde** la sequenza si ferma da sola e ti arriva l'avviso. Per ogni sequenza puoi decidere di farla continuare lo stesso.
+- **Una sola email diversa:** apri la sequenza in corso nella conversazione e premi **Modifica questa email**.
+- **Fermarla:** premi **Ferma**. Le email già partite restano nella conversazione.
+- **Se cambi una sequenza,** quelle già avviate vanno avanti com'erano.
+- **Se un'email resta ferma** (per esempio perché il server era spento), le successive la aspettano.
+
+### Avvisi
+Il numero rosso su **Email** dice quante email devi leggere o controllare; quelle da leggere sono anche nel titolo della pagina e sull'icona dell'app installata.
+- **Notifiche:** premi **Avvisami quando arriva un'email** nella posta, una volta per ogni dispositivo. Arrivano anche con il CRM chiuso e aprono la conversazione. Su iPhone aggiungi prima il CRM alla schermata Home.
+- **Ogni quanto controllare:** in **Email → Casella**, da ogni minuto a ogni ora.
+- Gli avvisi riguardano solo i clienti che hai nel CRM.
 
 ### Modelli
 In **Email → Modelli** scrivi i tuoi testi. I dati tra parentesi quadre, come **[nome]** o **[prossima-rata]**, si riempiono da soli: scrivi **[** e il CRM te li suggerisce. In verde quelli che si riempiono, in arancione quelli che mancano o non esistono. A ogni modello puoi aggiungere foto e allegati.
@@ -203,7 +221,7 @@ Il pulsante grigio apre i clienti archiviati, divisi in *Persi*, *Lavoro conclus
 ### Da sapere
 - «⚙️ Fonti e motivi» cambia gli elenchi di fonti e di motivi di perdita (separati da virgola).
 - Le statistiche (valore pesato, tasso di chiusura, prospect per fonte, motivi di perdita) sono in **Panoramica business**.
-- Un workflow può partire da solo quando un prospect cambia fase.
+- Le automazioni hanno gli eventi *Lead creato / cambio fase / vinto / perso*.
 `,
     },
     {
@@ -223,33 +241,27 @@ Serve a sapere **quanto guadagni all'ora** con un cliente. Ogni volta che lavori
 `,
     },
     {
-        id: 'automazioni', group: 'lavoro', icon: '⚡', title: 'Workflow',
+        id: 'automazioni', group: 'lavoro', icon: '⚡', title: 'Automazioni',
         text: `
-Un workflow è una fila di passaggi, per esempio: manda il brief, aspetta 5 giorni, se non risponde manda un sollecito. **Lo prepari una volta** e lo applichi a tutti i clienti che vuoi.
+Le automazioni fanno cose da sole quando succede qualcosa. Si costruiscono a blocchi collegati: un **evento** di partenza, eventuali **condizioni** (IF / ELSE), **attese** e **azioni** sul CRM.
 
-### Prepararne uno
-1. Premi **Workflow** in basso, poi **Nuovo workflow**. Parti da un esempio o da zero.
-2. Con **+** aggiungi un blocco nel punto che vuoi. Li sposti con le frecce o trascinandoli.
-3. In **Quando parte** scegli se applicarlo tu o farlo partire da solo (cliente nuovo, cambio di stato, pacchetto scelto, rata pagata, ora fissa…).
-4. Premi **Salva**.
+### Eventi disponibili
+- Clienti: creato, modificato, eliminato, cambio di stato, tag aggiunto o tolto.
+- Lead: creato, cambio di fase, vinto, perso.
+- Note e attività: nota creata su un cliente, todo creato o completato.
+- Pagamenti: pagamento registrato.
+- Pianificazioni: ogni giorno, settimana o mese a un'ora precisa, in una data, oppure a intervalli fissi.
+- Sistema: avvio dell'app e accesso.
 
-### Applicarlo
-- **Dal workflow:** **Applica a…** e scegli uno o più clienti.
-- **Dalla scheda del cliente:** tab **Workflow**, poi **Applica**.
-- **Per un cliente nuovo:** lo scegli in cima alla scheda mentre lo crei.
+Ogni automazione si attiva o disattiva con l'interruttore e ha il suo registro delle esecuzioni. Tra le azioni ci sono i clienti (stato, tag), i todo (anche ricorrenti), le note, **Esegui backup** ed **Esporta dati**. Se un backup non riesce, il registro dice perché.
 
-Ogni cliente ha la sua copia: con **Personalizza** cambi i passaggi solo per lui, prima di partire o mentre è in corso. Se modifichi il workflow, quelli già in corso vanno avanti com'erano.
-
-### Mentre è in corso
-In **Workflow → In corso** e nella scheda vedi a che punto è, cosa è già successo e cosa manca. Puoi metterlo in pausa, saltare un passaggio o fermarlo.
-
-- **Le email non partono da sole:** il workflow le prepara, tu le rileggi e premi **Invia**. Poi va avanti.
-- **Se il cliente risponde** mentre il workflow aspetta, si ferma e tocca a te (oppure va avanti, se hai scelto così).
-- **Attese:** le conta il server, anche con il CRM chiuso. Quelle a giorni finiscono alle 9 di mattina.
-- **Dati tra parentesi:** in to-do, note e notifiche puoi usare **[nome]**, **[azienda]** e gli altri, come nelle email.
-
-### Automazioni di prima
-Continuano a funzionare. Aprendole diventano a blocchi appena le salvi; quelle che usano funzioni che i blocchi non hanno si aprono nell'editor di prima.
+### Cose da sapere
+- Le automazioni **a tempo** (a un'ora, in una data o a intervalli) girano **sul server**: partono anche con il CRM chiuso, una volta sola. Se il server si riavvia, un orario saltato viene recuperato entro un'ora.
+- Con il CRM aperto le loro modifiche compaiono da sole entro qualche secondo.
+- Per le automazioni a tempo «Solo login» non vale: partono sempre. «Esporta dati» salva una copia nella cartella dei backup.
+- I backup fatti dal server non contengono le preferenze del browser (per esempio l'aspetto scelto): quelli creati con **Crea Backup Ora** sì.
+- Le automazioni legate a un **evento** (cliente creato, todo completato…) partono dalla finestra in cui l'evento succede.
+- Le attese possono durare al massimo 5 minuti.
 `,
     },
     {
@@ -424,7 +436,7 @@ Oppure scegli voce per voce (clienti, rate, task, ticket, note, link, eventi). L
 Imposta la **cartella dei backup** in Impostazioni → Backup Dati (es. \`D:\\Upersite CRM BACKUPS\\Backup\\Salvataggi\`). Lì dentro il CRM crea **una cartella per giorno** (\`gg-mm-aa\`) e, dentro, **una cartella per ogni backup** (\`hh-mm-ss\`): più backup nello stesso giorno non si mescolano. Non scrive nient'altro.
 
 ### Cosa c'è nella cartella di un backup
-- \`backup_ore_HH-MM-SS.json\`: **tutti i dati** del CRM in quel momento (clienti con note, todo, rate, ticket, accessi cifrati, file e loghi, impostazioni, listino e costi del calcolatore, eventi, workflow, cronologia AI, profilo) più le **preferenze del browser**. Uno solo per cartella.
+- \`backup_ore_HH-MM-SS.json\`: **tutti i dati** del CRM in quel momento (clienti con note, todo, rate, ticket, accessi cifrati, file e loghi, impostazioni, listino e costi del calcolatore, eventi, automazioni, cronologia AI, profilo) più le **preferenze del browser**. Uno solo per cartella.
 - \`Preventivi\\\`: tutti i preventivi dei clienti.
 - \`Calcolatore\\\`: configurazioni salvate, pacchetti completi e backup delle impostazioni del calcolatore.
 - Qualunque altra cartella che il CRM tiene in \`Dati\\\`.
@@ -432,7 +444,7 @@ Imposta la **cartella dei backup** in Impostazioni → Backup Dati (es. \`D:\\Up
 ### Quando si fa
 - Con **💾 Crea Backup Ora** nelle Impostazioni.
 - Con **⋯ → Termina sessione di lavoro**.
-- Da un workflow con il blocco **Fai un backup** (per esempio ogni sera).
+- Da un'automazione con l'azione di backup.
 - Prima di ogni **ripristino** (backup «prima del ripristino»).
 
 > Più backup nello stesso giorno: i file .json restano tutti (uno per orario); le cartelle Preventivi e Calcolatore vengono aggiornate e non perdono mai file.
@@ -449,14 +461,14 @@ Impostazioni → Backup Dati → **♻️ Ripristina da un backup…**
 **Hai la cartella sul computer (anche Mac), non zippata?** Premi **📂 Da una cartella del computer…** e scegli la cartella con il file dati (\`crm_data.json\` o \`backup_ore_….json\`) e le cartelle **Preventivi** e **Calcolatore** (o **Dati**, che le contiene). Il CRM le carica e le tratta come un backup: da lì i passaggi sono gli stessi. Se nella cartella ci sono più backup ti chiede quale usare.
 
 1. A sinistra scegli il **giorno** e l'**orario** del backup (oppure la cartella caricata dal computer).
-2. A destra controlli cosa contiene: clienti, preventivi, file del calcolatore, workflow.
+2. A destra controlli cosa contiene: clienti, preventivi, file del calcolatore, automazioni.
 3. Scegli **Ripristina tutto** oppure **Solo alcuni clienti**.
 4. Scrivi la **password master** e premi Ripristina.
 5. Premi **Ricarica il CRM**.
 
 ### Ripristina tutto
 Puoi scegliere le parti con gli interruttori:
-- **Dati del CRM**: sostituiscono quelli attuali (clienti, impostazioni, eventi, workflow, preferenze). La cartella dei backup resta quella attuale. I workflow che erano in corso tornano in pausa: riprendi quelli che servono.
+- **Dati del CRM**: sostituiscono quelli attuali (clienti, impostazioni, eventi, automazioni, preferenze). La cartella dei backup resta quella attuale. Le email in programma, anche delle sequenze, restano ferme finché non le confermi.
 - **Preventivi** e **Calcolatore**: i file del backup tornano al loro posto.
 
 ### Solo alcuni clienti

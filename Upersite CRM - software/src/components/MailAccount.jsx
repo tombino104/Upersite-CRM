@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, ExternalLink, FileUp, Mail } from 'lucide-react';
+import { BellRing, Check, Copy, ExternalLink, FileUp, Mail } from 'lucide-react';
+import { usePushHere } from './PushToggle';
 import { mailCall, notifyMailChanged } from '../utils/mailClient';
 
 // Scheda "Casella": collegamento a Gmail (con l'app Google dell'utente), nome del mittente, firma e ordine in Gmail.
@@ -49,6 +50,24 @@ function Message({ message }) {
         <div className={`ml-message ${message.ok ? 'ok' : 'bad'}`} role={message.ok ? 'status' : 'alert'}>
             {message.text}{' '}
             {message.link && <a href={message.link} target="_blank" rel="noopener noreferrer">Apri la pagina di Google</a>}
+        </div>
+    );
+}
+
+// ── Notifiche ──
+
+function Alerts() {
+    const push = usePushHere();
+    return (
+        <div className="ml-push">
+            <span className="cm-label">Notifiche su questo dispositivo</span>
+            {!push.supported ? <p>Qui non si possono attivare: apri il CRM dal suo indirizzo https. Su iPhone aggiungilo prima alla schermata Home.</p> : (
+                <div className="cm-row">
+                    {push.here ? <><span className="ml-ok"><Check size={15} /> Attive</span><button type="button" className="cm-link muted" disabled={push.busy} onClick={push.disable}>Disattiva</button></>
+                        : <button type="button" className="btn btn-secondary btn-sm" disabled={push.busy || push.here === null} onClick={push.enable}><BellRing size={14} /> Attiva</button>}
+                </div>
+            )}
+            {push.error && <div className="cm-error" role="alert">{push.error}</div>}
         </div>
     );
 }
@@ -116,7 +135,7 @@ export default function MailAccount({ state, reload }) {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(null);
     const [askRemove, setAskRemove] = useState(false);
-    const [f, setF] = useState(() => ({ fromName: account.fromName, signature: account.signature, dailyLimit: account.dailyLimit, moveToLabel: account.moveToLabel }));
+    const [f, setF] = useState(() => ({ fromName: account.fromName, signature: account.signature, dailyLimit: account.dailyLimit, moveToLabel: account.moveToLabel, checkEvery: account.checkEvery }));
     const [formMessage, setFormMessage] = useState(null);
     const set = changes => { setF(prev => ({ ...prev, ...changes })); setFormMessage(null); };
 
@@ -258,7 +277,14 @@ export default function MailAccount({ state, reload }) {
             )}
 
             <form className="ml-sender" onSubmit={save} autoComplete="off">
-                <h4>Mittente</h4>
+                <h4>Posta in arrivo</h4>
+                <label className="cm-label" htmlFor="ml-every">Controlla se è arrivata posta</label>
+                <select id="ml-every" className="cm-field" style={{ maxWidth: 220 }} value={f.checkEvery} onChange={e => set({ checkEvery: Number(e.target.value) })}>
+                    {[1, 2, 5, 10, 15, 30, 60].map(n => <option key={n} value={n}>{n === 1 ? 'Ogni minuto' : n === 60 ? 'Ogni ora' : `Ogni ${n} minuti`}</option>)}
+                </select>
+                <p className="ml-hint">Lo fa il server, anche con il CRM chiuso. Avvisa solo per le email dei clienti che hai nel CRM.</p>
+                <Alerts />
+                <h4 className="ml-next">Mittente</h4>
                 <div className="ml-two">
                     <div>
                         <label className="cm-label" htmlFor="ml-from">Nome</label>

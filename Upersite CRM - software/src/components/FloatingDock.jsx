@@ -146,7 +146,7 @@ export default function FloatingDock({ layout, actions, badges = {} }) {
               </svg>
               <span className="dock-btn-label">Altro</span>
               {menuItems.some(item => badges[item.id] > 0)
-                ? <span className="dock-count alert">!</span>
+                ? <span className="dock-count alert">{menuItems.reduce((sum, item) => sum + (badges[item.id] || 0), 0)}</span>
                 : !isMobile && <span className="dock-count">{menuItems.length}</span>}
             </button>
           </div>

@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
+import { undoBlocks } from '../utils/blockWorkflows';
+import { templatesOf } from '../utils/mailTemplates';
+import { sequencesOf } from '../utils/sequences';
 import { saveData, syncWithFileSystem, pullServerChanges, SERVER_CHANGES_EVENT, defaultData, generateId } from '../utils/storage';
 import { applyOpsToCustomers, applyOpsToLogs } from '../utils/engineMerge';
 
@@ -98,7 +101,10 @@ export function useCustomers(enabled = true) {
 
             setChatHistory(data.chatHistory || defaultData.chatHistory || []);
 
-            setWorkflows(data.workflows || defaultData.workflows || []);
+            // I "workflow a blocchi" della 2.15 tornano automazioni (o sequenze di email)
+            const { workflows: automations, sequences } = undoBlocks(data.workflows || defaultData.workflows || [], templatesOf(data.settings));
+
+            setWorkflows(automations);
 
             setWorkflowLogs(data.workflowLogs || defaultData.workflowLogs || []);
 
@@ -110,7 +116,9 @@ export function useCustomers(enabled = true) {
 
             setAiUsageStats(savedStats.date === today ? savedStats : { date: today, count: 0 });
 
-            setSettings(data.settings || defaultData.settings);
+            const loaded = data.settings || defaultData.settings;
+
+            setSettings(sequences.length ? { ...loaded, mailSequences: [...sequencesOf(loaded), ...sequences] } : loaded);
 
             setUserProfile(data.userProfile || defaultData.userProfile);
 

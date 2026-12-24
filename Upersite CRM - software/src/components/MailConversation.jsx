@@ -3,8 +3,10 @@ import { ArrowLeft, Clock, ExternalLink, Mail, MessageCircleReply, PenLine, Repl
 import ConfirmLink from './ConfirmLink';
 import MailComposer from './MailComposer';
 import MailText from './MailText';
+import { SequenceRun, SequenceStart } from './SequenceParts';
 import { gmailUrl, mailCall, mailDate, notifyMailChanged, statusText, useMail, useMailSync } from '../utils/mailClient';
 import { draftFrom, templatesOf } from '../utils/mailTemplates';
+import { runsOf, sequenceProblem, sequencesOf } from '../utils/sequences';
 
 // Conversazione con un cliente e risposta: la usano la finestra Email e la scheda del cliente (`embedded`).
 
@@ -73,8 +75,11 @@ export default function MailConversation({ customer, settings, embedded = false,
     const [open, setOpen] = useState(null); // bozza aperta: { id, sendAt } · null = la più recente · { id: '' } = nessuna
     const [actionError, setActionError] = useState('');
     const [busy, setBusy] = useState(false);
+    const [starting, setStarting] = useState(null); // sequenza scelta, da confermare
     const thread = useRef(null);
     const templates = useMemo(() => templatesOf(settings), [settings]);
+    const sequences = useMemo(() => sequencesOf(settings).filter(s => !sequenceProblem(s)), [settings]);
+    const activeRun = useMemo(() => runsOf(state?.items || []).find(r => r.status === 'active'), [state]);
     useMailSync(embedded && state?.account.canRead); // nella finestra Email ci pensa già l'elenco
 
     const run = async (route, body, after) => {
@@ -103,7 +108,7 @@ export default function MailConversation({ customer, settings, embedded = false,
         const items = (state?.items || []).filter(i => i.kind !== 'reply');
         const marks = (state?.items || []).filter(i => i.kind === 'reply');
         const at = e => e.date || e.sentAt || e.sendAt || (e.kind === 'reply' ? e.createdAt : e.updatedAt);
-        const list = [...(state?.messages || []).map(m => ({ ...m, source: 'gmail' })), ...items.filter(i => i.status !== 'draft'), ...marks].sort((a, b) => at(a).localeCompare(at(b)));
+        const list = [...(state?.messages || []).map(m => ({ ...m, source: 'gmail' })), ...items.filter(i => i.status !== 'draft' && !(i.seq && ['scheduled', 'stopped'].includes(i.status))), ...marks].sort((a, b) => at(a).localeCompare(at(b)));
         // L'oggetto si ripete solo quando cambia
         const plain = s => String(s || '').replace(/^((re|r|fwd?|i)\s*:\s*)+/i, '').trim().toLowerCase();
         const shown = list.map((e, i) => ({ ...e, showSubject: i === 0 || plain(e.subject) !== plain(list[i - 1].subject) }));
@@ -145,7 +150,7 @@ export default function MailConversation({ customer, settings, embedded = false,
     const previous = current?.afterId ? (state?.items || []).find(i => i.id === current.afterId) : null;
     const threadId = [...entries].reverse().find(e => e.threadId)?.threadId;
     const inGmail = state?.account.email && threadId ? gmailUrl(state.account.email, threadId) : '';
-    const suggestions = suggestionsFor({ customer, templates, items: state?.items || [], lastIn, lastSent, replied });
+    const suggestions = activeRun ? [] : suggestionsFor({ customer, templates, items: state?.items || [], lastIn, lastSent, replied });
     const known = [customer.email, ...(customer.extraEmails || [])].filter(Boolean);
 
     return (
@@ -183,7 +188,10 @@ export default function MailConversation({ customer, settings, embedded = false,
             {state && (
                 <div className="mb-foot">
                     {actionError && <div className="cm-error" role="alert">{actionError}</div>}
-                    {current ? (
+                    {activeRun && !starting && <SequenceRun key={activeRun.id} run={activeRun} tz={state.tz} onEdit={mail => run('cancel', { id: mail.id }, () => edit(mail.id, mail.sendAt))} />}
+                    {starting ? (
+                        <SequenceStart sequence={starting} customer={customer} state={state} onOpenAccount={onOpenAccount} onCancel={() => setStarting(null)} onStarted={() => { setStarting(null); setOpen({ id: '' }); reload(); }} />
+                    ) : current ? (
                         <MailComposer
                             key={current.id} item={current} form={customer} templates={templates} account={state.account} tz={state.tz} now={state.now}
                             baseDate={previous?.sentAt || previous?.sendAt || ''} initialAt={open?.sendAt || ''}
@@ -200,6 +208,12 @@ export default function MailConversation({ customer, settings, embedded = false,
                                 <option value="" disabled>Da un modello…</option>
                                 {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                             </select>
+                            {!activeRun && sequences.length > 0 && !customer.archivedAt && (
+                                <select className="cm-field cm-pick" value="" disabled={busy} aria-label="Avvia una sequenza" onChange={e => setStarting(sequences.find(s => s.id === e.target.value))}>
+                                    <option value="" disabled>Avvia sequenza…</option>
+                                    {sequences.map(s => <option key={s.id} value={s.id}>{s.name || 'Senza nome'}</option>)}
+                                </select>
+                            )}
                             {lastSent && !replied && <button type="button" className="cm-link muted" disabled={busy} title="Ti ha risposto a voce o su WhatsApp: i solleciti si fermano" onClick={() => run('reply', { customerId: customer.id })}>Segna che ha risposto</button>}
                             {embedded && inGmail && <a className="mb-icon mb-gmail" href={inGmail} target="_blank" rel="noopener noreferrer" title="Apri in Gmail" aria-label="Apri in Gmail"><ExternalLink size={16} /></a>}
                         </div>

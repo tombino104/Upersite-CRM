@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Inbox, Clock, FileText, Settings2, Plus } from 'lucide-react';
+import { X, Inbox, Clock, FileText, ListOrdered, Settings2, Plus } from 'lucide-react';
 import FRAME_CSS from './roiModalCss';
 import MAIL_CSS from './mailCss';
 import MailAccount from './MailAccount';
 import FieldText, { FieldButtons } from './FieldText';
 import MailEditor from './MailEditor';
 import MailInbox from './MailInbox';
+import MailSequences from './MailSequences';
 import { useMail, mailDate } from '../utils/mailClient';
 import { isOverlayOpen } from '../utils/fileViewer';
 import { DEFAULT_TEMPLATES, MAIL_PACKAGES, templatesOf } from '../utils/mailTemplates';
+import { sequencesOf } from '../utils/sequences';
 import { generateId } from '../utils/storage';
 
-// Finestra "Email", a tutto schermo: la posta dei clienti, cosa è in programma o da controllare, i modelli e il collegamento a Gmail.
+// Finestra "Email", a tutto schermo: la posta dei clienti, cosa è in programma o da controllare, le sequenze, i modelli e il collegamento a Gmail.
 
 // ── In corso ──
 
@@ -19,7 +21,9 @@ const RECENT = 30;
 
 function QueueTab({ state, customers, onOpenCustomer }) {
     const byId = useMemo(() => new Map(customers.map(c => [String(c.id), c])), [customers]);
-    const mails = state.items.filter(i => i.kind !== 'reply' && !i.empty);
+    // Di una sequenza si mostra solo la prossima email: le altre sono nella scheda Sequenze
+    const unsent = new Set(state.items.filter(i => i.status !== 'sent').map(i => i.id));
+    const mails = state.items.filter(i => i.kind !== 'reply' && !i.empty && !(i.seq && i.status === 'scheduled' && unsent.has(i.afterId)));
     const groups = [
         { title: 'Da controllare', items: mails.filter(i => ['held', 'failed', 'uncertain'].includes(i.status)), date: i => i.sendAt },
         { title: 'In programma', items: mails.filter(i => ['scheduled', 'sending'].includes(i.status)).sort((a, b) => a.sendAt.localeCompare(b.sendAt)), date: i => i.sendAt },
@@ -36,7 +40,7 @@ function QueueTab({ state, customers, onOpenCustomer }) {
                     <button key={item.id} type="button" className="ml-row" disabled={!customer} onClick={() => onOpenCustomer(customer)}>
                         <b>{customer?.name || 'Cliente eliminato'}</b>
                         <time>{mailDate(g.date(item), state.tz)}</time>
-                        <span>{item.subject || item.templateName || 'Senza oggetto'}</span>
+                        <span>{item.subject || item.templateName || 'Senza oggetto'}{item.seq && ` · sequenza «${item.seq.name}», ${item.seq.step} di ${item.seq.total}`}</span>
                         {item.error && <span className="bad">{item.error}</span>}
                     </button>
                 );
@@ -121,13 +125,14 @@ function TemplatesTab({ templates, onChange }) {
     );
 }
 
-export default function MailModal({ initialTab = 'inbox', initialCustomer = null, customers, settings, onChangeTemplates, onOpenCustomer, onUpdateCustomer, onClose }) {
+export default function MailModal({ initialTab = 'inbox', initialCustomer = null, customers, settings, onChangeTemplates, onChangeSequences, onOpenCustomer, onUpdateCustomer, onClose }) {
     const [tab, setTab] = useState(initialTab);
     const [customerId, setCustomerId] = useState(initialCustomer);
     const read = id => { setCustomerId(id); setTab('inbox'); };
     const { state, error, reload } = useMail();
     const frame = useRef(null);
     const templates = useMemo(() => templatesOf(settings), [settings]);
+    const sequences = useMemo(() => sequencesOf(settings), [settings]);
 
     useEffect(() => {
         // In cattura: con la scheda del cliente aperta sotto, Esc chiude solo questa finestra
@@ -139,6 +144,7 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
     const tabs = [
         { id: 'inbox', label: 'Posta', Icon: Inbox },
         { id: 'queue', label: 'In corso', Icon: Clock },
+        { id: 'sequences', label: 'Sequenze', Icon: ListOrdered },
         { id: 'templates', label: 'Modelli', Icon: FileText },
         { id: 'account', label: 'Casella', Icon: Settings2 },
     ];
@@ -147,7 +153,7 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
             <div className="roi-card full" role="dialog" aria-label="Email">
                 <div className="roi-head">
                     <h2>Email</h2>
-                    <div className="roi-seg" role="tablist">
+                    <div className="roi-seg ml-tabs" role="tablist">
                         {tabs.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><t.Icon size={15} /> {t.label}</button>)}
                     </div>
                     <button className="roi-close" onClick={onClose} title="Chiudi (Esc)" aria-label="Chiudi"><X size={18} /></button>
@@ -163,6 +169,7 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
                                 />
                             )}
                             {tab === 'queue' && <QueueTab state={state} customers={customers} onOpenCustomer={c => read(c.id)} />}
+                            {tab === 'sequences' && <MailSequences sequences={sequences} templates={templates} state={state} customers={customers} onChange={onChangeSequences} onOpenCustomer={c => read(c.id)} onOpenAccount={() => setTab('account')} />}
                             {tab === 'templates' && <TemplatesTab templates={templates} onChange={onChangeTemplates} />}
                             {tab === 'account' && <MailAccount state={state} reload={reload} />}
                         </>

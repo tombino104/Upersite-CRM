@@ -10,7 +10,7 @@ import { Buffer } from 'buffer'
 import { parseMessage } from './mailParse.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const EVERY_MS = 60 * 1000 // ogni quanto si guarda se c'è posta nuova
+const MINUTE_MS = 60 * 1000
 const RETRY_MS = 5 * 60 * 1000 // dopo un errore
 const SETTLE_MS = 3 * 60 * 1000 // la ricerca di Gmail può arrivare un po' dopo l'email: si ricontrolla per qualche minuto
 const OVERLAP_MS = 2 * DAY_MS
@@ -285,7 +285,7 @@ export function createInbox({ store, gmail, account, items, saveItems, customers
       const after = (state.searchedAt || now) - OVERLAP_MS
       for (const group of chunks(force ? [...wanted] : known)) await importAll(await search(group, after), wanted)
       state.searchedAt = now
-      if (threadsDue) { await checkThreads(wanted, now); threadsDue = now < searchUntil - EVERY_MS }
+      if (threadsDue) { await checkThreads(wanted, now); threadsDue = now < searchUntil - MINUTE_MS }
       save()
     }
     await flush()
@@ -308,8 +308,13 @@ export function createInbox({ store, gmail, account, items, saveItems, customers
   function sync({ now = Date.now(), force = false } = {}) {
     if (!isActive()) return Promise.resolve(false)
     if (running) return force ? running.then(() => sync({ now, force })) : running
-    nextSync = now + EVERY_MS
-    running = run(now, force).then(() => { error = ''; return true }, (e) => {
+    nextSync = now + MINUTE_MS
+    running = run(now, force).then(() => {
+      error = ''
+      // Appena arrivato qualcosa si riguarda ogni minuto (Gmail lo trova con un attimo di ritardo), altrimenti ogni quanto scelto in Casella
+      if (nextSync && now >= searchUntil && !importing) nextSync = now + (account().checkEvery || 1) * MINUTE_MS
+      return true
+    }, (e) => {
       nextSync = now + RETRY_MS
       error = e.message
       console.error(`[CRM] Posta non aggiornata: ${e.message}`)

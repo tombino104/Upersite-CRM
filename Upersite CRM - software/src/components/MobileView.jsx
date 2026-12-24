@@ -170,7 +170,7 @@ function CustomerSheet({ customer, today, onBack }) {
     );
 }
 
-export default function MobileView({ customers, onOpenFull }) {
+export default function MobileView({ customers, unreadMail = 0, onOpenMail, onOpenFull }) {
     const [tab, setTab] = useState('oggi');
     const [query, setQuery] = useState('');
     const [selectedId, setSelectedId] = useState(null);
@@ -230,7 +230,13 @@ export default function MobileView({ customers, onOpenFull }) {
                     <div className="m-title">Upersite CRM</div>
                     <div className="m-readonly">Sola lettura</div>
                 </div>
-                <button className="m-icon-btn" onClick={() => window.location.reload()} aria-label="Aggiorna i dati"><RefreshCw size={18} aria-hidden="true" /></button>
+                <div style={{ display: 'flex', gap: 8 }}>
+                    <button className="m-icon-btn" style={{ position: 'relative' }} onClick={onOpenMail} aria-label={unreadMail ? `Email, ${unreadMail} da leggere` : 'Email'}>
+                        <Mail size={18} aria-hidden="true" />
+                        {unreadMail > 0 && <span className="m-count">{unreadMail}</span>}
+                    </button>
+                    <button className="m-icon-btn" onClick={() => window.location.reload()} aria-label="Aggiorna i dati"><RefreshCw size={18} aria-hidden="true" /></button>
+                </div>
             </header>
 
             <main className="m-main">
@@ -303,6 +309,7 @@ export default function MobileView({ customers, onOpenFull }) {
                 .m-top { display: flex; align-items: center; justify-content: space-between; padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 10px; }
                 .m-title { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
                 .m-readonly { font-size: 0.72rem; color: var(--text-tertiary, #98A09A); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; margin-top: 2px; }
+                .m-count { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 9px; background: var(--danger, #C24E36); color: #fff; font-size: .68rem; font-weight: 700; line-height: 18px; text-align: center; }
                 .m-icon-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--bg-card, #fff); color: var(--text-secondary, #5E665F); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-xs, 0 1px 2px rgba(0,0,0,0.06)); }
                 .m-main { flex: 1; overflow-y: auto; padding: 4px 16px 24px; -webkit-overflow-scrolling: touch; }
                 .m-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }

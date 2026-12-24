@@ -430,7 +430,7 @@ export default function SettingsModal({ settings, updateSettings, onClose, setCu
                                 <span style={{ fontSize: '1.6rem' }}>📖</span>
                                 <span style={{ flex: 1 }}>
                                     <span style={{ display: 'block', fontWeight: 700, color: 'var(--text-primary)' }}>Manuale d'uso del CRM</span>
-                                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Come funziona tutto: clienti, calcolatore, ore lavorate, workflow, backup e ripristino</span>
+                                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Come funziona tutto: clienti, calcolatore, ore lavorate, automazioni, email, backup e ripristino</span>
                                 </span>
                                 <span style={{ color: 'var(--primary)', fontWeight: 700 }}>Apri →</span>
                             </button>

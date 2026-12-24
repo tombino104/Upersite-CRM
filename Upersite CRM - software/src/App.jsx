@@ -16,7 +16,6 @@ import UserProfileModal from './components/UserProfileModal';
 import TaskFilterModal from './components/TaskFilterModal';
 import TicketDashboardModal from './components/TicketDashboardModal';
 import AutomationEditor from './components/AutomationEditor/AutomationEditor';
-import FlowsModal from './components/Flows/FlowsModal';
 import RecentTransactionsModal from './components/RecentTransactionsModal';
 import CRMAnalyticsModal from './components/CRMAnalyticsModal';
 import MonitorModal from './components/MonitorModal';
@@ -25,8 +24,9 @@ import CalculatorModal, { CUSTOMER_EXTERNAL_UPDATE } from './components/Calculat
 import LeadsModal from './components/LeadsModal';
 import ArchiveModal from './components/ArchiveModal';
 import ToolboxModal from './components/ToolboxModal';
-import { flowCall, useFlowsAttention } from './utils/flowsClient';
-import { useMailAttention } from './utils/mailClient';
+import MailToast from './components/MailToast';
+import { useMailAlerts } from './utils/mailAlerts';
+import { startWhenSaved } from './utils/mailClient';
 // La mappa (Leaflet) si carica solo quando la si apre
 const MapModal = lazy(() => import('./components/MapModal'));
 const RoiModal = lazy(() => import('./components/RoiModal'));
@@ -296,8 +296,7 @@ export default function App() {
   const [showUserProfile, setShowUserProfile] = useState(false);
   const [showTaskFilter, setShowTaskFilter] = useState(false);
   const [showTicketDashboard, setShowTicketDashboard] = useState(false);
-  const [showFlows, setShowFlows] = useState(false);
-  const [showAutomationEditor, setShowAutomationEditor] = useState(false); // vecchio editor a nodi
+  const [showAutomationEditor, setShowAutomationEditor] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showMonitor, setShowMonitor] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
@@ -309,8 +308,9 @@ export default function App() {
   const [mailTab, setMailTab] = useState(null); // finestra Email: scheda aperta, null = chiusa
   const [mailCustomer, setMailCustomer] = useState(null); // conversazione da aprire per prima
   const [detailTab, setDetailTab] = useState(null); // scheda del cliente da aprire per prima
-  const mailAttention = useMailAttention(isLoggedIn);
-  const flowsAttention = useFlowsAttention(isLoggedIn);
+  const [mailKey, setMailKey] = useState(0); // aprendo da un avviso la finestra Email riparte da quel cliente
+  const openMailOf = customerId => { setMailCustomer(customerId); setMailTab('inbox'); setMailKey(k => k + 1); };
+  const mailAlerts = useMailAlerts(isLoggedIn, openMailOf);
   const closeMail = useCallback(() => { setMailTab(null); setMailCustomer(null); }, []);
   const closeRoi = useCallback(() => setShowRoi(false), []);
   const [mapFocusId, setMapFocusId] = useState(null);
@@ -681,8 +681,8 @@ export default function App() {
 
   useInactivityTimeout(settings.inactivityTimeout || 5 * 60 * 1000, handleLogout);
 
-  // flow: workflow scelto per un cliente nuovo, da avviare appena è salvato
-  const handleSave = (customer, flow) => {
+  // sequence: sequenza di email scelta per un cliente nuovo, da avviare appena è salvato
+  const handleSave = (customer, sequence) => {
     const customerTags = customer.tags || [];
     const newTags = customerTags.filter(t => !allTags.includes(t));
     if (newTags.length > 0) {
@@ -694,9 +694,9 @@ export default function App() {
       updateCustomer(customer.id, customer);
     } else {
       addCustomer(customer);
-      if (flow) {
-        flowCall('start', { workflowId: flow.id, name: flow.name, blocks: flow.blocks, customerIds: [customer.id] })
-          .catch(e => window.alert(`Il cliente è stato aggiunto, ma «${flow.name}» non è partito: ${e.message}`));
+      if (sequence) {
+        startWhenSaved(sequence, customer.id)
+          .catch(e => window.alert(`Il cliente è stato aggiunto, ma la sequenza «${sequence.name}» non è partita: ${e.message}`));
       }
     }
     setSelectedCustomer(null);
@@ -757,8 +757,46 @@ export default function App() {
 
   const openTicketsTotal = customers.reduce((count, customer) => count + (customer.tickets || []).filter(ticket => ticket.isOpen).length, 0);
 
+  const mailWindow = (
+    <>
+      {mailTab && (
+        <Suspense fallback={null}>
+          <MailModal
+            key={mailKey}
+            initialTab={mailTab}
+            initialCustomer={mailCustomer}
+            customers={allCustomers}
+            settings={settings}
+            onChangeTemplates={mailTemplates => updateSettings({ mailTemplates })}
+            onChangeSequences={mailSequences => updateSettings({ mailSequences })}
+            onOpenCustomer={c => {
+              closeMail();
+              if (isPhone && !phoneFull) choosePhoneFull(true);
+              setDetailTab('mail');
+              setSelectedCustomer(c);
+              window.dispatchEvent(new CustomEvent('setActiveTab', { detail: 'mail' }));
+            }}
+            onUpdateCustomer={(id, updates) => {
+              updateCustomer(id, updates);
+              // Se la scheda è aperta sotto, si aggiorna anche lì
+              window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id, updates } }));
+            }}
+            onClose={closeMail}
+          />
+        </Suspense>
+      )}
+      {mailAlerts.toast && <MailToast mail={mailAlerts.toast} unread={mailAlerts.unread} onClose={mailAlerts.closeToast} onOpen={id => { mailAlerts.closeToast(); openMailOf(id); }} />}
+    </>
+  );
+
   if (isPhone && !phoneFull) {
-    return <MobileView customers={customers} onOpenFull={() => choosePhoneFull(true)} />;
+    return (
+      <>
+        <MobileView customers={customers} unreadMail={mailAlerts.unread} onOpenMail={() => openMailOf(null)} onOpenFull={() => choosePhoneFull(true)} />
+        {mailWindow}
+        <FileViewer />
+      </>
+    );
   }
 
   return (
@@ -1111,8 +1149,6 @@ export default function App() {
           initialTab={detailTab}
           onOpenMail={(tab, customerId = null) => { setMailCustomer(customerId); setMailTab(tab || 'inbox'); }}
           onOpenInCalculator={openInCalculator}
-          workflows={workflows}
-          onOpenFlows={() => setShowFlows(true)}
           onOpenMap={placeId => { setMapFocusId(placeId); setShowMap(true); }}
         />
       )}
@@ -1216,28 +1252,12 @@ export default function App() {
         <div className="app-backdrop" onClick={() => { setShowExportMenu(false); setShowClientMenu(false); setShowNotifications(false); setShowUserProfile(false); }} />
       )}
 
-      {showFlows && (
-        <FlowsModal
-          workflows={workflows}
-          workflowLogs={workflowLogs}
-          customers={allCustomers}
-          settings={settings}
-          tags={allTags}
-          onSave={saveWorkflow}
-          onDelete={deleteWorkflow}
-          onOpenOld={() => { setShowFlows(false); setShowAutomationEditor(true); }}
-          onMail={customerId => { setMailCustomer(customerId); setMailTab('inbox'); }}
-          onOpenCustomer={(customer, tab) => { setShowFlows(false); setDetailTab(tab); setSelectedCustomer(customer); }}
-          onClose={() => setShowFlows(false)}
-        />
-      )}
-
-      {/* Editor a nodi: solo per le automazioni che non si possono passare ai blocchi */}
+      {/* Automation Editor */}
       {showAutomationEditor && (
         <AutomationEditor
           isOpen={showAutomationEditor}
           onClose={() => setShowAutomationEditor(false)}
-          workflows={workflows.filter(w => w.nodes)}
+          workflows={workflows.filter(w => !w.blocks)}
           workflowLogs={workflowLogs}
           onSaveWorkflow={saveWorkflow}
           onDeleteWorkflow={deleteWorkflow}
@@ -1281,29 +1301,7 @@ export default function App() {
 
       <FileViewer />
 
-      {mailTab && (
-        <Suspense fallback={null}>
-          <MailModal
-            initialTab={mailTab}
-            initialCustomer={mailCustomer}
-            customers={allCustomers}
-            settings={settings}
-            onChangeTemplates={mailTemplates => updateSettings({ mailTemplates })}
-            onOpenCustomer={c => {
-              closeMail();
-              setDetailTab('mail');
-              setSelectedCustomer(c);
-              window.dispatchEvent(new CustomEvent('setActiveTab', { detail: 'mail' }));
-            }}
-            onUpdateCustomer={(id, updates) => {
-              updateCustomer(id, updates);
-              // Se la scheda è aperta sotto, si aggiorna anche lì
-              window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id, updates } }));
-            }}
-            onClose={closeMail}
-          />
-        </Suspense>
-      )}
+      {mailWindow}
 
       {showRoi && (
         <Suspense fallback={null}>
@@ -1375,9 +1373,9 @@ export default function App() {
       {/* Barra degli strumenti in basso: ordine e menu ⋯ si scelgono in Impostazioni → Pulsanti */}
       <FloatingDock
         layout={resolveDock(settings.dock)}
-        badges={{ mail: mailAttention, automations: flowsAttention }}
+        badges={{ mail: mailAlerts.count }}
         actions={{
-          automations: () => setShowFlows(true),
+          automations: () => setShowAutomationEditor(true),
           monitor: () => setShowMonitor(true),
           analytics: () => setShowAnalytics(true),
           calculator: () => setShowCalculator(true),

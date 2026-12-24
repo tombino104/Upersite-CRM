@@ -30,15 +30,16 @@ function surname(customer) {
 }
 
 const longDate = (date, options = { day: 'numeric', month: 'long', year: 'numeric' }) => new Intl.DateTimeFormat('it-IT', options).format(date);
-const inDays = (days) => { const date = new Date(); date.setDate(date.getDate() + days); return date; };
-const dayName = (days) => longDate(inDays(days), { weekday: 'long', day: 'numeric', month: 'long' });
+// Le date si contano da `when`: oggi, o il giorno in cui parte l'email
+const inDays = (when, days) => { const date = new Date(when || Date.now()); date.setDate(date.getDate() + days); return date; };
+const dayName = (when, days) => longDate(inDays(when, days), { weekday: 'long', day: 'numeric', month: 'long' });
 
 const paidTotal = (customer, paid) => (customer.installments || []).filter(i => !!i.paid === paid).reduce((sum, i) => sum + (parseFloat(i.amount) || 0), 0);
 const nextInstallment = (customer) => (customer.installments || []).filter(i => !i.paid && parseFloat(i.amount) > 0)
   .sort((a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9')))[0];
 
 // Dati che si possono scrivere tra [parentesi]. L'ordine è quello dei pulsanti e dei suggerimenti.
-// value riceve { customer, packageId, signature, me }: me sono i tuoi dati (nome mittente, Gmail, profilo)
+// value riceve { customer, packageId, signature, me, when }: me sono i tuoi dati (nome mittente, Gmail, profilo)
 const CARD = 'nella scheda cliente';
 const PAYMENTS = 'nelle rate, in Pagamenti';
 const PROFILE = 'nel tuo profilo';
@@ -59,11 +60,11 @@ export const MAIL_FIELDS = [
   { id: 'scadenza-rata', group: 'Pagamenti', label: 'Scadenza della prossima rata', where: PAYMENTS, value: ({ customer }) => { const day = nextInstallment(customer)?.dueDate; return /^\d{4}-\d{2}-\d{2}/.test(day || '') ? longDate(new Date(`${day.slice(0, 10)}T12:00`)) : ''; } },
   { id: 'gia-pagato', group: 'Pagamenti', label: 'Totale già pagato', where: PAYMENTS, value: ({ customer }) => euro(paidTotal(customer, true)) },
   { id: 'da-pagare', group: 'Pagamenti', label: 'Totale ancora da pagare', where: PAYMENTS, value: ({ customer }) => euro(paidTotal(customer, false)) },
-  { id: 'oggi', group: 'Date', label: 'Data di oggi', where: '', value: () => longDate(new Date()) },
-  { id: 'domani', group: 'Date', label: 'Domani (giorno e data)', where: '', value: () => dayName(1) },
-  { id: 'tra-3-giorni', group: 'Date', label: 'Tra 3 giorni (giorno e data)', where: '', value: () => dayName(3) },
-  { id: 'tra-una-settimana', group: 'Date', label: 'Tra una settimana (giorno e data)', where: '', value: () => dayName(7) },
-  { id: 'mese', group: 'Date', label: 'Mese in corso', where: '', value: () => longDate(new Date(), { month: 'long' }) },
+  { id: 'oggi', group: 'Date', label: 'Data di oggi', where: '', value: ({ when }) => longDate(inDays(when, 0)) },
+  { id: 'domani', group: 'Date', label: 'Domani (giorno e data)', where: '', value: ({ when }) => dayName(when, 1) },
+  { id: 'tra-3-giorni', group: 'Date', label: 'Tra 3 giorni (giorno e data)', where: '', value: ({ when }) => dayName(when, 3) },
+  { id: 'tra-una-settimana', group: 'Date', label: 'Tra una settimana (giorno e data)', where: '', value: ({ when }) => dayName(when, 7) },
+  { id: 'mese', group: 'Date', label: 'Mese in corso', where: '', value: ({ when }) => longDate(inDays(when, 0), { month: 'long' }) },
   { id: 'firma', group: 'Tu', label: 'La tua firma', where: 'in Email → Casella', value: ({ signature }) => signature },
   { id: 'mio-nome', group: 'Tu', label: 'Il tuo nome', where: 'in Email → Casella', value: ({ me }) => me?.name },
   { id: 'mia-azienda', group: 'Tu', label: 'La tua azienda', where: PROFILE, value: ({ me }) => me?.company },
@@ -106,15 +107,13 @@ const valueOfField = (field, data) => {
 };
 export const fieldValue = (field, data) => valueOfField(field, data);
 
-// Mette i dati al posto dei campi. Quelli che mancano restano scritti, così si vede cosa completare;
-// con `empty` (attività e note dei workflow) si tolgono.
-export function fillTemplate(text, data, { empty = false } = {}) {
-  const filled = String(text || '').replace(TOKEN, (match, name) => {
-    const field = FIELD_BY_ID[normalize(name)];
-    return valueOfField(field, data) || (empty && field ? '' : match);
-  });
-  return empty ? filled.replace(/ {2,}/g, ' ').trim() : filled;
-}
+// Mette i dati al posto dei campi. Quelli che mancano restano scritti, così si vede cosa completare.
+export const fillTemplate = (text, data) => String(text || '').replace(TOKEN, (match, name) => valueOfField(FIELD_BY_ID[normalize(name)], data) || match);
+
+// Email delle sequenze: i dati del cliente si mettono all'avvio, [oggi], [domani]… solo quando l'email parte
+const isDate = (name) => FIELD_BY_ID[normalize(name)]?.group === 'Date';
+export const fillAllButDates = (text, data) => String(text || '').replace(TOKEN, (match, name) => (isDate(name) ? match : valueOfField(FIELD_BY_ID[normalize(name)], data) || match));
+export const fillDates = (text, when) => String(text || '').replace(TOKEN, (match, name) => (isDate(name) ? valueOfField(FIELD_BY_ID[normalize(name)], { when }) : match));
 
 // Testo diviso per colorarlo: { text }, { text, field: true, known } e, se richiesto, { mark: true } in una posizione
 export function splitFields(text, markAt = -1) {
