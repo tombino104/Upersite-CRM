@@ -1,6 +1,8 @@
 // Modelli delle email: campi [tra parentesi quadre] riempiti con i dati della scheda.
 // Usato dal browser (anteprima e modifica) e dal server (controllo finale prima dell'invio).
 
+import { preferMainFile } from './calcQuotes.js';
+
 export const MAIL_PACKAGES = {
   base: { label: 'Base', pages: 3 },
   pro: { label: 'Pro', pages: 5 },
@@ -108,11 +110,11 @@ export function missingPhotos(text, files) {
 export const QUOTE_SLOT = { quote: true, name: 'Preventivo del cliente', path: '' };
 export const needsQuote = (attachments) => (attachments || []).some(a => a.quote && !a.path);
 
-// L'ultimo preventivo del cliente (non rifiutato), meglio se in PDF
 export function customerQuote(customer) {
   const quotes = (customer?.files || []).filter(f => f.isQuote && f.storedPath && f.quoteStatus !== 'rejected');
   const pdfs = quotes.filter(f => /\.pdf$/i.test(f.storedPath));
-  return (pdfs.length ? pdfs : quotes).reduce((last, f) => (!last || String(f.uploadedAt || '') >= String(last.uploadedAt || '') ? f : last), null);
+  const files = pdfs.length ? pdfs : quotes;
+  return preferMainFile(customer, files, files.reduce((last, f) => (!last || String(f.uploadedAt || '') >= String(last.uploadedAt || '') ? f : last), null));
 }
 
 // Pulsante "Accetto il preventivo" dentro il testo: [accetta]

@@ -68,7 +68,7 @@ Clic su un cliente per aprire la scheda. Le modifiche ai campi si salvano con **
 
 ### Le schede
 - **Generale**: nome, azienda, contatti (anche più email con «+ Aggiungi email»), stato, pacchetto, sito, tag.
-- **Configurazione**: quello che hai scelto nel calcolatore, in sola lettura (vedi «Calcolatore preventivi»).
+- **Configurazione**: i preventivi fatti con il calcolatore, uno per casella, con **+ Aggiungi preventivo** (vedi «Calcolatore preventivi»).
 - **Pagamenti**: importo del preventivo, rate (anche con lo strumento «rate avanzate» che divide l'importo con acconto e arrotondamenti), stato di ogni rata e i **preventivi** PDF/Word del cliente con lo stato In attesa / Accettato / Rifiutato.
 - **Email**: la posta con questo cliente, per leggere e scrivere senza uscire dalla scheda.
 - **Accessi**: credenziali del cliente (servizio, utente, password), cifrate con la password master. La sezione si sblocca inserendo la password.
@@ -100,13 +100,33 @@ Il pulsante arancione apre il calcolatore a tutto schermo. A sinistra scegli, a 
 - Le ore per il costo orario dello studio, più le spese, sono i **costi interni**: si aggiungono al prezzo e il cliente non li vede.
 - «Ti resta» è il guadagno per ora, tolti costi e tasse. È rosso quando è sotto il tuo minimo.
 
+### Prezzo finale, sconto e arrotondamento
+- **Prezzo finale**: scrivi tu la cifra e il preventivo si adegua. Con «Torna al prezzo calcolato» la togli. Con l'IVA, è il prezzo senza IVA.
+- **Sconto** in € o in %: si vede nel preventivo, con il motivo se lo scrivi.
+- **Arrotonda il prezzo**: all'euro, ai 5, 10, 50 o 100 €. Resta scelto anche per i preventivi nuovi.
+- Il ritocco a mano e l'arrotondamento il cliente non li vede: finiscono nella voce del pacchetto. Se il prezzo è così basso che il pacchetto andrebbe sotto zero, la differenza esce come sconto.
+
+### Effetto esca (solo per te)
+Ti aiuta a scegliere i prezzi, come i popcorn al cinema. **Non aggiunge niente al preventivo.**
+
+- **Completa** è il preventivo che stai facendo.
+- **Intermedia** è l'esca: costa poco meno, ma ha molte meno funzioni. Accanto, la Completa sembra un affare.
+- **Essenziale** è il pacchetto sotto, senza funzioni a pagamento.
+- Compare da solo quando ci sono abbastanza funzioni. Per proporre davvero un'altra opzione, crea un secondo preventivo per lo stesso cliente.
+
 ### Dal preventivo al cliente
 1. Prepara il preventivo e compila «Cliente».
 2. Premi **Aggiungi al cliente** e scegli il cliente (quello con lo stesso nome è già proposto).
-3. Decidi se aggiornare l'importo del preventivo e se salvare anche la configurazione.
+3. Se il cliente ha già un preventivo, quello nuovo **si aggiunge** e il vecchio resta. Decidi se il nuovo è il **principale** e se salvare anche la configurazione.
 4. Alla fine scegli se allegare il **preventivo PDF** (e Word): finisce tra i preventivi del cliente con stato «In attesa».
 
-La scheda **Configurazione** del cliente mostra voci, totale, ore stimate e redditività. Per cambiarla premi **🧮 Apri nel calcolatore**, modifica e aggiungila di nuovo.
+### Più preventivi per lo stesso cliente
+- **Aggiungi preventivo** (in alto nella scheda, o in Pagamenti) apre il calcolatore con i dati del cliente già scritti.
+- La scheda **Configurazione** li mostra tutti: clicca una casella per vedere voci, totale, ore stimate e redditività.
+- Importo, pacchetto e ore del cliente seguono il **principale**. Per cambiarlo: **Usa come principale**.
+- Quando un preventivo viene accettato, diventa lui il principale.
+- **🧮 Apri nel calcolatore** lo riapre: se lo modifichi e lo aggiungi al cliente, entra come nuovo.
+- **Salva** su un preventivo riaperto chiede se salvarlo come nuovo o sostituire quello di prima.
 
 ### Da sapere
 - Chiudere il calcolatore chiede conferma; il lavoro resta aperto finché non ricarichi il CRM.

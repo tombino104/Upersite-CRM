@@ -16,7 +16,7 @@ export function openHiddenCalculator(settings) {
         const timer = setTimeout(() => reject(new Error('Il calcolatore non risponde: riprova')), LOAD_MS);
         // La pagina lo cerca sul suo iframe prima che in window.UpersiteCalcHost
         frame.crmHost = {
-            getListino: () => getActiveListino(settings), getCosts: () => getCalcCosts(settings.calc), getWorks: () => getWorks(settings.calc || {}),
+            getListino: () => getActiveListino(settings), getCosts: () => getCalcCosts(settings.calc), getWorks: () => getWorks(settings.calc || {}), getRound: () => settings.calc?.round || 0,
             saveCalcSettings: nothing, restoreCalcSettings: nothing, attachToCustomer: nothing, openSettings: nothing,
             ready: api => { clearTimeout(timer); resolve(api); },
         };
@@ -26,18 +26,22 @@ export function openHiddenCalculator(settings) {
     return { ready, close: () => frame.remove() };
 }
 
+export const quoteClient = (customer) => ({
+    client: customer.name || '', contact: [customer.company, customer.phone && `Tel: ${customer.phone}`].filter(Boolean).join(' · '),
+});
+
 // ── Dal calcolatore alla scheda del cliente ──
 
 export const quoteTotal = (payload) => Math.round((Number(payload.quote.totals.total) || 0) * 100) / 100;
 
 export const calcConfigFrom = (payload, quoteFileId = null) => ({
-    attachedAt: new Date().toISOString(), configName: payload.configName || null, config: payload.config,
-    quote: payload.quote, hours: payload.hours, margin: payload.margin, quoteFileId,
+    id: generateId(), attachedAt: new Date().toISOString(), configName: payload.configName || null, config: payload.config,
+    quote: payload.quote, hours: payload.hours, margin: payload.margin, quoteFileId, ...(quoteFileId ? { quoteFileIds: [quoteFileId] } : {}),
 });
 
 // Genera il file (pdf o docx) e lo mette nella cartella Preventivi: restituisce la voce per customer.files
 export async function saveQuoteFile(api, kind, customerName) {
     const { blob, name } = await api.makeFile(kind);
     const storedPath = await uploadQuote(blob, name, customerName);
-    return { id: generateId(), name, size: blob.size, type: blob.type, storedPath, uploadedAt: new Date().toISOString(), isQuote: true, quoteStatus: 'pending', fromCalculator: true };
+    return { id: generateId(), name: storedPath.split('/').pop(), size: blob.size, type: blob.type, storedPath, uploadedAt: new Date().toISOString(), isQuote: true, quoteStatus: 'pending', fromCalculator: true };
 }

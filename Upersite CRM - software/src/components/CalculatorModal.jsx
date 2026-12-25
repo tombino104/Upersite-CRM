@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { addCalcQuote, calcQuotes, linkQuoteFiles } from '../utils/calcQuotes';
 import { calcConfigFrom, saveQuoteFile } from '../utils/quickQuote';
 import { getActiveListino, CALC_PACKAGE_NAMES } from '../utils/calcListino';
 import { getCalcCosts, getWorks, calcSettingsFromBackup } from '../utils/calcCosts';
@@ -58,7 +59,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
             getListino: () => getActiveListino(settingsRef.current),
             getCosts: () => getCalcCosts(settingsRef.current.calc),
             getWorks: () => getWorks({ ...(settingsRef.current.calc || {}), ...(pendingCalcRef.current || {}) }),
-            // Salvataggio con debounce. La pagina salva solo le voci «Lavoro e spese in più»: il resto si modifica nelle Impostazioni
+            getRound: () => settingsRef.current.calc?.round || 0,
             saveCalcSettings: (key, value) => {
                 const current = { ...(settingsRef.current.calc || {}), ...(pendingCalcRef.current || {}) };
                 if (JSON.stringify(current[key] ?? null) === JSON.stringify(value ?? null)) return;
@@ -97,7 +98,8 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
         const tryOpen = () => {
             if (cancelled) return;
             if (!apiRef.current) { setTimeout(tryOpen, 150); return; }
-            apiRef.current.openConfig(request.config, request.configName, request.label);
+            if (request.config) apiRef.current.openConfig(request.config, request.configName, request.label);
+            else apiRef.current.openBlank(request.client);
             onRequestDone();
         };
         tryOpen();
@@ -253,7 +255,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
     }, [customers, suggestedId]);
     const [customerId, setCustomerId] = useState(suggestedId || '');
     const [search, setSearch] = useState('');
-    const [updateAmount, setUpdateAmount] = useState(true);
+    const [mainChoice, setMainChoice] = useState(null);
     const [saveFile, setSaveFile] = useState(initialPayload.unsaved);
     const [step, setStep] = useState('customer'); // customer → quote → done
     const [withPdf, setWithPdf] = useState(true);
@@ -266,6 +268,9 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
     const totals = payload.quote.totals;
     const newAmount = round2(totals.total);
     const oldAmount = parseFloat(customer?.quoteAmount) || 0;
+    const already = calcQuotes(customer);
+    const asMain = mainChoice ?? !(customer?.files || []).some(f => f.isQuote && f.quoteStatus === 'accepted');
+    const quoteId = useRef(null);
     const pkg = payload.config.state.package;
     const margin = payload.margin;
     const level = !margin || margin.rate == null ? '' : margin.rate >= margin.target ? 'good' : margin.rate >= margin.target * 0.8 ? 'warn' : 'bad';
@@ -289,14 +294,14 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
         try {
             let data = payload;
             if (saveFile && api) {
-                await api.saveConfig();
+                const taken = already.some(q => q.configName && q.configName === payload.configName);
+                await api.saveConfig(taken ? 'new' : 'auto');
                 data = api.getPayload() || payload;
                 setPayload(data);
             }
             const calcConfig = calcConfigFrom(data);
-            const updates = { calcConfig };
-            if (data.config.state.package) updates.packageType = data.config.state.package;
-            if (updateAmount) updates.quoteAmount = String(round2(data.quote.totals.total));
+            const updates = addCalcQuote(customer, calcConfig, asMain);
+            quoteId.current = calcConfig.id;
             updateCustomer(customer.id, updates);
             notifyCustomerUpdate(customer.id, updates);
             setStep('quote');
@@ -325,8 +330,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
             // Cliente aggiornato (dopo il primo passaggio): i file e la config appena salvata
             const latest = customers.find(c => c.id === customer.id) || customer;
             const files = [...(latest.files || []), ...added];
-            const pdf = added.find(a => a.name.toLowerCase().endsWith('.pdf')) || added[0];
-            const updates = { files, calcConfig: { ...(latest.calcConfig || {}), quoteFileId: pdf.id } };
+            const updates = { files, ...linkQuoteFiles(latest, quoteId.current, added) };
             updateCustomer(customer.id, updates);
             notifyCustomerUpdate(customer.id, updates);
             finish(added.map(a => a.name));
@@ -352,7 +356,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                     <span className="ca-head-icon">➕</span>
                     <div className="ca-head-text">
                         <h3>Aggiungi al cliente</h3>
-                        <p>Collega questa configurazione a un cliente del CRM</p>
+                        <p>Collega questo preventivo a un cliente del CRM</p>
                     </div>
                     <button className="ca-close" onClick={onClose} disabled={busy} title="Chiudi">✕</button>
                 </div>
@@ -410,7 +414,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                                             <span className="ca-row-name">
                                                 {c.name || 'Senza nome'}
                                                 {c.id === suggestedId && <span className="ca-badge suggested">Suggerito</span>}
-                                                {c.calcConfig && <span className="ca-badge">Ha già una configurazione</span>}
+                                                {c.calcConfig && <span className="ca-badge">{calcQuotes(c).length === 1 ? '1 preventivo' : `${calcQuotes(c).length} preventivi`}</span>}
                                             </span>
                                             <span className="ca-row-sub">
                                                 {[c.company, STATUS_LABELS[c.status]].filter(Boolean).join(' · ') || '—'}
@@ -424,15 +428,16 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
 
                             {customer && (
                                 <div className="ca-options">
-                                    {customer.calcConfig && (
-                                        <div className="ca-note warn">
-                                            La configurazione del {new Date(customer.calcConfig.attachedAt).toLocaleDateString('it-IT')} verrà sostituita.
+                                    {already.length > 0 && (
+                                        <div className="ca-note ok">
+                                            {already.length === 1 ? 'Il preventivo che c’è già resta' : `I ${already.length} preventivi che ci sono già restano`} nella scheda.
                                         </div>
                                     )}
-                                    <Toggle checked={updateAmount} onChange={setUpdateAmount} title="Aggiorna l'importo del preventivo">
-                                        {oldAmount > 0 && Math.abs(oldAmount - newAmount) > 0.009
-                                            ? <>{money(oldAmount)} → <strong>{money(newAmount)}</strong></>
-                                            : <>Diventa <strong>{money(newAmount)}</strong></>}
+                                    <Toggle checked={asMain} onChange={setMainChoice} title={already.length ? 'Usa questo come preventivo principale' : "Aggiorna l'importo del preventivo"}>
+                                        {!asMain ? <>L&apos;importo del cliente resta <strong>{money(oldAmount)}</strong></>
+                                            : oldAmount > 0 && Math.abs(oldAmount - newAmount) > 0.009
+                                                ? <>Importo: {money(oldAmount)} → <strong>{money(newAmount)}</strong></>
+                                                : <>Importo: <strong>{money(newAmount)}</strong></>}
                                     </Toggle>
                                     {initialPayload.unsaved && (
                                         <Toggle checked={saveFile} onChange={setSaveFile} title="Salva anche la configurazione">
@@ -457,7 +462,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                 {step === 'quote' && (
                     <>
                         <div className="ca-body">
-                            <div className="ca-note ok">✓ Configurazione aggiunta a <strong>{customer?.name}</strong>: la trovi nella tab Configurazione.</div>
+                            <div className="ca-note ok">✓ Preventivo aggiunto a <strong>{customer?.name}</strong>: la trovi nella tab Configurazione.</div>
                             <div className="ca-question">Vuoi allegare anche il preventivo al cliente?</div>
                             <div className="ca-docs">
                                 <button className={`ca-doc ${withPdf ? 'on' : ''}`} onClick={() => setWithPdf(v => !v)}>
@@ -490,7 +495,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                             <div className="ca-done-icon">✓</div>
                             <div className="ca-done-title">Fatto!</div>
                             <div className="ca-done-text">
-                                Configurazione aggiunta a <strong>{customer?.name}</strong>.
+                                Preventivo aggiunto a <strong>{customer?.name}</strong>.
                                 {doneFiles.length > 0
                                     ? <><br />Allegat{doneFiles.length === 1 ? 'o' : 'i'}: {doneFiles.join(', ')}</>
                                     : <><br />Nessun documento allegato.</>}

@@ -17,6 +17,8 @@ import TimesheetSection from './TimesheetSection';
 import { formatHours } from '../utils/timesheet';
 import MonitorStatusBadge from './MonitorStatusBadge';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
+
+import { acceptedQuoteUpdates, calcQuotes, calcQuoteTotal, makeMainQuote, removeCalcQuote } from '../utils/calcQuotes';
 import { SAVE_STATUS_EVENT, SERVER_CHANGES_EVENT } from '../utils/storage';
 import { applyOpsToCustomer, mergeValue, sameValue } from '../utils/engineMerge';
 import { CALC_PACKAGE_NAMES } from '../utils/calcListino';
@@ -31,7 +33,7 @@ import { viewFiles, viewKind } from '../utils/fileViewer';
 import { encryptSecret, decryptSecret } from '../utils/credentialVault';
 import { OPEN_STAGES, ARCHIVE_KINDS, DEFAULT_LEAD_SOURCES, DEFAULT_LOST_REASONS, stageOf, stageProbability, archiveKindLabel } from '../utils/leads';
 import { calculateNextDueDate } from '../utils/taskRecurrence';
-import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle } from 'lucide-react';
+import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle, FilePlus } from 'lucide-react';
 // Mini mappa dell'attività collegata (Leaflet si carica solo se serve)
 const CustomerMapCard = lazy(() => import('./CustomerMapCard'));
 
@@ -2679,6 +2681,11 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
                             );
                         })()}
 
+                        {onOpenInCalculator && !isNew && (
+                            <button className="btn btn-ghost btn-icon detail-hours detail-add-quote" onClick={() => onOpenInCalculator({ ...form, calcConfig: null })} title="Aggiungi preventivo" aria-label="Aggiungi preventivo">
+                                <FilePlus size={18} strokeWidth={1.75} aria-hidden="true" /><span>Aggiungi preventivo</span>
+                            </button>
+                        )}
                         <button
 
                             className="btn btn-ghost btn-icon detail-hours"
@@ -2797,7 +2804,7 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
                             </Suspense>
                         )}
 
-                        {activeTab === 'config' && <ConfigSection form={form} onOpenInCalculator={onOpenInCalculator ? () => onOpenInCalculator(form) : null} />}
+                        {activeTab === 'config' && <ConfigSection form={form} update={update} updateCustomer={updateCustomer} onOpenInCalculator={onOpenInCalculator} />}
 
                         {activeTab === 'finance' && (
 
@@ -2808,6 +2815,7 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
                                 update={update}
 
                                 updateCustomer={updateCustomer}
+                                onOpenInCalculator={isNew ? undefined : onOpenInCalculator}
 
                                 settings={settings}
 
@@ -3680,9 +3688,30 @@ const ccMoney = (n) => new Intl.NumberFormat('it-IT', { style: 'currency', curre
 const ccHours = (h) => `${String(Math.round((Number(h) || 0) * 100) / 100).replace('.', ',')} h`;
 const CC_BASE_PAGES = { base: 3, pro: 5, premium: 10 };
 
-const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
+const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalculator }) => {
 
-    const cc = form.calcConfig;
+    const all = calcQuotes(form);
+
+    const [openId, setOpenId] = useState(null);
+
+    const [confirmDrop, setConfirmDrop] = useState(false);
+
+    const cc = all.find(q => q.id === openId) || all.find(q => q.main);
+
+
+    const apply = (updates) => {
+
+        Object.entries(updates).forEach(([key, value]) => update(key, value));
+
+        if (updateCustomer && form.id) updateCustomer(form.id, updates);
+
+    };
+
+    const show = (id) => { setOpenId(id); setConfirmDrop(false); };
+
+    const statusOf = (quote) => (form.files || []).find(f => f.id === quote.quoteFileId)?.quoteStatus;
+
+    const openBlank = () => onOpenInCalculator({ ...form, calcConfig: null });
 
     // Clienti senza configurazione del calcolatore: dati del vecchio listino, solo da leggere
     if (!cc) {
@@ -3697,7 +3726,7 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
                 <div className="cc-empty">
                     <div className="cc-empty-title">Nessuna configurazione dal calcolatore</div>
                     <p>Crea il preventivo con il calcolatore (pulsante 🧮 in basso a sinistra) e usa «Aggiungi al cliente»: qui comparirà tutto quello che hai scelto, con totale, ore stimate e redditività.</p>
-                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={onOpenInCalculator}>🧮 Apri il calcolatore</button>}
+                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={openBlank}>🧮 Apri il calcolatore</button>}
                 </div>
 
                 {(legacyPkg || legacyAddons.length > 0) && (
@@ -3727,7 +3756,7 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
     const level = !margin || margin.rate == null ? '' : margin.rate >= margin.target ? 'good' : margin.rate >= margin.target * 0.8 ? 'warn' : 'bad';
     const quoteFile = (form.files || []).find(f => f.id === cc.quoteFileId);
     const amount = parseFloat(form.quoteAmount);
-    const amountDiffers = !isNaN(amount) && Math.abs(amount - (totals.total || 0)) > 0.009;
+    const amountDiffers = cc.main && !isNaN(amount) && Math.abs(amount - (totals.total || 0)) > 0.009;
 
     const downloadJson = () => {
         const blob = new Blob([JSON.stringify(cc.config, null, 2)], { type: 'application/json' });
@@ -3743,6 +3772,52 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
 
         <div className="detail-section">
 
+            <div className="cc-quotes">
+
+                {all.map(quote => {
+
+                    const status = QUOTE_STATUSES[statusOf(quote)];
+
+                    return (
+
+                        <button key={quote.id} type="button" className={`cc-quote${quote.id === cc.id ? ' on' : ''}`} aria-pressed={quote.id === cc.id} onClick={() => show(quote.id)}>
+
+                            <b>{ccMoney(calcQuoteTotal(quote))}</b>
+
+                            <span>{CALC_PACKAGE_NAMES[quote.config?.state?.package] || 'Preventivo'}{quote.attachedAt && ` · ${new Date(quote.attachedAt).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}`}</span>
+
+                            {all.length > 1 && quote.main && <em>Principale</em>}
+
+                            {status && <em style={{ color: status.color }}>{status.label}</em>}
+
+                        </button>
+
+                    );
+
+                })}
+
+                {onOpenInCalculator && <button type="button" className="cc-quote cc-new" onClick={openBlank}>+ Aggiungi preventivo</button>}
+
+            </div>
+
+            {!cc.main && (
+
+                <div className="cc-other">
+
+                    <span>Importo, pacchetto e ore del cliente seguono il preventivo principale.</span>
+
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => apply(makeMainQuote(form, cc.id))}>Usa come principale</button>
+
+                    {confirmDrop
+
+                        ? <><button type="button" className="btn btn-danger btn-sm" onClick={() => { apply(removeCalcQuote(form, cc.id)); show(null); }}>Sì, elimina</button><button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmDrop(false)}>Annulla</button></>
+
+                        : <button type="button" className="btn btn-ghost btn-sm" title="Toglie questo preventivo dalla configurazione. Il PDF resta in Pagamenti" onClick={() => setConfirmDrop(true)}>Elimina</button>}
+
+                </div>
+
+            )}
+
             <div className="cc-head">
                 <div>
                     <div className="cc-pkg">{pkg ? `Pacchetto ${CALC_PACKAGE_NAMES[pkg]}` : 'Nessun pacchetto'}{pages ? ` · ${pages} pagine` : ''}</div>
@@ -3753,7 +3828,7 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
                     </div>
                 </div>
                 <div className="cc-actions">
-                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={onOpenInCalculator} title="Apre questa configurazione nel calcolatore: modificala e riaggiungila al cliente">🧮 Apri nel calcolatore</button>}
+                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: cc })} title="Apre questo preventivo nel calcolatore: se lo modifichi e lo riaggiungi al cliente, questo resta">🧮 Apri nel calcolatore</button>}
                     <button className="btn btn-secondary btn-sm" onClick={downloadJson}>⬇ JSON</button>
                 </div>
             </div>
@@ -3779,6 +3854,7 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
                     {(totals.bundle ?? totals.discount) > 0 && <tr className="cc-discount"><td colSpan={2}>Sconto Bundle Marketing</td><td>−{ccMoney(totals.bundle ?? totals.discount)}</td></tr>}
                     {totals.custom > 0 && <tr className="cc-discount"><td colSpan={2}>{totals.customLabel || 'Sconto'}</td><td>−{ccMoney(totals.custom)}</td></tr>}
                     {totals.vat > 0 && <tr><td colSpan={2}>IVA {totals.vat}%</td><td>{ccMoney(totals.taxes)}</td></tr>}
+
                     <tr className="cc-total"><td colSpan={2}>Totale</td><td>{ccMoney(totals.total)}</td></tr>
                 </tfoot>
             </table>
@@ -3813,6 +3889,7 @@ const ConfigSection = React.memo(({ form, onOpenInCalculator }) => {
                 {(q.client || q.contact) && <div><span>Alla c.a. di</span>{[q.client, q.contact].filter(Boolean).join(' · ')}</div>}
                 {q.date && <div><span>Data preventivo</span>{new Date(q.date).toLocaleDateString('it-IT')}</div>}
                 {q.terms && <div><span>Termini</span>{q.terms}</div>}
+
                 <div>
                     <span>Preventivo allegato</span>
                     {quoteFile ? (
@@ -3836,6 +3913,16 @@ const CC_CSS = `
 .cc-empty-title { font-weight: 700; margin-bottom: 6px; }
 .cc-empty p { color: var(--text-secondary); font-size: 0.88rem; margin: 0 0 12px; }
 .cc-legacy { display: flex; flex-wrap: wrap; gap: 6px; }
+.cc-quotes { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; padding: 2px; }
+.cc-quote { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 116px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.cc-quote:hover { border-color: var(--primary); }
+.cc-quote.on { border-color: var(--primary); background: var(--primary-ghost); }
+.cc-quote span { font-size: 0.75rem; color: var(--text-secondary); }
+.cc-quote em { font-size: 0.7rem; font-style: normal; font-weight: 700; color: var(--primary); }
+.cc-new { justify-content: center; border-style: dashed; color: var(--primary); font-weight: 600; font-size: 0.85rem; }
+@media (max-width: 600px) { .cc-new { order: -1; } }
+.cc-other { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-input); font-size: 0.82rem; }
+.cc-other > span { flex: 1 1 200px; color: var(--text-secondary); }
 .cc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .cc-pkg { font-size: 1.1rem; font-weight: 800; color: var(--text-primary); }
 .cc-meta { font-size: 0.8rem; color: var(--text-tertiary); margin-top: 2px; }
@@ -3869,7 +3956,7 @@ const CC_CSS = `
 
 /* ── FINANCE ── */
 
-const FinanceSection = React.memo(({ form, update, updateCustomer, settings, confirmDelete, showAdvancedFinance, setShowAdvancedFinance }) => {
+const FinanceSection = React.memo(({ form, update, updateCustomer, onOpenInCalculator, settings, confirmDelete, showAdvancedFinance, setShowAdvancedFinance }) => {
 
     const installments = form.installments || [];
 
@@ -3967,7 +4054,10 @@ const FinanceSection = React.memo(({ form, update, updateCustomer, settings, con
 
             <div className="detail-group" style={{ marginTop: '20px', borderTop: '1px solid var(--border-light)', paddingTop: '16px' }}>
 
-                <label className="input-label">📄 Preventivi (PDF o DOCX)</label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                    <label className="input-label" style={{ margin: 0 }}>📄 Preventivi (PDF o DOCX)</label>
+                    {onOpenInCalculator && <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: null })}>+ Aggiungi preventivo</button>}
+                </div>
 
                 <QuoteFileUpload form={form} update={update} updateCustomer={updateCustomer} />
 
@@ -6606,11 +6696,13 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
     // I file dei preventivi esistono già su disco: il collegamento al cliente viene salvato subito,
     // senza aspettare "Salva", così file e dati restano sempre allineati
 
-    const applyFiles = (files) => {
+    const applyFiles = (files, more = {}) => {
 
-        update('files', files);
+        const updates = { files, ...more };
 
-        if (updateCustomer && form.id) updateCustomer(form.id, { files });
+        Object.entries(updates).forEach(([key, value]) => update(key, value));
+
+        if (updateCustomer && form.id) updateCustomer(form.id, updates);
 
     };
 
@@ -6648,7 +6740,7 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
 
                     id: generateId(),
 
-                    name: file.name,
+                    name: storedPath.split('/').pop(),
 
                     size: file.size,
 
@@ -6678,9 +6770,12 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
 
     };
 
+
     const setStatus = (file, quoteStatus) => {
 
-        applyFiles((form.files || []).map(f => f.id === file.id ? { ...f, quoteStatus } : f));
+        applyFiles((form.files || []).map(f => f.id === file.id ? { ...f, quoteStatus } : f),
+
+            quoteStatus === 'accepted' ? acceptedQuoteUpdates(form, file.id) : {});
 
     };
 
@@ -6750,11 +6845,11 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
 
                 <div key={quoteFile.id} style={{ background: 'var(--bg-input)', padding: '10px', borderRadius: 'var(--radius-md)' }}>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div className="quote-file-row" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
 
                         <span style={{ fontSize: '1.25rem', cursor: 'pointer' }} onClick={() => openPreview(quoteFile)}>📄</span>
 
-                        <div style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => openPreview(quoteFile)}>
+                        <div className="quote-file-name" style={{ flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => openPreview(quoteFile)}>
 
                             <div style={{ fontSize: '0.8125rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: 'underline' }}>
 
@@ -6822,7 +6917,7 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
 
                 <span style={{ fontSize: quotes.length > 0 ? '1rem' : '1.5rem', marginBottom: quotes.length > 0 ? 0 : '4px' }}>📤</span>
 
-                <span>{busy ? 'Caricamento...' : quotes.length > 0 ? 'Aggiungi preventivi' : 'Carica preventivi (PDF o DOCX)'}</span>
+                <span>{busy ? 'Caricamento...' : quotes.length > 0 ? 'Carica altri PDF o DOCX' : 'Carica preventivi (PDF o DOCX)'}</span>
 
                 {quotes.length === 0 && (
 
@@ -6836,6 +6931,12 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
 
             <style>{`
 
+                @media (max-width: 768px) {
+                    .quote-file-row { flex-wrap: wrap; row-gap: 6px !important; }
+                    .quote-file-name { flex: 1 1 calc(100% - 40px) !important; }
+                    .quote-file-name > div:first-child { white-space: normal !important; overflow-wrap: anywhere; }
+                    .quote-file-row .quote-status-select { margin-right: auto; }
+                }
                 .quote-status-select {
 
                     appearance: none;

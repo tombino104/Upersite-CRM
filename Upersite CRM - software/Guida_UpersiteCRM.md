@@ -68,7 +68,7 @@ Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se ch
 
 1. **Logo:** clic sul riquadro colorato, o trascinaci un'immagine, per mettere il logo o una foto. Si vede anche nelle liste e nella posta.
 2. **Finanza:** totale del preventivo e rate con le scadenze. Prima di eliminare una rata, un file, un link o una credenziale il CRM chiede conferma.
-3. **Configurazione:** mostra in sola lettura la configurazione creata con il calcolatore (voci, sconto, IVA, totale, ore stimate, redditività). Per cambiarla: **🧮 Apri nel calcolatore**, modifica e premi di nuovo «Aggiungi al cliente».
+3. **Configurazione:** tutti i preventivi fatti con il calcolatore, uno per casella (voci, sconto, IVA, totale, ore stimate, redditività). Importo e pacchetto del cliente seguono quello **principale**. Con **+ Aggiungi preventivo** (anche in alto nella scheda e in Pagamenti) o **🧮 Apri nel calcolatore** ne aggiungi altri: quelli di prima restano.
 4. **File:** archivia documenti del cliente (es. carta d'identità); vedi quanto spazio occupano.
 5. **Note:** appunti in Markdown con anteprima dal vivo (titoli, grassetto, elenchi, checklist, tabelle, immagini), collegamenti tra note con `[[`, data e ora di salvataggio.
 6. **Più email:** "+ Aggiungi email" sotto il campo Email; tutti gli indirizzi sono cercabili.
@@ -76,7 +76,7 @@ Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se ch
 8. **Ore lavorate (⏱️):** ogni volta che lavori per il cliente segni quanto; il CRM divide il valore del progetto per le ore e ti dice **quanto guadagni all'ora**. Se c'è un preventivo del calcolatore mostra anche le ore previste e quelle che restano. Grafico, PDF ed Excel sono in fondo.
 9. **Email:** la posta con quel cliente e la sequenza in corso, dentro la sua scheda. Con **Preventivo** scegli il pacchetto e l'email è pronta con il PDF allegato. Quando il cliente lo accetta, il CRM ti avvisa e lo segna.
 
-> **Calcolatore preventivi (🧮):** scegli pacchetto, funzioni e «Lavoro e spese in più» (ricerca, studio, marca da bollo); le ore si sommano da sole. Con **Aggiungi al cliente** scegli il cliente: la configurazione va nella scheda Configurazione, l'importo del preventivo si aggiorna (te lo chiede) e puoi allegare il PDF/Word tra i preventivi del cliente. Listini (prezzi e ore), voci in più, costi dello studio e guadagno minimo si gestiscono in Impostazioni → Calcolatore. Ogni preventivo salvato mantiene i prezzi, le ore e i costi usati.
+> **Calcolatore preventivi (🧮):** scegli pacchetto, funzioni e «Lavoro e spese in più» (ricerca, studio, marca da bollo); le ore si sommano da sole. Sotto il prezzo puoi scrivere a mano il **Prezzo finale**, mettere uno **Sconto** (€ o %) e **arrotondare**. **Effetto esca** ti suggerisce i prezzi di tre opzioni: è solo per te, nel preventivo non compare. Con **Aggiungi al cliente** scegli il cliente: il preventivo si aggiunge alla scheda Configurazione senza cancellare quelli di prima, scegli se è il principale e puoi allegare il PDF/Word tra i preventivi del cliente. Listini (prezzi e ore), voci in più, costi dello studio e guadagno minimo si gestiscono in Impostazioni → Calcolatore. Ogni preventivo salvato mantiene i prezzi, le ore e i costi usati.
 
 > **Calcolatore ROI (📈):** mostra quanto ti rende ogni lavoro, dagli importi, dalle ore lavorate e dalle spese.
 

@@ -132,7 +132,7 @@ function freeFileName(dir, fileName) {
   const stem = path.basename(fileName, ext)
   const date = new Date().toISOString().slice(0, 10)
   for (let i = 1; ; i++) {
-    const candidate = `${stem}_${date}${i > 1 ? `_${i}` : ''}${ext}`
+    const candidate = stem.includes(date) ? `${stem} (${i + 1})${ext}` : `${stem}_${date}${i > 1 ? `_${i}` : ''}${ext}`
     if (!fs.existsSync(path.join(dir, candidate))) return candidate
   }
 }

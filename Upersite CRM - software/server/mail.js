@@ -18,6 +18,7 @@
 import crypto from 'crypto'
 import { buildMessage, newMessageId } from './mailMessage.js'
 import { createInbox } from './mailInbox.js'
+import { acceptedQuoteUpdates } from '../src/utils/calcQuotes.js'
 import { acceptReply, acceptedQuote, quoteIn, quoteToAccept } from './mailQuotes.js'
 import { createSequences, laterTry } from './mailSequences.js'
 import { isInPipeline, stageOf, stageProbability } from '../src/utils/leads.js'
@@ -110,7 +111,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     const customer = findCustomer(customerId)
     const file = acceptedQuote(message, customer, load().items)
     if (!file) return false
-    changeCard(customer.id, { files: customer.files.map(f => (f === file ? { ...f, quoteStatus: 'accepted', acceptedAt: message.date, acceptedMail: message.id } : f)) })
+    changeCard(customer.id, { ...acceptedQuoteUpdates(customer, file.id), files: customer.files.map(f => (f === file ? { ...f, quoteStatus: 'accepted', acceptedAt: message.date, acceptedMail: message.id } : f)) })
     return true
   }
 

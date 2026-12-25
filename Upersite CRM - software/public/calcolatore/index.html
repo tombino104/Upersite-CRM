@@ -772,6 +772,88 @@
         margin: 10px 0;
     }
 
+    .field-row.details {
+        grid-template-columns: 1.2fr 0.6fr;
+        margin: 10px 0;
+    }
+
+    .price-tools {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+    }
+
+    .price-tools .wide {
+        grid-column: 1 / -1;
+    }
+
+    .decoy-card .card-title small {
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--muted);
+    }
+
+    .price-tools .btn-link {
+        justify-self: start;
+        font-size: 12px;
+    }
+
+    .decoy-options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 12px;
+    }
+
+    .decoy-option {
+        padding: 8px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-size: 11px;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+    }
+
+    .decoy-option b {
+        display: block;
+        margin: 1px 0 3px;
+        font-size: 15px;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .decoy-option.target {
+        border: 2px solid var(--p);
+        padding: 7px;
+    }
+
+    .decoy-note {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .config-dialog.save-dialog {
+        width: min(400px, calc(100vw - 32px));
+    }
+
+    .save-ask {
+        margin: 0 0 14px;
+        font-size: 14px;
+    }
+
+    .save-choices {
+        display: grid;
+        gap: 8px;
+    }
+
+    .save-choices .btn {
+        min-height: 42px;
+    }
+
     .field-pair {
         display: flex;
         gap: 6px;
@@ -1712,8 +1794,8 @@
                     </div>
                 </div>
                 <details class="quote-details" id="quoteDetails">
-                    <summary>Data, IVA, sconto e condizioni <span id="quoteDetailsSummary"></span></summary>
-                    <div class="field-row four">
+                    <summary>Data, IVA e condizioni <span id="quoteDetailsSummary"></span></summary>
+                    <div class="field-row details">
                         <div class="field">
                             <label for="quoteDate">Data di emissione</label>
                             <input type="date" id="quoteDate">
@@ -1721,20 +1803,6 @@
                         <div class="field">
                             <label for="quoteVat">IVA %</label>
                             <input type="number" id="quoteVat" value="0" min="0" step="1">
-                        </div>
-                        <div class="field">
-                            <label for="quoteDiscValue">Sconto</label>
-                            <div class="field-pair">
-                                <input type="number" id="quoteDiscValue" value="0" min="0" step="any">
-                                <select id="quoteDiscType" aria-label="Tipo di sconto">
-                                    <option value="eur">€</option>
-                                    <option value="pct">%</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="quoteDiscLabel">Motivo dello sconto</label>
-                            <input type="text" id="quoteDiscLabel" placeholder="Es. Sconto fedeltà" maxlength="60">
                         </div>
                     </div>
                     <div class="field">
@@ -1757,10 +1825,49 @@
                 <div class="line"><span>Pacchetto e funzioni</span><span id="listPrice">€0,00</span></div>
                 <div class="line"><span>Costi interni <small>nascosti al cliente</small></span><span id="projectCostOutput">€0,00</span></div>
                 <div class="line discount" id="discountRow" hidden><span>Sconto Bundle Marketing</span><span id="discountValue"></span></div>
-                <div class="line discount" id="customDiscountRow" hidden><span id="customDiscountLabel">Sconto</span><span id="customDiscountValue"></span></div>
+                                <div class="line discount" id="customDiscountRow" hidden><span id="customDiscountLabel">Sconto</span><span id="customDiscountValue"></span></div>
+                <div class="line" id="roundRow" hidden><span><span id="roundLabel">Arrotondamento</span> <small>nascosto al cliente</small></span><span id="roundValue"></span></div>
                 <div class="line total" id="vatRow" hidden><span id="vatLabel"></span><span id="vatTotal"></span></div>
                 <div class="line muted"><span>Valore di mercato <s id="marketPrice">€0</s></span><span id="savingText"></span></div>
                 <input type="checkbox" class="option-checkbox" id="projectCostPrice" data-price="0" data-market-price="0" hidden>
+                <div class="price-tools">
+                    <div class="field wide">
+                        <label for="quotePrice">Prezzo finale <span id="quotePriceVat" hidden>(senza IVA)</span></label>
+                        <input type="number" id="quotePrice" min="0" step="any" inputmode="decimal">
+                        <button type="button" class="btn-link" id="quotePriceReset" hidden></button>
+                    </div>
+                    <div class="field">
+                        <label for="quoteDiscValue">Sconto</label>
+                        <div class="field-pair">
+                            <input type="number" id="quoteDiscValue" value="0" min="0" step="any" inputmode="decimal">
+                            <select id="quoteDiscType" aria-label="Tipo di sconto">
+                                <option value="eur">€</option>
+                                <option value="pct">%</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="quoteRound">Arrotonda il prezzo</label>
+                        <select id="quoteRound">
+                            <option value="0">No</option>
+                            <option value="1">All’euro</option>
+                            <option value="5">Ai 5 €</option>
+                            <option value="10">Ai 10 €</option>
+                            <option value="50">Ai 50 €</option>
+                            <option value="100">Ai 100 €</option>
+                        </select>
+                    </div>
+                    <div class="field wide" id="discLabelField" hidden>
+                        <label for="quoteDiscLabel">Motivo dello sconto</label>
+                        <input type="text" id="quoteDiscLabel" placeholder="Es. Sconto fedeltà" maxlength="60">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card decoy-card" id="decoyCard" hidden>
+                <div class="card-title">Effetto esca <small>solo per te, il cliente non lo vede</small></div>
+                <div class="decoy-options" id="decoyOptions"></div>
+                <div class="decoy-note" id="decoyNote"></div>
             </div>
 
             <div class="card margin-box" id="marginBox">
@@ -1866,6 +1973,18 @@
 
         </div>
 
+    </dialog>
+
+    <dialog class="config-dialog save-dialog" id="saveDialog">
+        <div class="config-dialog-head"><span class="config-dialog-title">Salva il preventivo</span></div>
+        <div class="config-dialog-body">
+            <p class="save-ask" id="saveAsk"></p>
+            <div class="save-choices">
+                <button type="button" class="btn primary" data-save="new">Salva come nuovo</button>
+                <button type="button" class="btn" data-save="replace">Sostituisci quello di prima</button>
+                <button type="button" class="btn-link" data-save="">Annulla</button>
+            </div>
+        </div>
     </dialog>
 
     <dialog class="config-dialog" id="configDialog">
@@ -2117,12 +2236,30 @@
         var quoteDiscValueInput = document.getElementById('quoteDiscValue');
         var quoteDiscTypeInput = document.getElementById('quoteDiscType');
         var quoteDiscLabelInput = document.getElementById('quoteDiscLabel');
+        var quoteRoundInput = document.getElementById('quoteRound');
+        var quotePriceInput = document.getElementById('quotePrice');
+        var quotePriceReset = document.getElementById('quotePriceReset');
         var quoteTermsInput = document.getElementById('quoteTerms');
         var exportStatus = document.getElementById('exportStatus');
-        [quoteDiscValueInput, quoteDiscTypeInput, quoteDiscLabelInput, quoteVatInput].forEach(function (el) {
+        [quoteDiscValueInput, quoteDiscTypeInput, quoteDiscLabelInput, quoteVatInput, quoteRoundInput, quotePriceInput].forEach(function (el) {
             el.addEventListener('input', function () { if (!restoringConfig) updatePrice(); });
             el.addEventListener('change', function () { if (!restoringConfig) updatePrice(); });
         });
+
+        quoteRoundInput.addEventListener('change', function () { window.__CRM_HOST.saveCalcSettings('round', num(quoteRoundInput.value)); });
+
+        quotePriceReset.addEventListener('click', function () {
+            quotePriceInput.value = '';
+            quotePriceInput.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        function getManualPrice() {
+            return Math.max(round2(num(quotePriceInput.value)), 0);
+        }
+
+        function defaultRound() {
+            return window.__CRM_HOST.getRound ? num(window.__CRM_HOST.getRound()) : 0;
+        }
 
         function resetAddons() {
             checkboxes.forEach(function (c) {
@@ -2644,18 +2781,26 @@
             listPriceEl.textContent = fmtEuro(total - internal);
             document.getElementById('projectCostOutput').textContent = fmtEuro(internal);
 
-            var discount = getBundleDiscount();
-            total -= discount;
-            discountRow.hidden = !(discount > 0);
-            discountValueEl.textContent = '−' + fmtEuro(discount);
-
-            // Sconto scelto a mano nel preventivo: si vede subito anche nel totale
-            var customDiscountNow = getCustomDiscount(total);
-            total -= customDiscountNow;
-            customDiscountRow.hidden = !(customDiscountNow > 0);
+            var listTotal = pkgType ? total : 0;
+            var quoteItems = pkgType ? getQuoteItems() : [];
+            var price = getQuoteTotals(quoteItems);
+            var adjustment = round2(price.subtotal - listTotal);
+            var manualPrice = getManualPrice();
+            total = round2(price.subtotal - price.discount);
+            discountRow.hidden = !(price.bundle > 0);
+            discountValueEl.textContent = '−' + fmtEuro(price.bundle);
+            customDiscountRow.hidden = !(price.custom > 0);
             customDiscountLabelEl.textContent = getCustomDiscountSetting().label || 'Sconto';
-            customDiscountValueEl.textContent = '−' + fmtEuro(customDiscountNow);
-
+            customDiscountValueEl.textContent = '−' + fmtEuro(price.custom);
+            document.getElementById('discLabelField').hidden = !(price.custom > 0);
+            document.getElementById('roundRow').hidden = !adjustment;
+            document.getElementById('roundLabel').textContent = manualPrice > 0 ? 'Ritocco a mano' : 'Arrotondamento';
+            document.getElementById('roundValue').textContent = (adjustment > 0 ? '+' : '−') + fmtEuro(Math.abs(adjustment));
+            quotePriceInput.placeholder = String(total || '').replace('.', ',') || '0';
+            quotePriceReset.hidden = !(manualPrice > 0);
+            quotePriceReset.textContent = 'Torna al prezzo calcolato';
+            quoteRoundInput.disabled = manualPrice > 0;
+            document.getElementById('quotePriceVat').hidden = !(getVat() > 0);
             var vat = getVat();
             document.getElementById('vatRow').hidden = !(vat > 0);
             document.getElementById('vatLabel').textContent = 'Con IVA ' + String(vat).replace('.', ',') + '%';
@@ -2671,6 +2816,7 @@
             savingTextEl.textContent = totalSaving > 0 ? 'risparmia ' + fmtEuro(totalSaving) : '';
 
             updateUpsellMessage(pkgType);
+            renderDecoy(quoteItems);
             renderOptionDetails(totalPages);
             renderHours();
         }
@@ -2926,7 +3072,7 @@
 
             // SCONTO BUNDLE
             var discount = getBundleDiscount();
-            var customDiscount = getCustomDiscount(getQuoteTotals(getQuoteItems()).subtotal - discount);
+            var customDiscount = getQuoteTotals(getQuoteItems()).custom;
             if (discount > 0 || customDiscount > 0) {
                 lines.push('SCONTI');
                 if (discount > 0) lines.push('  Bundle Marketing (SEO + Newsletter + Automazioni): -€' + discount);
@@ -3121,6 +3267,9 @@
 
             if (revisionsQty > 0) add('revisions', 'Round di revisione extra', revisionsQty, revisionsQty * REVISION_PRICE, 'revision');
 
+            var packageAmount = round2(items[0].amount + priceWith(sumOf(items)).round);
+            if (packageAmount > 0) items[0].amount = packageAmount;
+
             return items;
         }
 
@@ -3144,20 +3293,129 @@
             return Math.round(amount * 100) / 100;
         }
 
-        function getQuoteTotals(items) {
-            var subtotal = 0;
-            items.forEach(function (i) { subtotal += i.amount || 0; });
+        function sumOf(items) {
+            return round2(items.reduce(function (sum, i) { return sum + (i.amount || 0); }, 0));
+        }
+
+        function priceWith(subtotal) {
             var bundle = getBundleDiscount();
-            var custom = getCustomDiscount(subtotal - bundle);
-            // "discount" è lo sconto totale: così margine, testo e file lo contano già
-            var discount = bundle + custom;
+            var base = round2(subtotal - bundle);
+            var custom = getCustomDiscount(base);
+            var net = round2(base - custom);
+            var step = num(quoteRoundInput.value);
+            var manual = subtotal > 0 ? getManualPrice() : 0;
+            var before = base;
+            if (manual > 0 || (step > 0 && net > 0)) {
+                var s = getCustomDiscountSetting();
+                net = manual || Math.max(Math.round(net / step), 1) * step;
+                if (s.type === 'pct' && s.value > 0 && s.value < 100) {
+                    base = Math.round(net / (1 - s.value / 100));
+                    custom = base - net;
+                } else {
+                    base = round2(net + custom);
+                }
+            }
+            return { bundle: bundle, custom: custom, net: net, round: round2(base - before) };
+        }
+
+        function getQuoteTotals(items) {
+            var subtotal = sumOf(items);
+            var price = priceWith(subtotal);
+            price.custom = round2(subtotal - price.bundle - price.net);
             var vat = getVat();
-            var taxes = (subtotal - discount) * vat / 100;
+            var taxes = price.net * vat / 100;
             return {
-                subtotal: subtotal, discount: discount, bundle: bundle, custom: custom,
+                subtotal: subtotal, discount: round2(price.bundle + price.custom), bundle: price.bundle, custom: price.custom,
                 customLabel: getCustomDiscountSetting().label,
-                vat: vat, taxes: taxes, total: subtotal - discount + taxes
+                vat: vat, taxes: taxes, total: price.net + taxes
             };
+        }
+
+
+        var DECOY_GAP = 0.08;
+        var NEEDS = { forum: 'user_area', newsletter: 'user_area', automations: 'newsletter', seo_extra: 'extra_pages' };
+        var SMALLER = { pro: 'base', premium: 'pro' };
+
+        function roundBelow(n, limit, step) {
+            var steps = [step, 10, 5, 1];
+            for (var i = 0; i < steps.length; i++) {
+                var r = Math.round(n / steps[i]) * steps[i];
+                if (steps[i] <= step && r > 0 && r < limit) return r;
+            }
+            return 0;
+        }
+
+        function getDecoyOptions(items, totals) {
+            if (!items.length) return null;
+            var pkg = getPackageType();
+            var smaller = SMALLER[pkg];
+            var net = totals.subtotal - totals.discount;
+            if (!(net > 0)) return null;
+
+            var features = items.slice(1).map(function (i) {
+                return { key: i.key, item: i, value: i.amount === null ? LISTINO[i.key] || 0 : i.amount, needs: NEEDS[i.key] };
+            });
+            var kept = features.slice(), removed = 0;
+            var all = features.reduce(function (sum, f) { return sum + f.value; }, 0);
+            while (kept.length > (smaller ? 0 : 1) && removed < all / 2) {
+                var free = kept.filter(function (f) { return f.value > 0 && !kept.some(function (o) { return o.needs === f.key; }); })
+                    .sort(function (a, b) { return b.value - a.value; });
+                if (!free.length) break;
+                kept.splice(kept.indexOf(free[0]), 1);
+                removed += free[0].value;
+            }
+            if (!(removed > 0)) return null;
+
+            var small = smaller || pkg;
+            var smallHas = features.filter(function (f) { return small === 'pro' && f.key === 'social'; });
+            var fullHours = getAutoHours();
+            var smallHours = worksSum('hours') + (LISTINO['hrs_pkg_' + small] || 0);
+            if (manualHours > 0 && fullHours > 0) smallHours = manualHours * smallHours / fullHours;
+            var ratio = net / totals.subtotal;
+            var step = num(quoteRoundInput.value) || 10;
+            var smallNet = roundBelow((PKG_INFO[small].price + smallHours * hourlyCost() + worksSum('cost')) * ratio, net, step);
+            var decoyNet = roundBelow(Math.max(net * (1 - DECOY_GAP), net - removed * ratio), net, step);
+            if (!smallNet || smallNet >= decoyNet) return null;
+
+            var pages = function (p, extra) { return PKG_INFO[p].pages + extra; };
+            var extraItem = features.filter(function (f) { return f.key === 'extra_pages'; })[0];
+            var extraPages = extraItem ? extraItem.item.qty : 0;
+            var shown = features.filter(function (f) { return f.key !== 'extra_pages' && f.key !== 'seo_extra'; });
+            var names = function (list) { return list.map(function (f) { return f.item.desc.replace(/ *\([^)]*\)/g, ''); }).join(', '); };
+            function option(name, price, pageCount, has, target) {
+                var on = shown.filter(function (f) { return has.indexOf(f) >= 0; });
+                var off = shown.filter(function (f) { return has.indexOf(f) < 0; });
+                var what = !off.length ? 'tutte le funzioni' : !on.length ? 'nessuna funzione extra' : off.length < on.length ? 'senza ' + names(off) : 'solo ' + names(on);
+                return { name: name, price: price, target: !!target, text: pageCount + ' pagine, ' + what };
+            }
+            return [
+                option('Essenziale', smallNet, pages(small, 0), smallHas),
+                option('Intermedia', decoyNet, pages(pkg, kept.indexOf(extraItem) >= 0 ? extraPages : 0), kept),
+                option('Completa', net, pages(pkg, extraPages), features, true)
+            ];
+        }
+
+        function shortEuro(n) {
+            return fmtEuro(n).replace(/,00(?=\D*$)/, '');
+        }
+
+        function renderDecoy(items) {
+            var box = document.getElementById('decoyOptions');
+            var options = getDecoyOptions(items, getQuoteTotals(items));
+            document.getElementById('decoyCard').hidden = !options;
+            box.textContent = '';
+            if (!options) return;
+            document.getElementById('decoyNote').textContent = 'L’Intermedia è l’esca: con ' + shortEuro(round2(options[2].price - options[1].price)) + ' in più la Completa sembra un affare.';
+            options.forEach(function (o) {
+                var card = document.createElement('div');
+                card.className = 'decoy-option' + (o.target ? ' target' : '');
+                card.appendChild(document.createTextNode(o.name));
+                var price = document.createElement('b');
+                price.textContent = shortEuro(o.price);
+                card.appendChild(price);
+                card.appendChild(document.createTextNode(o.text));
+                box.appendChild(card);
+            });
         }
 
         // Etichetta della riga sconto nei file: quella scelta se c'è solo lo sconto manuale
@@ -3584,6 +3842,7 @@
             }
 
             var header = new d.Table({
+                columnWidths: [6514, 2792],
                 width: { size: 100, type: d.WidthType.PERCENTAGE },
                 borders: NO_BORDERS,
                 rows: [new d.TableRow({
@@ -3633,6 +3892,7 @@
             });
             var white = { style: d.BorderStyle.SINGLE, size: 8, color: 'FFFFFF' };
             var itemsTable = new d.Table({
+                columnWidths: [5956, 1117, 2233],
                 width: { size: 100, type: d.WidthType.PERCENTAGE },
                 borders: { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: white, insideVertical: NONE },
                 rows: rows
@@ -3645,6 +3905,7 @@
                 ['TASSE', fmtEuro(q.totals.taxes)]
             ];
             var totalsTable = new d.Table({
+                columnWidths: [2303, 1885],
                 width: { size: 45, type: d.WidthType.PERCENTAGE },
                 alignment: d.AlignmentType.RIGHT,
                 borders: NO_BORDERS,
@@ -3828,6 +4089,7 @@
         var currentConfigName = null; // file .json aperto/salvato in questa sessione
         var savedSnapshot = null;     // stato al momento dell'ultimo salvataggio/apertura
         var configEntries = [];       // elenco letto dalla cartella
+        var savedHere = false;
         var restoringConfig = false;
         var openNotice = '';          // avviso sulla configurazione aperta (es. totale cambiato)
 
@@ -3836,7 +4098,7 @@
             return {
                 package: getPackageType(),
                 client: { name: clientNameInput.value.trim(), contact: clientContactInput.value.trim() },
-                quote: { date: quoteDateInput.value, vat: getVat(), terms: quoteTermsInput.value, discount: getCustomDiscountSetting() },
+                quote: { date: quoteDateInput.value, vat: getVat(), terms: quoteTermsInput.value, discount: getCustomDiscountSetting(), round: num(quoteRoundInput.value), price: getManualPrice() },
                 options: {
                     seo: seoCheck.checked, social: socialCheck.checked, uiux: animToggle.checked,
                     userArea: userAreaToggle.checked, blog: blogToggle.checked, forum: forumToggle.checked,
@@ -3963,6 +4225,9 @@
                 quoteDiscTypeInput.value = qd.type === 'pct' ? 'pct' : 'eur';
                 quoteDiscValueInput.value = Math.max(num(qd.value), 0);
                 quoteDiscLabelInput.value = typeof qd.label === 'string' ? qd.label.slice(0, 60) : '';
+                quoteRoundInput.value = String(num(q.round));
+                if (quoteRoundInput.selectedIndex < 0) quoteRoundInput.value = '0';
+                quotePriceInput.value = num(q.price) > 0 ? num(q.price) : '';
                 quoteTermsInput.value = typeof q.terms === 'string' ? q.terms : DEFAULT_TERMS;
                 manualHours = roundHours(num(s.projectHours));
                 closeHoursInput();
@@ -4003,9 +4268,7 @@
             if (outdated) listinoText.textContent = 'Questo preventivo usa i prezzi, le ore e i costi di quando l’hai salvato: oggi sono diversi.';
 
             document.getElementById('barName').textContent = clientNameInput.value.trim() || (currentConfigName ? 'Senza cliente' : 'Nuovo preventivo');
-            var disc = getCustomDiscountSetting();
-            document.getElementById('quoteDetailsSummary').textContent = '· ' + [isoToIt(quoteDateInput.value), 'IVA ' + String(getVat()).replace('.', ',') + '%',
-                disc.value > 0 ? 'sconto ' + (disc.type === 'pct' ? String(disc.value).replace('.', ',') + '%' : fmtEuro(disc.value)) : 'nessuno sconto'].join(' · ');
+            document.getElementById('quoteDetailsSummary').textContent = '· ' + isoToIt(quoteDateInput.value) + ' · IVA ' + String(getVat()).replace('.', ',') + '%';
             if (!currentConfigName) {
                 configStatusEl.textContent = 'Non ancora salvato' + (openNotice ? '\n' + openNotice : '');
                 if (getPackageType()) configStatusEl.classList.add('dirty');
@@ -4147,7 +4410,25 @@
 
         /* --- Azioni --- */
 
-        function saveConfig(asNew) {
+        function askSave() {
+            var dialog = document.getElementById('saveDialog');
+            var before = savedClientName() || 'senza cliente';
+            document.getElementById('saveAsk').textContent = clientChangedSinceSave()
+                ? 'Il cliente è cambiato: prima era «' + before + '». Se sostituisci, quel preventivo va perso.'
+                : 'Hai modificato «' + currentConfigName.replace(/\.json$/i, '') + '». Vuoi tenere anche la versione di prima?';
+            return new Promise(function (resolve) {
+                dialog.returnValue = '';
+                dialog.onclose = function () { resolve(dialog.returnValue); };
+                dialog.showModal();
+            });
+        }
+
+        document.getElementById('saveDialog').addEventListener('click', function (e) {
+            var button = e.target.closest('[data-save]');
+            if (button) this.close(button.dataset.save);
+        });
+
+        function saveConfig(mode) {
             if (!FS_SUPPORTED) {
                 downloadConfigJson();
                 configStatusEl.textContent = 'Il salvataggio in cartella richiede Chrome o Edge: ho scaricato il file JSON.';
@@ -4164,27 +4445,21 @@
                         refreshConfigStatus();
                         return null;
                     }
-                    var overwrite = !!currentConfigName && !asNew;
-                    // Se il cliente è cambiato (es. configurazione di Mario usata come modello per Luca)
-                    // non si sovrascrive il file originale senza una scelta esplicita
-                    if (overwrite && clientChangedSinceSave()) {
-                        var before = savedClientName() || 'senza cliente';
-                        var now = clientNameInput.value.trim() || 'senza cliente';
-                        if (confirm('Il cliente è cambiato: «' + before + '» → «' + now + '».\n\n'
-                            + 'OK = salva come NUOVO preventivo (consigliato)\n'
-                            + 'Annulla = scegli se sovrascrivere «' + currentConfigName + '»')) {
-                            overwrite = false;
-                        } else if (!confirm('Sovrascrivere «' + currentConfigName + '» con i dati di «' + now + '»?\n'
-                            + 'Il preventivo di «' + before + '» andrà perso.')) {
+                    var mine = !!currentConfigName && savedHere && !clientChangedSinceSave();
+                    var same = !!currentConfigName && !hasUnsavedChanges();
+                    var choice = mode === 'new' || !currentConfigName ? 'new' : mine || same ? 'replace' : mode === 'auto' ? 'new' : askSave();
+                    return Promise.resolve(choice).then(function (answer) {
+                        if (!answer) return null;
+                        return answer === 'replace' ? currentConfigName : uniqueFileName(dir, configBaseName());
+                    }).then(function (name) {
+                        if (!name) {
                             refreshConfigStatus();
                             return null;
                         }
-                    }
-                    var nameP = overwrite ? Promise.resolve(currentConfigName) : uniqueFileName(dir, configBaseName());
-                    return nameP.then(function (name) {
                         var data = buildConfigFile();
                         return writeJson(dir, name, data).then(function () {
                             currentConfigName = name;
+                            savedHere = true;
                             savedSnapshot = JSON.stringify(data.state);
                             frozenListino = copyListino(data.listino);
                             frozenCosts = { hourly: data.costs.hourly };
@@ -4236,6 +4511,7 @@
                 updatePrice();
             }
             currentConfigName = name;
+            savedHere = false;
             savedSnapshot = name ? snapshot() : null;
             // Senza prezzi salvati il totale ricalcolato può differire da quello salvato, e va detto
             var savedTotal = data.summary && typeof data.summary.total === 'number' ? data.summary.total : null;
@@ -4291,7 +4567,7 @@
             frozenCosts = null;
             priceDirty = false;
             usePrices(activeListino.prezzi);
-            applyConfigState({ package: null, quote: { date: todayIso(), terms: DEFAULT_TERMS } });
+            applyConfigState({ package: null, quote: { date: todayIso(), terms: DEFAULT_TERMS, round: defaultRound() } });
             currentConfigName = null;
             savedSnapshot = null;
             openNotice = '';
@@ -4475,8 +4751,8 @@
             });
         }
 
-        document.getElementById('configSave').addEventListener('click', function () { saveConfig(false); });
-        configSaveAsNewBtn.addEventListener('click', function () { saveConfig(true); });
+        document.getElementById('configSave').addEventListener('click', function () { saveConfig(); });
+        configSaveAsNewBtn.addEventListener('click', function () { saveConfig('new'); });
         document.getElementById('configDownloadJson').addEventListener('click', downloadConfigJson);
 
         document.getElementById('configOpenList').addEventListener('click', function () {
@@ -4885,13 +5161,20 @@
                     resetCalculator();
                     applyConfigState({
                         package: o.package, client: { name: o.client, contact: o.contact },
-                        quote: { date: todayIso(), terms: DEFAULT_TERMS, discount: { type: 'eur', value: o.discount || 0, label: '' } }
+                        quote: { date: todayIso(), terms: DEFAULT_TERMS, discount: { type: 'eur', value: o.discount || 0, label: '' }, round: defaultRound() }
                     });
                 }
                 if (!getQuoteData()) throw new Error('Scegli un pacchetto');
                 return buildCrmPayload();
             },
-            saveConfig: function () { return saveConfig(false) || Promise.resolve(); },
+            saveConfig: function (mode) { return saveConfig(mode) || Promise.resolve(); },
+            openBlank: function (c) {
+                if (!confirmDiscard()) return;
+                resetCalculator();
+                clientNameInput.value = c.client;
+                clientContactInput.value = c.contact;
+                refreshConfigStatus();
+            },
             isSaved: function () { return !!currentConfigName && !hasUnsavedChanges(); },
             // Lavoro in corso, da riaprire quando il CRM ricarica la pagina perché sono cambiate le Impostazioni.
             // Solo un preventivo salvato porta con sé i suoi prezzi: gli altri seguono i valori nuovi

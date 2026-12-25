@@ -20,6 +20,7 @@ import RecentTransactionsModal from './components/RecentTransactionsModal';
 import CRMAnalyticsModal from './components/CRMAnalyticsModal';
 import MonitorModal from './components/MonitorModal';
 import FileViewer from './components/FileViewer';
+import { quoteClient } from './utils/quickQuote';
 import CalculatorModal, { CUSTOMER_EXTERNAL_UPDATE } from './components/CalculatorModal';
 import LeadsModal from './components/LeadsModal';
 import ArchiveModal from './components/ArchiveModal';
@@ -451,10 +452,10 @@ export default function App() {
     setSelectedCustomer(c);
     setTimeout(() => window.dispatchEvent(new CustomEvent('setActiveTab', { detail: 'config' })), 100);
   }, []);
-  // config = JSON del calcolatore salvato nel cliente (null = calcolatore vuoto, con il nome del cliente)
   const openInCalculator = useCallback((customer) => {
     const cc = customer?.calcConfig;
     if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name });
+    else if (customer) setCalcRequest({ client: quoteClient(customer) });
     setShowCalculator(true);
   }, []);
 

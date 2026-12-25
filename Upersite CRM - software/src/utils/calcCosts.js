@@ -88,7 +88,7 @@ export function calcSettingsFromBackup(data, settings) {
     const legacy = Array.isArray(data.costData?.fixedExtras) || data.costData?.fixedHours > 0;
     const works = Array.isArray(data.works) ? data.works : legacy ? getWorks({ costData: data.costData }) : getWorks(settings.calc);
     return {
-        calc: { costData: getCosts(data), works, margin: getMargin(data) },
+        calc: { costData: getCosts(data), works, margin: getMargin(data), ...(settings.calc?.round ? { round: settings.calc.round } : {}) },
         calcEpoch: (settings.calcEpoch || 0) + 1,
     };
 }

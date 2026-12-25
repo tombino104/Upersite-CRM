@@ -819,7 +819,8 @@ body {
 }
 
 @media (max-width: 600px) {
-  .btn.detail-hours span {
+  .btn.detail-hours span,
+  .btn.detail-add-quote {
     display: none;
   }
 }
