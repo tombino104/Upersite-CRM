@@ -85,7 +85,14 @@ Clic su un cliente per aprire la scheda. Le modifiche ai campi si salvano con **
     {
         id: 'calcolatore', group: 'lavoro', icon: '🧮', title: 'Calcolatore preventivi',
         text: `
-Il pulsante arancione apre il calcolatore a tutto schermo. A sinistra scegli, a destra vedi sempre **prezzo**, **ore di lavoro** e quanto **ti resta all'ora**.
+### Preventivo veloce
+Il pulsante arancione apre una finestra piccola: **cliente** (anche nuovo), **pacchetto**, **prezzo** e **Crea**. Il PDF nasce e finisce nella scheda del cliente.
+- Il prezzo è già quello del listino e puoi cambiarlo. Se lo abbassi, scegli tu se scrivere lo sconto nel preventivo.
+- **Personalizza** porta tutto nel calcolatore completo, per aggiungere funzioni, lavoro e spese o le tre offerte.
+- Preferisci partire dal calcolatore completo? Togli la spunta **Parti sempre da qui**. Lì trovi **Veloce**, in alto, per tornare a questa finestra.
+
+### Calcolatore completo
+A sinistra scegli, a destra vedi sempre **prezzo**, **ore di lavoro** e quanto **ti resta all'ora**.
 
 1. **Pacchetto**: Base, Pro o Premium.
 2. **Funzioni**: accanto a ogni voce ci sono prezzo e ore. Quelle meno usate stanno in «Altre funzioni»; se una è bloccata, c'è scritto cosa serve.
@@ -134,7 +141,7 @@ Nei preventivi normali il riquadro **Effetto esca** è solo un suggerimento per 
 4. Alla fine scegli se allegare il **preventivo PDF** (e Word): finisce tra i preventivi del cliente con stato «In attesa».
 
 ### Più preventivi per lo stesso cliente
-- **Aggiungi preventivo** (in alto nella scheda, o in Pagamenti) apre il calcolatore con i dati del cliente già scritti.
+- **Aggiungi preventivo** (in alto nella scheda, o in Pagamenti) apre il preventivo veloce, o il calcolatore completo, con il cliente già scelto.
 - La scheda **Configurazione** li mostra tutti: clicca una casella per vedere voci, totale, ore stimate e redditività.
 - Importo, pacchetto e ore del cliente seguono il **principale**. Per cambiarlo: **Usa come principale**.
 - Quando un preventivo viene accettato, diventa lui il principale.

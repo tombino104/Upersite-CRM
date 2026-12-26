@@ -6314,10 +6314,10 @@
                     openConfigData(data, null);
                 } else {
                     resetCalculator();
-                    applyConfigState({
-                        package: o.package, client: { name: o.client, contact: o.contact },
-                        quote: { date: todayIso(), terms: DEFAULT_TERMS, discount: { type: 'eur', value: o.discount || 0, label: '' }, end: defaultRound(), steps: 1 }
-                    });
+                    var wanted = num(o.price), off = num(o.discount);
+                    var quote = { date: todayIso(), terms: DEFAULT_TERMS, discount: { type: 'eur', value: off, label: '' }, end: wanted > 0 ? 0 : defaultRound(), steps: 1 };
+                    if (wanted > 0) Object.assign(quote, { start: off > 0 ? round2(wanted + off) : 0, price: wanted });
+                    applyConfigState({ package: o.package, client: { name: o.client || '', contact: o.contact || '' }, quote: quote });
                 }
                 if (!quoteReady()) throw new Error('Scegli un pacchetto');
                 return buildCrmPayload();

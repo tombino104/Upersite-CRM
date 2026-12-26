@@ -18,7 +18,7 @@ function notifyCustomerUpdate(id, updates) {
     window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id, updates } }));
 }
 
-export default function CalculatorModal({ open, onClose, customers, settings, updateSettings, updateCustomer, onOpenSettings, onOpenCustomer, onSendQuote, request, onRequestDone, settingsOpen }) {
+export default function CalculatorModal({ open, onClose, customers, settings, updateSettings, updateCustomer, onOpenSettings, onOpenCustomer, onSendQuote, request, onRequestDone, settingsOpen, onQuick, workRef }) {
     const [mounted, setMounted] = useState(false);
     const iframeRef = useRef(null);
     const [attach, setAttach] = useState(null); // payload ricevuto dal calcolatore
@@ -163,6 +163,10 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
         return () => window.removeEventListener('keydown', onKey);
     }, [open, attach, settingsOpen, closeAsk, requestClose]);
 
+    useEffect(() => {
+        workRef.current = () => { const payload = apiRef.current?.getPayload(); return !!payload && !apiRef.current.isSaved(); };
+    }, [workRef]);
+
     if (!mounted) return null;
 
     return (
@@ -180,6 +184,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                         <h2 className="calc-title">Preventivi</h2>
                     </div>
                     <div className="calc-head-actions">
+                        <button className="calc-head-btn calc-head-quick" title="Cliente, pacchetto, prezzo e PDF in una schermata" onClick={onQuick}>Veloce</button>
                         <button className="calc-head-btn" title="Impostazioni del calcolatore" onClick={onOpenSettings}>⚙</button>
                         <button className="calc-head-btn calc-head-close" title="Chiudi (il lavoro resta aperto)" onClick={requestClose}>✕</button>
                     </div>
@@ -593,6 +598,7 @@ const CALC_CSS = `
     background: var(--bg-input, #f0efe9); border: none; border-radius: 50%; width: 38px; height: 38px;
     cursor: pointer; font-size: 1rem; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; transition: all 0.2s;
 }
+.calc-head-btn.calc-head-quick { width: auto; padding: 0 14px; border-radius: 999px; font-size: .84rem; font-weight: 600; }
 .calc-head-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 .calc-head-close:hover { background: #FFE0E0; color: #C24E36; }
 .calc-frame { flex: 1; width: 100%; border: none; background: #f5f5f5; }

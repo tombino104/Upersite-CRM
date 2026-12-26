@@ -32,6 +32,7 @@ import { startSequence } from './utils/mailClient';
 // La mappa (Leaflet) si carica solo quando la si apre
 const MapModal = lazy(() => import('./components/MapModal'));
 const RoiModal = lazy(() => import('./components/RoiModal'));
+const QuickQuoteModal = lazy(() => import('./components/QuickQuoteModal'));
 const WorkStatsModal = lazy(() => import('./components/WorkStatsModal'));
 const MailModal = lazy(() => import('./components/MailModal'));
 // Valori vuoti stabili: evitano di ridisegnare la mappa a ogni salvataggio
@@ -323,6 +324,8 @@ export default function App() {
   const [mapFocusId, setMapFocusId] = useState(null);
   // Configurazione da aprire nel calcolatore ("Apri nel calcolatore" dalla scheda cliente)
   const [calcRequest, setCalcRequest] = useState(null);
+  const [quickQuote, setQuickQuote] = useState(null);
+  const calcWork = useRef(() => false);
   const [showRecentTransactions, setShowRecentTransactions] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
@@ -461,12 +464,14 @@ export default function App() {
     setSelectedCustomer(c);
     setTimeout(() => window.dispatchEvent(new CustomEvent('setActiveTab', { detail: 'config' })), 100);
   }, []);
-  const openInCalculator = useCallback((customer) => {
+  const quoteStartsQuick = settings.quoteStart !== 'full';
+  const openInCalculator = useCallback((customer, full = false) => {
     const cc = customer?.calcConfig;
+    if (!full && !cc?.config && quoteStartsQuick && customers.some(c => c.id === customer?.id)) { setQuickQuote({ customer }); return; }
     if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name, link: cc.id || cc.attachedAt ? { customerId: customer.id, quoteId: calcQuoteId(cc) } : null });
     else if (customer) setCalcRequest({ client: quoteClient(customer) });
     setShowCalculator(true);
-  }, []);
+  }, [customers, quoteStartsQuick]);
 
   // Unified preferences sync
   const viewMode = settings.viewMode || 'kanban';
@@ -1402,7 +1407,28 @@ export default function App() {
         request={calcRequest}
         onRequestDone={clearCalcRequest}
         settingsOpen={showSettings}
+        onQuick={() => { closeCalculator(); setQuickQuote({}); }}
+        workRef={calcWork}
       />
+      {quickQuote && (
+        <Suspense fallback={null}>
+          <QuickQuoteModal
+            customers={customers}
+            initialCustomer={quickQuote.customer}
+            settings={settings}
+            hasOpenWork={() => calcWork.current()}
+            startsHere={quoteStartsQuick}
+            onStartsHere={on => updateSettings({ quoteStart: on ? 'quick' : 'full' })}
+            onAddCustomer={addCustomer}
+            onUpdateCustomer={updateCustomer}
+            onCustomize={c => { setQuickQuote(null); openInCalculator(c.id || c.name || c.calcConfig ? c : null, true); }}
+            onResume={() => { setQuickQuote(null); setShowCalculator(true); }}
+            onSendQuote={c => { setQuickQuote(null); openMailOf(c.id, 'quote'); }}
+            onOpenCustomer={c => { setQuickQuote(null); openCustomerFromCalculator(c); }}
+            onClose={() => setQuickQuote(null)}
+          />
+        </Suspense>
+      )}
 
       {/* Barra degli strumenti in basso: ordine e menu ⋯ si scelgono in Impostazioni → Pulsanti */}
       <FloatingDock
@@ -1412,7 +1438,7 @@ export default function App() {
           automations: () => setShowAutomationEditor(true),
           monitor: () => setShowMonitor(true),
           analytics: () => setShowAnalytics(true),
-          calculator: () => setShowCalculator(true),
+          calculator: () => (quoteStartsQuick ? setQuickQuote({}) : setShowCalculator(true)),
           leads: () => setShowLeads(true),
           archive: () => setShowArchive(true),
           toolbox: () => setShowToolbox(true),
