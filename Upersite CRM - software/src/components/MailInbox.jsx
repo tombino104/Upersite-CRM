@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Clock, Mail, MessageCircleReply, PenLine, RefreshCw, Search, TriangleAlert } from 'lucide-react';
+import { Clock, Mail, MessageCircleReply, PenLine, Plus, RefreshCw, Search, TriangleAlert } from 'lucide-react';
 import MailConversation from './MailConversation';
+import MailNew from './MailNew';
+import { newProspect } from '../utils/leads';
+import { generateId } from '../utils/storage';
 import { PushHint } from './PushToggle';
 import { mailCall, notifyMailChanged, shortDate, useMailSync } from '../utils/mailClient';
 import CustomerLogo from './CustomerLogo';
@@ -30,7 +33,8 @@ function Row({ row, customer, selected, tz, onSelect }) {
     );
 }
 
-export default function MailInbox({ state, customers, settings, customerId, onSelect, action, onActionDone, onOpenCustomer, onOpenAccount, onUpdateCustomer, onCustomizeQuote }) {
+export default function MailInbox({ state, customers, settings, customerId, onSelect, action, onActionDone, onOpenCustomer, onOpenAccount, onUpdateCustomer, onAddCustomer, onWrite, onCustomizeQuote }) {
+    const [writing, setWriting] = useState(false);
     const [query, setQuery] = useState('');
     const [onlyUnread, setOnlyUnread] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
@@ -52,13 +56,26 @@ export default function MailInbox({ state, customers, settings, customerId, onSe
     const present = new Set(rows.map(r => r.row.customerId));
     // Cercando si trovano anche i clienti a cui non hai ancora scritto
     const others = words.length ? customers.filter(c => !c.archivedAt && !present.has(String(c.id)) && matches(c, words)).slice(0, 20) : [];
-    const selected = customerId ? byId.get(String(customerId)) : null;
+    const selected = !writing && customerId ? byId.get(String(customerId)) : null;
+    const select = id => { setWriting(false); onSelect(id); };
+    const write = (id, address) => { setWriting(false); setQuery(''); onWrite(id, address); };
+    const createContact = (name, email) => {
+        const customer = newProspect(generateId, { name, email });
+        onAddCustomer(customer);
+        write(customer.id, email);
+    };
+    const addAddress = (customer, address) => {
+        const others = (customer.extraEmails || []).filter(Boolean);
+        onUpdateCustomer(customer.id, String(customer.email || '').trim() ? { extraEmails: [...others, address] } : { email: address });
+        write(customer.id, address);
+    };
 
     return (
-        <div className={`mb${selected ? ' reading' : ''}`}>
+        <div className={`mb${selected || writing ? ' reading' : ''}`}>
             <aside className="mb-side">
                 <div className="mb-search">
-                    <label><Search size={15} aria-hidden="true" /><input type="search" value={query} placeholder="Cerca o scrivi a un cliente" aria-label="Cerca o scrivi a un cliente" onChange={e => setQuery(e.target.value)} /></label>
+                    <label><Search size={15} aria-hidden="true" /><input type="search" value={query} placeholder="Cerca un cliente" aria-label="Cerca un cliente" onChange={e => setQuery(e.target.value)} /></label>
+                    <button type="button" className="mb-icon mb-plus" title="Nuova email" aria-label="Nuova email" aria-pressed={writing} onClick={() => setWriting(true)}><Plus size={19} /></button>
                     {account.canRead && <button type="button" className={`mb-icon${refreshing || inbox.importing ? ' spin' : ''}`} title="Controlla la posta" aria-label="Controlla la posta" disabled={refreshing} onClick={refresh}><RefreshCw size={16} /></button>}
                 </div>
                 {unreadCount > 0 && !words.length && (
@@ -77,13 +94,15 @@ export default function MailInbox({ state, customers, settings, customerId, onSe
                 {inbox.importing > 0 && account.canRead && <p className="mb-note" role="status">Copio le conversazioni passate: {inbox.importing} {inbox.importing === 1 ? 'indirizzo' : 'indirizzi'} da fare.</p>}
                 {inbox.error && account.canRead && <p className="mb-note bad" role="alert">{inbox.error}</p>}
                 <div className="mb-list">
-                    {shown.map(({ row, customer }) => <Row key={row.customerId} row={row} customer={customer} tz={tz} selected={customer === selected} onSelect={onSelect} />)}
+                    {shown.map(({ row, customer }) => <Row key={row.customerId} row={row} customer={customer} tz={tz} selected={customer === selected} onSelect={select} />)}
                     {others.length > 0 && <h4>Altri clienti</h4>}
-                    {others.map(c => <Row key={c.id} row={{ at: '' }} customer={c} tz={tz} selected={c === selected} onSelect={onSelect} />)}
-                    {!shown.length && !others.length && <p className="mb-empty">{words.length ? 'Nessun cliente trovato.' : 'Nessuna conversazione. Cerca un cliente qui sopra per scrivergli.'}</p>}
+                    {others.map(c => <Row key={c.id} row={{ at: '' }} customer={c} tz={tz} selected={c === selected} onSelect={select} />)}
+                    {!shown.length && !others.length && <p className="mb-empty">{words.length ? 'Nessun cliente trovato.' : 'Nessuna conversazione. Premi + per scrivere la prima email.'}</p>}
                 </div>
             </aside>
-            {selected ? (
+            {writing ? (
+                <MailNew customers={customers} written={new Set(conversations.map(r => r.customerId))} onWrite={write} onCreate={createContact} onAddAddress={addAddress} onBack={() => setWriting(false)} />
+            ) : selected ? (
                 <MailConversation key={selected.id} customer={selected} settings={settings} onBack={() => onSelect(null)} onOpenCustomer={onOpenCustomer} onOpenAccount={onOpenAccount} onUpdateCustomer={onUpdateCustomer} action={action} onActionDone={onActionDone} onCustomizeQuote={onCustomizeQuote} />
             ) : (
                 <section className="mb-main mb-blank"><MessageCircleReply size={30} aria-hidden="true" /><p>Scegli una conversazione</p></section>

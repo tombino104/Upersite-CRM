@@ -831,6 +831,7 @@ export default function App() {
               setSelectedCustomer(c);
               window.dispatchEvent(new CustomEvent('setActiveTab', { detail: 'mail' }));
             }}
+            onAddCustomer={addCustomer}
             onUpdateCustomer={(id, updates) => {
               updateCustomer(id, updates);
               // Se la scheda è aperta sotto, si aggiorna anche lì

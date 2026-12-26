@@ -321,13 +321,13 @@ export const templatesOf = (settings) => (Array.isArray(settings?.mailTemplates)
 // ── Preparare un'email ──
 
 // template: modello di partenza (facoltativo) · reply: email ricevuta a cui si risponde · previous: email a cui segue un sollecito
-export function draftFrom({ customer, account, template, reply, previous }) {
+export function draftFrom({ customer, account, template, reply, previous, to }) {
     const packageId = template?.packageId || '';
     const data = { customer, packageId, signature: account.signature, me: account.me };
     const subject = String(reply?.subject || '').trim();
     return {
         customerId: customer.id,
-        to: reply ? reply.replyTo || reply.from.address : String(customer.email || '').trim(),
+        to: reply ? reply.replyTo || reply.from.address : to || String(customer.email || '').trim(),
         cc: template?.kind === 'followup' && previous ? previous.cc || '' : '',
         subject: reply ? (/^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.trim()) : fillTemplate(template?.subject, data),
         body: fillTemplate(template?.body, data),

@@ -114,6 +114,19 @@ const MAIL_CSS = `
 .mb-blank { align-items: center; justify-content: center; gap: 8px; color: var(--text-tertiary); font-size: .9rem; }
 .mb-blank p { margin: 0; }
 .mb-head { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 6px 12px 6px 20px; border-bottom: 1px solid var(--border-light); background: var(--bg-card); }
+.mb-plus { background: var(--primary); color: #fff; }
+.mb-plus:hover { background: var(--primary); color: #fff; filter: brightness(1.08); }
+.mb-head .mn-back { display: grid; margin-left: -8px; }
+.mb-head h3 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+.mn { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 620px; padding: 18px 20px 0; box-sizing: border-box; }
+.mn-to, .mn-new .cm-field { width: 100%; box-sizing: border-box; }
+.mn-new { display: grid; gap: 8px; padding: 15px; border-radius: 14px; background: var(--primary-ghost); }
+.mn-new b { overflow-wrap: anywhere; font-size: .92rem; }
+.mn-new label, .mn-new small { font-size: .82rem; color: var(--text-secondary); }
+.mn-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.mn-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.mn-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding-bottom: 14px; }
+.mn-list h4 { margin: 8px 8px 6px; font-size: .78rem; font-weight: 600; color: var(--text-secondary); }
 .mb-back { display: none; width: 36px; height: 36px; flex-shrink: 0; place-items: center; border: none; border-radius: 10px; background: none; color: inherit; cursor: pointer; }
 .mb-who { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .mb-who .roi-link { max-width: 100%; font-size: 1rem; }
@@ -284,6 +297,9 @@ const MAIL_CSS = `
   .mb.reading .mb-main { display: flex; }
   .mb-side { border-right: none; }
   .mb-back { display: grid; }
+  .mn { padding: 12px 12px 0; }
+  .mn .cm-field { font-size: 16px; }
+  .mn-actions .btn { flex: 1 1 100%; }
   .mb-top { margin: 10px 12px 0; }
   .mb-head { min-height: 50px; padding: 4px 6px; }
   .mb-thread { gap: 9px; padding: 12px; }

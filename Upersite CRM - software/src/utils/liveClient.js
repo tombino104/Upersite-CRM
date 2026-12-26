@@ -11,7 +11,7 @@ export async function apiCall(path, body, options = {}) {
         throw new Error('Il server del CRM non risponde');
     }
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(result.error || 'Operazione non riuscita'), { link: result.link });
+    if (!response.ok) throw Object.assign(new Error(result.error || 'Operazione non riuscita'), { link: result.link, status: response.status });
     return result;
 }
 

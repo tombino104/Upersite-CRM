@@ -204,8 +204,9 @@ Apri il CRM dal suo indirizzo **https** e vai in **Email → Casella**: i passi 
 Compila anche **nome** e **firma**. Non c'è niente da rinnovare: va ricollegato, con un clic, solo se cambi la password di Google o togli il permesso. Se avevi collegato Gmail quando il CRM poteva solo inviare, premi **Ricollega Gmail** una volta.
 
 ### Posta
-Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti scrivi, a destra la conversazione. Cerca un cliente per scrivergli la prima volta.
+Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti scrivi, a destra la conversazione.
 
+- **Nuova email:** premi **+** e scegli il cliente: in cima ci sono quelli a cui non hai ancora scritto. Per un contatto nuovo scrivi il suo indirizzo: crei la sua scheda tra i prospect, oppure con **È di un cliente che ho già** lo aggiungi a una scheda che c'è.
 - **Come riconosce i clienti:** dagli indirizzi email nelle schede, anche quelli aggiuntivi. Se in una conversazione degli ultimi 45 giorni risponde qualcuno da un altro indirizzo, la risposta arriva lo stesso nella scheda giusta e puoi aggiungere l'indirizzo con un clic.
 - **Il resto della posta:** il CRM cerca solo gli indirizzi dei clienti e le risposte alle loro conversazioni. Le altre email non le apre.
 - **In Gmail:** le nuove email dei clienti passano dalla posta in arrivo all'etichetta **CRM**. Non si elimina niente. Si può spegnere in **Email → Casella**.

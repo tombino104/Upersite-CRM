@@ -132,7 +132,7 @@ function TemplatesTab({ templates, onChange }) {
     );
 }
 
-export default function MailModal({ initialTab = 'inbox', initialCustomer = null, initialAction = '', customers, settings, onChangeTemplates, onChangeSequences, onOpenCustomer, onUpdateCustomer, onCustomizeQuote, onClose }) {
+export default function MailModal({ initialTab = 'inbox', initialCustomer = null, initialAction = '', customers, settings, onChangeTemplates, onChangeSequences, onOpenCustomer, onUpdateCustomer, onAddCustomer, onCustomizeQuote, onClose }) {
     const [tab, setTab] = useState(initialTab);
     const [customerId, setCustomerId] = useState(initialCustomer);
     const [action, setAction] = useState(initialAction); // da fare una volta sola, aprendo la conversazione
@@ -174,6 +174,7 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
                                 <MailInbox
                                     state={state} customers={customers} settings={settings} customerId={customerId} onSelect={setCustomerId} action={action} onActionDone={() => setAction('')} onCustomizeQuote={onCustomizeQuote}
                                     onOpenCustomer={onOpenCustomer} onOpenAccount={() => setTab('account')} onUpdateCustomer={onUpdateCustomer}
+                                    onAddCustomer={onAddCustomer} onWrite={(id, address) => { setAction(`to:${address}`); setCustomerId(id); }}
                                 />
                             )}
                             {tab === 'queue' && <QueueTab state={state} customers={customers} onOpenCustomer={c => read(c.id)} />}

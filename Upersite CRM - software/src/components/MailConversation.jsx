@@ -169,10 +169,36 @@ export default function MailConversation({ customer, settings, embedded = false,
     const inGmail = state?.account.email && threadId ? gmailUrl(state.account.email, threadId) : '';
     const suggestions = activeRun ? [] : suggestionsFor({ customer, templates, items: state?.items || [], lastIn, lastSent, replied });
     const writeQuote = () => setQuoting({ label: 'Crea e prepara l\'email', then: updated => create(quoteTemplateFor(updated, templates), lastIn, updated) });
+    const writeTo = async to => {
+        setBusy(true);
+        setActionError('');
+        for (let tries = 1; ; tries++) {
+            try {
+                const created = await mailCall('draft', draftFrom({ customer, account: state.account, to }));
+                await reload();
+                edit(created.id);
+                notifyMailChanged();
+                break;
+            } catch (e) {
+                if (e.status !== 409 || tries > 15) { setActionError(e.message); break; }
+                await new Promise(resolve => setTimeout(resolve, 600));
+            }
+        }
+        setBusy(false);
+    };
     // Arrivando dal calcolatore il preventivo c'è già: manca solo l'email
     const asked = useRef(action);
     useEffect(() => {
         if (!state || !asked.current) return;
+        if (asked.current.startsWith('to:')) {
+            const to = asked.current.slice(3);
+            asked.current = '';
+            onActionDone?.();
+            const draft = drafts.find(d => d.to.toLowerCase() === to.toLowerCase());
+            if (draft) edit(draft.id);
+            else writeTo(to);
+            return;
+        }
         const who = onlyQuoteFile(customer, asked.current.split(':')[1]);
         asked.current = '';
         onActionDone?.();
