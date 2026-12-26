@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Phone, MessageCircle, Mail, Globe, ChevronLeft, RefreshCw, CalendarCheck, Users, Wallet, ChevronRight } from 'lucide-react';
 import { buildDigest } from '../utils/dueDigest';
 import { todayIso } from '../utils/subscriptions';
@@ -6,6 +6,7 @@ import { noteTitle, toMarkdown } from '../utils/noteMarkdown';
 import { markdownToHtml } from '../utils/markdownToHtml';
 import { sanitizeHtml } from '../utils/sanitizeHtml';
 import CustomerLogo from './CustomerLogo';
+import LinkPreview from './LinkPreview';
 
 /*
  * Vista telefono: solo lettura, pochi comandi. Non modifica niente: non riceve funzioni di salvataggio
@@ -58,7 +59,21 @@ function flattenTodos(list, out = []) {
 
 function NoteBody({ text }) {
     const html = useMemo(() => sanitizeHtml(markdownToHtml(toMarkdown(text), { forceBlocks: true }).html), [text]);
-    return <div className="m-note-body" dangerouslySetInnerHTML={{ __html: html }} />;
+    const [link, setLink] = useState(null);
+    const close = useCallback(() => setLink(null), []);
+    const preview = (e) => {
+        const a = e.target.closest?.('a[href^="http"]');
+        if (!a) return;
+        e.preventDefault();
+        const { top, bottom, left } = a.getClientRects()[0] || a.getBoundingClientRect();
+        setLink({ href: a.getAttribute('href'), rect: { top, bottom, left } });
+    };
+    return (
+        <>
+            <div className="m-note-body" onClick={preview} dangerouslySetInnerHTML={{ __html: html }} />
+            {link && <LinkPreview link={link} onClose={close} />}
+        </>
+    );
 }
 
 function CustomerSheet({ customer, today, onBack }) {
@@ -367,6 +382,13 @@ export default function MobileView({ customers, unreadMail = 0, onOpenMail, onOp
                 .m-note-body { padding: 0 16px 16px; font-size: 0.95rem; line-height: 1.55; overflow-wrap: anywhere; }
                 .m-note-body p, .m-note-body ul, .m-note-body ol { margin: 0 0 10px; }
                 .m-note-body h1, .m-note-body h2, .m-note-body h3 { font-size: 1.05rem; margin: 12px 0 6px; }
+                .m-note-body ol { list-style: none; padding-left: 0; counter-reset: numero; }
+                .m-note-body li > ol, .m-note-body li > ul { margin: 4px 0 0; }
+                .m-note-body ol > li { counter-increment: numero; position: relative; padding-left: 1.6em; }
+                .m-note-body ol > li::before { content: counters(numero, '.') '.'; position: absolute; left: 0; font-weight: 600; color: var(--primary, #1F6B4F); }
+                .m-note-body ol ol > li { padding-left: 2.3em; }
+                .m-note-body ol ol > li::before { content: counters(numero, '.'); }
+                .m-note-body ol ol ol > li { padding-left: 3em; }
                 .m-note-body img { max-width: 100%; height: auto; }
                 .m-note-body a { color: var(--primary, #1F6B4F); }
                 @media (prefers-reduced-motion: reduce) { .m-sheet { animation: none; } }

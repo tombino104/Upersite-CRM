@@ -6219,6 +6219,27 @@ const NotesSection = React.memo(({ form, update, confirmDelete, newNote, setNewN
                     padding: 80px 0;
                     color: var(--text-tertiary);
                 }
+                @media (max-width: 600px) {
+                    .notes-workspace { flex-direction: column; gap: 12px; margin-top: 0; min-height: 0; }
+                    .notes-sidebar { width: 100%; flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+                    .notes-sidebar::-webkit-scrollbar { display: none; }
+                    .notes-sidebar .sidebar-search { flex: 0 0 170px; box-sizing: border-box; padding: 6px 10px; border-radius: 10px; }
+                    .notes-sidebar .sidebar-search input { min-width: 0; padding: 0; }
+                    .notes-sidebar .sidebar-group, .notes-sidebar .sidebar-folders-list { display: flex; flex-direction: row; align-items: center; gap: 6px; flex-shrink: 0; }
+                    .notes-sidebar .sidebar-group > div:first-child:not(.sidebar-item) { margin: 0 !important; padding: 0 !important; }
+                    .notes-sidebar .sidebar-label { display: none; }
+                    .notes-sidebar .sidebar-item { flex-shrink: 0; gap: 6px; padding: 7px 10px; border-radius: 10px; background: var(--bg-input); font-size: 0.82rem; }
+                    .notes-sidebar .sidebar-item.active { background: var(--primary-ghost); }
+                    .notes-sidebar .sidebar-icon-box { width: auto; height: auto; font-size: 0.95rem; }
+                    .notes-sidebar .sidebar-item-actions { opacity: 1; }
+                    .notes-content { gap: 12px; width: 100%; }
+                    .notes-editor-header-modern .header-icon, .notes-editor-header-modern .header-subtitle { display: none; }
+                    .notes-editor-header-modern .btn { padding: 8px 14px !important; border-radius: 10px !important; }
+                    .notes-editor-card { padding: 0; border: none; border-radius: 12px; box-shadow: none; }
+                    .notes-grid-title { margin-top: 4px; flex-wrap: wrap; }
+                    .notes-grid { grid-template-columns: 1fr; gap: 10px; }
+                    .note-card-modern { padding: 14px; border-radius: 14px; }
+                }
             `}</style>
         </div>
     );
@@ -6631,7 +6652,7 @@ function NoteModal({ note, folders, onSave, onClose, onOpenFile, onOpenNote, all
                             }}
                         >
                             <IconComponent name="archive" size={16} />
-                            <span>{folderPath === 'Archiviate/' ? 'Ripristina' : 'Archivia'}</span>
+                            <span className="phone-hide">{folderPath === 'Archiviate/' ? 'Ripristina' : 'Archivia'}</span>
                         </button>
                         <button className="btn btn-ghost btn-icon" onClick={handleClose} style={{ background: 'var(--bg-input)', borderRadius: '12px' }}>✕</button>
                     </div>

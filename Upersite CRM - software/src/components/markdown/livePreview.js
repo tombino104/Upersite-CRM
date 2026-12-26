@@ -5,6 +5,7 @@ import { Decoration, ViewPlugin, WidgetType, EditorView } from '@codemirror/view
 import { StateField, StateEffect } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 import { parseInternalHref } from '../../utils/noteMarkdown';
+import { createNumbering } from './lists';
 
 // ── Estensione Markdown: ==evidenziato== ────────────────────────────────────
 const PUNCTUATION = /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~¡‐-‧]/;
@@ -46,11 +47,12 @@ class BulletWidget extends WidgetType {
 }
 
 class NumberWidget extends WidgetType {
-    constructor(text) { super(); this.text = text; }
-    eq(other) { return other.text === this.text; }
+    constructor(text, width) { super(); this.text = text; this.width = width; }
+    eq(other) { return other.text === this.text && other.width === this.width; }
     toDOM() {
         const span = document.createElement('span');
         span.className = 'cm-md-number';
+        span.style.width = `${this.width.toFixed(2)}em`;
         span.textContent = this.text;
         return span;
     }
@@ -288,6 +290,7 @@ export const livePreview = ViewPlugin.fromClass(class {
         };
         const lineClass = (lineFrom, cls, attributes) => decos.push(Decoration.line({ class: cls, ...(attributes && { attributes }) }).range(lineFrom));
         const dim = (from, to) => { if (to > from) decos.push(Decoration.mark({ class: 'cm-md-syntax' }).range(from, to)); };
+        const numberOf = createNumbering(doc);
         const spaceAfter = (pos) => (doc.sliceString(pos, pos + 1) === ' ' ? pos + 1 : pos);
 
         for (const { from, to } of view.visibleRanges) {
@@ -353,11 +356,12 @@ export const livePreview = ViewPlugin.fromClass(class {
                         const item = ref.node.parent;
                         const list = item && item.parent;
                         const isTask = item && item.getChild('Task');
-                        if (touches(nf, nt)) { dim(nf, nt); return; }
                         const end = spaceAfter(nt);
+                        const number = !isTask && list && list.name === 'OrderedList' ? numberOf(item) : null;
+                        if (touches(nf, nt) && !number?.nested) { dim(nf, nt); return; }
                         if (isTask) addHide(nf, end);
                         else if (list && list.name === 'BulletList') addWidget(nf, end, new BulletWidget());
-                        else addWidget(nf, end, new NumberWidget(doc.sliceString(nf, nt)));
+                        else if (number) addWidget(nf, end, new NumberWidget(number.text, number.width));
                         return;
                     }
                     if (name === 'TaskMarker') {
@@ -390,6 +394,12 @@ export const livePreview = ViewPlugin.fromClass(class {
                         }
                         return false;
                     }
+                    if (name === 'URL') {
+                        const text = doc.sliceString(nf, nt);
+                        const href = /^https?:/i.test(text) ? text : /^www\./i.test(text) ? `https://${text}` : '';
+                        if (href) decos.push(Decoration.mark({ class: 'cm-md-link', attributes: { 'data-href': href } }).range(nf, nt));
+                        return;
+                    }
                     if (name === 'Link') {
                         const marks = ref.node.getChildren('LinkMark');
                         const urlNode = ref.node.getChild('URL');
@@ -400,7 +410,7 @@ export const livePreview = ViewPlugin.fromClass(class {
                         const internal = parseInternalHref(href);
                         const attributes = internal
                             ? { 'data-crm-type': internal.type, 'data-crm-id': internal.id }
-                            : { 'data-href': href, title: 'Cmd/Ctrl + clic per aprire' };
+                            : { 'data-href': href };
                         if (labelTo > labelFrom) {
                             decos.push(Decoration.mark({ class: internal ? 'cm-md-link cm-md-internal' : 'cm-md-link', attributes }).range(labelFrom, labelTo));
                         }
@@ -441,12 +451,12 @@ export const livePreview = ViewPlugin.fromClass(class {
                 const isFirst = innermost.from === line.from + ws;
                 const ordered = innermost.parent && innermost.parent.name === 'OrderedList';
                 const task = !!innermost.getChild('Task');
-                const hang = task ? 1.75 : ordered ? 1.7 : 1.4;
+                const hang = task ? 1.75 : ordered ? numberOf(innermost).width : 1.4;
                 const indent = (depth - 1) * 1.5;
                 lineClass(line.from, 'cm-md-li', {
                     style: `padding-left:${(indent + hang).toFixed(2)}em;text-indent:${isFirst ? (-hang).toFixed(2) : 0}em`,
                 });
-                if (ws > 0 && !lineTouched(line.from, line.from)) addHide(line.from, line.from + ws);
+                if (ws > 0) addHide(line.from, line.from + ws);
             }
         }
 

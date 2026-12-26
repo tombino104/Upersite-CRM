@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { X, ExternalLink, RotateCw, LoaderCircle, ShieldAlert } from 'lucide-react';
+import { checkLink, hostOf } from '../utils/linkCheck';
 
 // Finestra grande sopra il CRM che apre un collegamento al suo interno (sito, Google Maps, Street View),
 // così non si esce dal CRM. Alcuni siti non si lasciano aprire dentro altre pagine: lo decide il sito,
 // e in quel caso si offre di aprirlo in una nuova finestra.
 // link = { url, title, embedUrl? } — con embedUrl (Google Maps, Street View) si apre quello, senza controlli.
-
-const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
 
 const REASONS = {
   blocked: 'Questo sito non si lascia aprire dentro altre pagine: è una scelta del sito, non del CRM.',
@@ -25,17 +24,7 @@ export default function LinkFrame({ link, onClose }) {
   useEffect(() => {
     if (link.embedUrl) return undefined;
     const ctrl = new AbortController();
-    fetch(`/api/map/frame-check?url=${encodeURIComponent(link.url)}`, { signal: ctrl.signal, headers: { Accept: 'application/json' } })
-      .then(r => (r.ok ? r.json() : { embeddable: false, reason: 'unreachable' }))
-      .then(data => {
-        const src = data.finalUrl || link.url;
-        if (data.embeddable && window.location.protocol === 'https:' && src.startsWith('http:')) {
-          setCheck({ embeddable: false, reason: 'mixed' });
-        } else {
-          setCheck({ ...data, src });
-        }
-      })
-      .catch(err => { if (err.name !== 'AbortError') setCheck({ embeddable: false, reason: 'unreachable' }); });
+    checkLink(link.url, ctrl.signal).then(data => { if (!ctrl.signal.aborted) setCheck(data); }).catch(() => {});
     return () => ctrl.abort();
   }, [link]);
 

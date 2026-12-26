@@ -416,6 +416,11 @@ export default function App() {
   }, [settings?.customCursor]);
 
   useEffect(() => {
+    const timer = setTimeout(() => document.body.classList.add('app-ready'), 2500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e) => {
       // Focus search on Spacebar press if not typing in an input
       if (e.key === ' ' &&

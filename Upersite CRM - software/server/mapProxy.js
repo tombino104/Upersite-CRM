@@ -193,6 +193,40 @@ function blocksFraming(headers) {
   return !sources.includes('*')
 }
 
+async function readStart(r, limit = 300000) {
+  const reader = r.body?.getReader()
+  if (!reader) return ''
+  const parts = []
+  let size = 0
+  while (size < limit) {
+    const { done, value } = await reader.read()
+    if (done) break
+    parts.push(value)
+    size += value.length
+  }
+  reader.cancel().catch(() => {})
+  const bytes = Buffer.concat(parts)
+  const charset = /charset=["']?([\w-]+)/i.exec(r.headers.get('content-type') || '')?.[1] || /<meta[^>]+charset=["']?([\w-]+)/i.exec(bytes.toString('latin1', 0, 2048))?.[1] || 'utf-8'
+  try { return new TextDecoder(charset).decode(bytes) } catch { return bytes.toString('utf-8') }
+}
+
+function pageInfo(html, base) {
+  const metas = {}
+  for (const [tag] of html.matchAll(/<meta\s[^>]{1,3000}>/gi)) {
+    const attr = name => { const m = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag); return m ? m[1] ?? m[2] ?? m[3] : '' }
+    const key = (attr('property') || attr('name')).toLowerCase()
+    if (key && !metas[key]) metas[key] = attr('content')
+  }
+  const title = metas['og:title'] || metas['twitter:title'] || /<title[^>]*>([^<]{1,1000})/i.exec(html)?.[1] || ''
+  let image = metas['og:image'] || metas['twitter:image'] || ''
+  try { image = image ? new URL(image.replace(/&amp;/g, '&'), base).href : '' } catch { image = '' }
+  return {
+    title: title.slice(0, 300),
+    description: (metas['og:description'] || metas.description || '').slice(0, 600),
+    image: image.startsWith('https://') && image.length < 2000 ? image : '',
+  }
+}
+
 async function checkFrame(rawUrl) {
   let url = new URL(rawUrl)
   for (let hop = 0; hop < 6; hop++) {
@@ -201,19 +235,21 @@ async function checkFrame(rawUrl) {
     const ctrl = new AbortController()
     const t = setTimeout(() => ctrl.abort(), 8000)
     let r
+    let html = ''
     try {
       r = await fetch(url, {
         redirect: 'manual', signal: ctrl.signal,
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Upersite-CRM)', Accept: 'text/html,*/*' },
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Upersite-CRM)', Accept: 'text/html,*/*', 'Accept-Language': 'it,en;q=0.7' },
       })
+      if (r.ok && /html/i.test(r.headers.get('content-type') || '')) html = await readStart(r).catch(() => '')
     } finally {
       clearTimeout(t)
     }
-    try { await r.body?.cancel() } catch { /* corpo non letto */ }
+    try { if (!html) await r.body?.cancel() } catch { /* corpo non letto */ }
     const next = r.headers.get('location')
     if (r.status >= 300 && r.status < 400 && next) { url = new URL(next, url); continue }
     if (r.status >= 400) return { embeddable: false, reason: 'error', status: r.status, finalUrl: url.href }
-    return { embeddable: !blocksFraming(r.headers), reason: blocksFraming(r.headers) ? 'blocked' : '', finalUrl: url.href }
+    return { embeddable: !blocksFraming(r.headers), reason: blocksFraming(r.headers) ? 'blocked' : '', finalUrl: url.href, ...pageInfo(html, url) }
   }
   return { embeddable: false, reason: 'redirects' }
 }

@@ -70,7 +70,7 @@ Clic su un cliente per aprire la scheda. I campi si salvano con **Salva** (se ch
 2. **Finanza:** totale del preventivo e rate con le scadenze. Prima di eliminare una rata, un file, un link o una credenziale il CRM chiede conferma.
 3. **Configurazione:** tutti i preventivi fatti con il calcolatore, uno per casella (voci, sconto, IVA, totale, ore stimate, redditività). Importo e pacchetto del cliente seguono quello **principale**. Con **+ Aggiungi preventivo** (anche in alto nella scheda e in Pagamenti) o **🧮 Apri nel calcolatore** ne aggiungi altri: quelli di prima restano.
 4. **File:** archivia documenti del cliente (es. carta d'identità); vedi quanto spazio occupano.
-5. **Note:** appunti in Markdown con anteprima dal vivo (titoli, grassetto, elenchi, checklist, tabelle, immagini), collegamenti tra note con `[[`, data e ora di salvataggio.
+5. **Note:** appunti in Markdown con anteprima dal vivo (titoli, grassetto, elenchi, checklist, tabelle, immagini), elenchi numerati a tre livelli con Tab (2.1, 2.2.1), anteprima dei link passandoci sopra o toccandoli, collegamenti tra note con `[[`, data e ora di salvataggio.
 6. **Più email:** "+ Aggiungi email" sotto il campo Email; tutti gli indirizzi sono cercabili.
 7. **Stato dei preventivi:** per ogni preventivo scegli *In attesa*, *Accettato* o *Rifiutato*.
 8. **Ore lavorate (⏱️):** ogni volta che lavori per il cliente segni quanto; il CRM divide il valore del progetto per le ore e ti dice **quanto guadagni all'ora**. Se c'è un preventivo del calcolatore mostra anche le ore previste e quelle che restano. Grafico, PDF ed Excel sono in fondo.

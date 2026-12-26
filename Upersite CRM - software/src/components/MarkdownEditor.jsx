@@ -6,6 +6,9 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { syntaxTree } from '@codemirror/language';
 import { autocompletion, completionKeymap, startCompletion, closeCompletion, completionStatus } from '@codemirror/autocomplete';
 import { livePreview, tablePreview, trackFocus, HighlightExtension } from './markdown/livePreview';
+import { numberedListKeys } from './markdown/lists';
+import { steadyTyping } from './markdown/steadyTyping';
+import LinkPreview from './LinkPreview';
 import { aiTextService } from '../utils/aiTextService';
 import { getAIChoice, describeChoice, isLocalChoice } from '../utils/aiClient';
 import { htmlToMarkdown, internalLink, noteTitle, extractHeadings, toMarkdown, looksLikeHtml } from '../utils/noteMarkdown';
@@ -96,6 +99,12 @@ function iconNode(name, size = 15) {
 
 // ── Comandi sul testo ───────────────────────────────────────────────────────
 
+function changeAndFollow(view, changes) {
+  const set = view.state.changes(changes);
+  view.dispatch({ changes: set, selection: view.state.selection.map(set, 1), scrollIntoView: true });
+  view.focus();
+}
+
 function toggleWrap(view, open, close = open) {
   const { state } = view;
   view.dispatch(state.changeByRange(range => {
@@ -140,8 +149,7 @@ function setHeading(view, level) {
       changes.push({ from: line.from, to: line.from + (m ? m[0].length : 0), insert: prefix });
     }
   }
-  view.dispatch({ changes });
-  view.focus();
+  changeAndFollow(view, changes);
 }
 
 // Prefisso di riga (elenchi, citazioni): si aggiunge, o si toglie se tutte le righe lo hanno già
@@ -162,8 +170,7 @@ function toggleLinePrefix(view, prefix, pattern) {
     const bullet = prefix === '1. ' ? `${i + 1}. ` : prefix;
     return { from: l.from, insert: bullet };
   }).filter(Boolean);
-  view.dispatch({ changes });
-  view.focus();
+  changeAndFollow(view, changes);
 }
 
 function insertBlock(view, text, cursorOffset = null) {
@@ -175,8 +182,20 @@ function insertBlock(view, text, cursorOffset = null) {
   const insert = `${prefix}${text}\n`;
   view.dispatch({
     changes: { from: pos, insert },
-    selection: { anchor: pos + prefix.length + (cursorOffset ?? text.length) },
+    selection: { anchor: pos + prefix.length + (cursorOffset ?? text.length + 1) },
+    scrollIntoView: true,
   });
+  view.focus();
+}
+
+function insertRule(view) {
+  const { state } = view;
+  const line = state.doc.lineAt(state.selection.main.head);
+  const blank = !line.text.trim();
+  const above = blank ? line.number > 1 && state.doc.line(line.number - 1).text.trim() : line.text.trim();
+  const from = blank ? line.from : line.to;
+  const insert = `${blank ? '' : '\n'}${above ? '\n' : ''}---\n`;
+  view.dispatch({ changes: { from, to: line.to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true });
   view.focus();
 }
 
@@ -198,7 +217,7 @@ function insertCodeBlock(view) {
 }
 
 function insertTable(view) {
-  insertBlock(view, '| Colonna 1 | Colonna 2 |\n| --- | --- |\n|  |  |', 2);
+  insertBlock(view, '| Colonna 1 | Colonna 2 |\n| --- | --- |\n|  |  |', 11);
 }
 
 function insertLink(view) {
@@ -324,7 +343,7 @@ const SLASH_COMMANDS = [
   { id: 'numerato', alias: 'lista numerata', icon: '1.', label: 'Lista numerata', run: v => toggleLinePrefix(v, '1. ', /^\s*\d+\.\s/) },
   { id: 'todo', alias: 'checklist', icon: '☑', label: 'Checklist / Todo', run: v => toggleLinePrefix(v, '- [ ] ', /^\s*[-*+]\s\[[ xX]\]\s/) },
   { id: 'citazione', alias: 'quote', icon: '❝', label: 'Citazione', run: v => toggleLinePrefix(v, '> ', /^\s*>\s?/) },
-  { id: 'separatore', alias: 'divider linea', icon: '—', label: 'Separatore', run: v => insertBlock(v, '---') },
+  { id: 'separatore', alias: 'divider linea', icon: '—', label: 'Separatore', run: v => insertRule(v) },
   { id: 'immagine', alias: 'image', icon: '🖼', label: 'Immagine', run: () => openImagePickerRef.current?.() },
   { id: 'link', alias: 'url', icon: '🔗', label: 'Link esterno', run: v => insertLink(v) },
   { id: 'evidenzia', alias: 'highlight', icon: '🖍', label: 'Evidenzia', run: v => toggleWrap(v, '==') },
@@ -366,42 +385,42 @@ const editorTheme = EditorView.theme({
 
 // Barra che compare sopra il testo selezionato
 function selectionToolbar(getActions) {
+  const create = (view) => {
+    const dom = document.createElement('div');
+    dom.className = 'cm-md-floating';
+    const toggles = [];
+    const add = (icon, title, fn, key) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.title = title;
+      b.appendChild(iconNode(icon));
+      b.addEventListener('mousedown', (e) => { e.preventDefault(); fn(view); });
+      if (key) toggles.push([b, key]);
+      dom.appendChild(b);
+    };
+    const refresh = (state) => {
+      const active = getActive(state);
+      toggles.forEach(([b, key]) => b.classList.toggle('on', active[key]));
+    };
+    add('bold', 'Grassetto', v => toggleWrap(v, '**'), 'bold');
+    add('italic', 'Corsivo', v => toggleWrap(v, '*'), 'italic');
+    add('underline', 'Sottolineato', v => toggleWrap(v, '<u>', '</u>'), 'underline');
+    add('strike', 'Barrato', v => toggleWrap(v, '~~'), 'strike');
+    add('mark', 'Evidenzia', v => toggleWrap(v, '=='), 'mark');
+    add('code', 'Codice', v => toggleWrap(v, '`'), 'code');
+    const sep = document.createElement('span');
+    sep.className = 'sep';
+    dom.appendChild(sep);
+    add('link', 'Link', v => insertLink(v));
+    add('sparkles', 'AI sul testo selezionato', () => getActions().openAI());
+    refresh(view.state);
+    return { dom, update: u => refresh(u.state) };
+  };
   const tips = (state) => {
     const r = state.selection.main;
     if (state.readOnly || r.empty || r.to - r.from > 5000) return [];
     if (getActive(state).codeblock) return [];
-    return [{
-      pos: r.from,
-      above: true,
-      strictSide: true,
-      arrow: false,
-      create(view) {
-        const dom = document.createElement('div');
-        dom.className = 'cm-md-floating';
-        const a = getActions();
-        const active = getActive(view.state);
-        const add = (icon, title, fn, on) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.title = title;
-          if (on) b.className = 'on';
-          b.appendChild(iconNode(icon));
-          b.addEventListener('mousedown', (e) => { e.preventDefault(); fn(view); });
-          dom.appendChild(b);
-        };
-        const sep = () => { const s = document.createElement('span'); s.className = 'sep'; dom.appendChild(s); };
-        add('bold', 'Grassetto', v => toggleWrap(v, '**'), active.bold);
-        add('italic', 'Corsivo', v => toggleWrap(v, '*'), active.italic);
-        add('underline', 'Sottolineato', v => toggleWrap(v, '<u>', '</u>'), active.underline);
-        add('strike', 'Barrato', v => toggleWrap(v, '~~'), active.strike);
-        add('mark', 'Evidenzia', v => toggleWrap(v, '=='), active.mark);
-        add('code', 'Codice', v => toggleWrap(v, '`'), active.code);
-        sep();
-        add('link', 'Link', v => insertLink(v));
-        add('sparkles', 'AI sul testo selezionato', () => a.openAI());
-        return { dom };
-      },
-    }];
+    return [{ pos: r.from, above: true, strictSide: true, arrow: false, create }];
   };
   const field = StateField.define({
     create: tips,
@@ -518,6 +537,17 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
   const [active, setActive] = useState(NO_FORMAT);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [message, setMessage] = useState('');
+  const [linkCard, setLinkCard] = useState(null);
+  const linkTimerRef = useRef(null);
+  const linkFullRef = useRef(false);
+  const closeLinkCard = useCallback(() => { clearTimeout(linkTimerRef.current); linkFullRef.current = false; setLinkCard(null); }, []);
+  const openLinkFull = useCallback(() => { clearTimeout(linkTimerRef.current); linkFullRef.current = true; }, []);
+  const keepLinkCard = useCallback(() => clearTimeout(linkTimerRef.current), []);
+  const leaveLinkCard = useCallback(() => {
+    clearTimeout(linkTimerRef.current);
+    if (!linkFullRef.current) linkTimerRef.current = setTimeout(() => setLinkCard(null), 260);
+  }, []);
+  useEffect(() => () => clearTimeout(linkTimerRef.current), []);
 
   // ── AI ──
   const [aiOpen, setAiOpen] = useState(false);
@@ -557,12 +587,30 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
     initialRef.current = startDoc;
     lastEmittedRef.current = startDoc;
 
+    let touching = false;
+    const showLinkCard = (el, pos = null) => {
+      const { top, bottom, left } = el.getClientRects()[0] || el.getBoundingClientRect();
+      const href = el.getAttribute('data-href');
+      setLinkCard(card => (card?.href === href && card.rect.top === top && card.rect.left === left ? card : { href, rect: { top, bottom, left }, pos }));
+    };
+    const webLink = (target) => {
+      const el = target?.closest?.('.cm-md-link[data-href]');
+      return el && /^https?:\/\/[^/\s]+\.[^/\s]/i.test(el.getAttribute('data-href')) ? el : null;
+    };
+
     const openLink = (el, event) => {
       const type = el.getAttribute('data-crm-type');
       if (type) {
         const id = el.getAttribute('data-crm-id');
         if (type === 'ospath') { openOsPath(id); return true; }
         onLinkRef.current?.(id, type === 'folder' ? 'folder-nav' : type);
+        return true;
+      }
+      if (touching && webLink(el)) {
+        const pos = view.posAtDOM(el);
+        const { head } = view.state.selection.main;
+        if (modeRef.current === 'edit' && view.hasFocus && head > pos && head < pos + el.textContent.length) return false;
+        showLinkCard(el, modeRef.current === 'edit' ? pos + el.textContent.length : null);
         return true;
       }
       // I link esterni si aprono con Cmd/Ctrl + clic (il clic semplice serve a modificarli); in lettura basta il clic
@@ -652,6 +700,8 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
         extensions: [
           roCompRef.current.of(EditorState.readOnly.of(modeRef.current === 'read')),
           history(),
+          Prec.high(keymap.of(numberedListKeys)),
+          steadyTyping,
           markdown({ base: markdownLanguage, extensions: [HighlightExtension] }),
           livePreview,
           tablePreview,
@@ -688,7 +738,7 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
           ])),
           keymap.of([...completionKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
           EditorView.updateListener.of(update => {
-            if (update.docChanged) emit(update.view);
+            if (update.docChanged) { emit(update.view); closeLinkCard(); }
             if (update.docChanged || update.selectionSet) refreshActive(update.state);
           }),
           // Esc chiude solo il menu dei comandi: non deve arrivare alla finestra della nota (che chiederebbe di uscire)
@@ -698,6 +748,20 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
               return false;
             },
           })),
+          EditorView.domEventObservers({
+            pointerdown(event) { touching = event.pointerType === 'touch'; if (!touching) clearTimeout(linkTimerRef.current); },
+            pointerover(event) {
+              const el = event.pointerType === 'mouse' && !event.buttons ? webLink(event.target) : null;
+              if (!el) return;
+              clearTimeout(linkTimerRef.current);
+              linkTimerRef.current = setTimeout(() => { if (el.isConnected) showLinkCard(el); }, 400);
+            },
+            pointerout(event) {
+              const el = event.pointerType === 'mouse' ? webLink(event.target) : null;
+              if (el && !el.contains(event.relatedTarget)) leaveLinkCard();
+            },
+            scroll() { if (!linkFullRef.current) closeLinkCard(); },
+          }),
           EditorView.domEventHandlers({
             mousedown(event) {
               const el = event.target.closest?.('.cm-md-link');
@@ -1049,7 +1113,7 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
                   <MenuItem viewRef={viewRef} close={close} icon="image" text="Immagine" action={() => imageInputRef.current?.click()} />
                   <MenuItem viewRef={viewRef} close={close} icon="link" text="Link esterno" hint="Ctrl/Cmd+K" action={v => insertLink(v)} />
                   <MenuItem viewRef={viewRef} close={close} icon="note" text="Collega nota o file" hint="[[" action={v => { insertAtCursor(v, '[['); startCompletion(v); }} />
-                  <MenuItem viewRef={viewRef} close={close} icon="rule" text="Linea di separazione" action={v => insertBlock(v, '---')} />
+                  <MenuItem viewRef={viewRef} close={close} icon="rule" text="Linea di separazione" action={v => insertRule(v)} />
                   <MenuItem viewRef={viewRef} close={close} icon="upload" text="Importa un file…" hint=".md .html .csv" action={() => fileInputRef.current?.click()} />
                 </>
               )}
@@ -1092,6 +1156,16 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
       </div>
 
       {message && <div className="md-message">{message}</div>}
+
+      {linkCard && (
+        <LinkPreview key={linkCard.href} link={linkCard} onClose={closeLinkCard} onEnter={keepLinkCard} onLeave={leaveLinkCard} onFull={openLinkFull}
+          onEdit={linkCard.pos === null ? undefined : () => {
+            const view = viewRef.current;
+            closeLinkCard();
+            view.dispatch({ selection: { anchor: linkCard.pos } });
+            view.focus();
+          }} />
+      )}
 
       {aiOpen && mode === 'edit' && (
         <div className="md-ai" role="region" aria-label="Assistente AI">
@@ -1326,6 +1400,13 @@ export default function MarkdownEditor({ value, onChange, onDirtyChange, onInter
         @media (max-width: 700px) {
           .md-status-hint { display: none; }
           .md-host .cm-scroller { padding-right: 28px; }
+        }
+        @media (max-width: 600px) {
+          .md-toolbar { padding: 6px 46px 6px 8px; }
+          .md-tb-inner { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+          .md-tb-inner::-webkit-scrollbar { display: none; }
+          .md-tb-inner > * { flex-shrink: 0; }
+          .md-menu-pop { position: fixed; top: auto; left: 16px; right: 16px; margin-top: 22px; }
         }
       `}</style>
     </div>
