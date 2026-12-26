@@ -1,7 +1,7 @@
 // Modelli delle email: campi [tra parentesi quadre] riempiti con i dati della scheda.
 // Usato dal browser (anteprima e modifica) e dal server (controllo finale prima dell'invio).
 
-import { preferMainFile } from './calcQuotes.js';
+import { preferMainFile, quoteOfFile } from './calcQuotes.js';
 
 export const MAIL_PACKAGES = {
   base: { label: 'Base', pages: 3 },
@@ -60,6 +60,7 @@ export const MAIL_FIELDS = [
   { id: 'prezzo', group: 'Lavoro', label: 'Importo del preventivo', where: 'in Pagamenti (importo del preventivo)', value: ({ customer }) => euro(customer.quoteAmount) },
   // Non si riempie: nell'email diventa un pulsante
   { id: 'accetta', group: 'Lavoro', label: 'Pulsante «Accetto il preventivo»', where: '', button: true, value: () => '' },
+  { id: 'confronto', group: 'Lavoro', label: 'I tre prezzi della scheda confronto', where: 'con un preventivo a tre prezzi', value: ({ customer }) => comparedPrices(customer) },
   { id: 'prossima-rata', group: 'Pagamenti', label: 'Importo della prossima rata', where: PAYMENTS, value: ({ customer }) => euro(nextInstallment(customer)?.amount) },
   { id: 'scadenza-rata', group: 'Pagamenti', label: 'Scadenza della prossima rata', where: PAYMENTS, value: ({ customer }) => { const day = nextInstallment(customer)?.dueDate; return /^\d{4}-\d{2}-\d{2}/.test(day || '') ? longDate(new Date(`${day.slice(0, 10)}T12:00`)) : ''; } },
   { id: 'gia-pagato', group: 'Pagamenti', label: 'Totale già pagato', where: PAYMENTS, value: ({ customer }) => euro(paidTotal(customer, true)) },
@@ -116,6 +117,20 @@ export function customerQuote(customer) {
   const files = pdfs.length ? pdfs : quotes;
   return preferMainFile(customer, files, files.reduce((last, f) => (!last || String(f.uploadedAt || '') >= String(last.uploadedAt || '') ? f : last), null));
 }
+
+export function comparedQuote(customer) {
+  const file = customerQuote(customer);
+  const quote = file && quoteOfFile(customer, file.id);
+  return quote?.offers ? quote : null;
+}
+
+function comparedPrices(customer) {
+  return (comparedQuote(customer)?.offers || []).map(o => `${o.name}: ${euro(o.quote?.totals?.total)}${o.quote?.totals?.vat > 0 ? ' IVA inclusa' : ''}`).join('\n');
+}
+
+export const onlyQuoteFile = (customer, fileId) => (
+  (customer.files || []).some(f => f.id === fileId) ? { ...customer, files: customer.files.filter(f => !f.isQuote || f.id === fileId) } : customer
+);
 
 // Pulsante "Accetto il preventivo" dentro il testo: [accetta]
 export const ACCEPT_TOKEN = /\[accetta\]/gi;
@@ -229,11 +244,32 @@ A presto,
   attachments: [QUOTE_SLOT],
 };
 
+export const COMPARE_TEMPLATE = {
+  id: 'compare', name: 'Scheda confronto', kind: 'other', packageId: '',
+  subject: 'Tre proposte per il tuo sito',
+  body: `Ciao [nome],
+
+ti allego la scheda confronto con le tre proposte per il tuo sito:
+
+[confronto]
+
+Per scegliere premi quella che preferisci:
+
+[accetta]
+
+Se qualcosa non è chiaro o vuoi cambiarlo, rispondimi pure.
+
+A presto,
+[firma]`,
+  attachments: [QUOTE_SLOT],
+};
+
 export const DEFAULT_TEMPLATES = [
   brief('base', 'Per quello che ti serve ti propongo una soluzione essenziale: poche pagine chiare, con le informazioni che contano.'),
   brief('pro', 'Per quello che ti serve ti propongo una soluzione completa, con lo spazio per raccontare bene la tua attività e i tuoi servizi.'),
   brief('premium', 'Per quello che ti serve ti propongo la soluzione più ampia, con lo spazio per presentare nel dettaglio servizi, lavori e contenuti.'),
   QUOTE_TEMPLATE,
+  COMPARE_TEMPLATE,
   {
     id: 'followup', name: 'Sollecito', kind: 'followup', packageId: '',
     subject: 'Hai avuto modo di vedere la proposta?',
@@ -274,6 +310,11 @@ Grazie,
     attachments: [],
   },
 ];
+
+export function quoteTemplateFor(customer, templates) {
+  if (comparedQuote(customer)) return templates.find(t => t.id === COMPARE_TEMPLATE.id) || COMPARE_TEMPLATE;
+  return templates.find(t => needsQuote(t.attachments) && t.id !== COMPARE_TEMPLATE.id) || QUOTE_TEMPLATE;
+}
 
 export const templatesOf = (settings) => (Array.isArray(settings?.mailTemplates) ? settings.mailTemplates : DEFAULT_TEMPLATES);
 

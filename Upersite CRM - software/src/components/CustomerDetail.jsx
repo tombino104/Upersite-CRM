@@ -14,11 +14,14 @@ import CustomerMail from './CustomerMail';
 import MasterPasswordInput from './MasterPasswordInput';
 import { LogoPicker } from './CustomerLogo';
 import TimesheetSection from './TimesheetSection';
+import { TimerClock } from './WorkTimer';
+import { timerStart } from '../utils/workTimer';
 import { formatHours } from '../utils/timesheet';
 import MonitorStatusBadge from './MonitorStatusBadge';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
 
-import { acceptedQuoteUpdates, calcQuotes, calcQuoteTotal, followsQuoteAmount, makeMainOffer, nextMainQuote, offerIndex, offerView, quoteRemovedWithFile, removeCalcQuote, removeQuoteFile } from '../utils/calcQuotes';
+import { acceptedQuoteUpdates, calcQuotes, calcQuoteTotal, followsQuoteAmount, linkQuoteFiles, makeMainOffer, nextMainQuote, offerIndex, offerView, quoteRemovedWithFile, removeCalcQuote, removeQuoteFile } from '../utils/calcQuotes';
+import { makeCompareFile } from '../utils/quickQuote';
 import { SAVE_STATUS_EVENT, SERVER_CHANGES_EVENT } from '../utils/storage';
 import { applyOpsToCustomer, mergeValue, sameValue } from '../utils/engineMerge';
 import { CALC_PACKAGE_NAMES } from '../utils/calcListino';
@@ -1918,7 +1921,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
 });
 
-export default function CustomerDetail({ customer, live, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onOpenMap, initialTab, onOpenMail }) {
+export default function CustomerDetail({ customer, live, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onSendQuote, onOpenMap, initialTab, onOpenMail, timer }) {
 
     const [form, setForm] = useState(customer || {
 
@@ -2596,6 +2599,11 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
                             projectValue={parseFloat(form.quoteAmount) || sumInstallments}
                             paidAmount={paid}
                             estimatedHours={form.calcConfig?.hours?.total}
+                            timer={isNew || !timer ? undefined : {
+                                customer: form, busyWith: timer.busyWith(form.id),
+                                onStart: () => timer.start(form.id), onStop: description => timer.stop(form.id, description),
+                                onDescribe: description => timer.describe(form.id, description), onDiscard: () => timer.discard(form.id),
+                            }}
                             onClose={() => setShowTimesheet(false)}
                         />
 
@@ -2696,7 +2704,7 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
 
                         >
 
-                            <Timer size={18} strokeWidth={1.75} aria-hidden="true" /><span>{form.timesheets?.length ? formatHours(form.timesheets.reduce((sum, t) => sum + t.hours, 0)) : 'Ore'}</span>
+                            <Timer size={18} strokeWidth={1.75} aria-hidden="true" /><span>{timerStart(form) ? <TimerClock start={timerStart(form)} /> : form.timesheets?.length ? formatHours(form.timesheets.reduce((sum, t) => sum + t.hours, 0)) : 'Ore'}</span>
 
                         </button>
 
@@ -2804,7 +2812,7 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
                             </Suspense>
                         )}
 
-                        {activeTab === 'config' && <ConfigSection form={form} update={update} updateCustomer={updateCustomer} onOpenInCalculator={onOpenInCalculator} />}
+                        {activeTab === 'config' && <ConfigSection form={form} update={update} updateCustomer={updateCustomer} onOpenInCalculator={onOpenInCalculator} onSendQuote={isNew ? undefined : onSendQuote} settings={settings} />}
 
                         {activeTab === 'finance' && (
 
@@ -3694,7 +3702,7 @@ const ccAfterDrop = (form, quote) => {
     return followsQuoteAmount(form, quote) ? ` L'importo del cliente (${ccMoney(calcQuoteTotal(quote))}) torna vuoto.` : '';
 };
 
-const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalculator }) => {
+const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalculator, onSendQuote, settings }) => {
 
     const all = calcQuotes(form);
 
@@ -3708,10 +3716,7 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
     const seenOffer = own?.id === openId && own.offers?.[openOffer] ? openOffer : ownOffer;
     const cc = own && seenOffer !== ownOffer ? offerView(own, seenOffer) : own;
     const isMain = !!own?.main && seenOffer === ownOffer;
-    const boxes = all.flatMap(quote => (quote.offers || [null]).map((offer, index) => ({
-        quote, index: offer ? index : -1, total: offer ? offer.quote?.totals?.total : calcQuoteTotal(quote),
-        label: offer?.name || CALC_PACKAGE_NAMES[quote.config?.state?.package] || 'Preventivo', main: !!quote.main && (!offer || index === offerIndex(quote)),
-    })));
+    const dayOf = (quote) => (quote.attachedAt ? new Date(quote.attachedAt).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) : '');
 
 
     const apply = (updates) => {
@@ -3720,6 +3725,24 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
 
         if (updateCustomer && form.id) updateCustomer(form.id, updates);
 
+    };
+
+    const [comparing, setComparing] = useState('');
+    const [compareError, setCompareError] = useState('');
+
+    const compareFile = async (quote) => {
+        const ids = [...(quote.quoteFileIds || []), quote.quoteFileId];
+        const found = (form.files || []).filter(f => ids.includes(f.id) && f.storedPath && /\.pdf$/i.test(f.name)).pop();
+        if (found) return found;
+        const file = await makeCompareFile(settings, quote, form.name);
+        apply({ files: [...(form.files || []), file], ...linkQuoteFiles(form, quote.id, [file]) });
+        return file;
+    };
+
+    const withCompare = async (quote, action) => {
+        setComparing(quote.id);
+        setCompareError('');
+        try { action(await compareFile(quote)); } catch (e) { setCompareError(e.message || String(e)); } finally { setComparing(''); }
     };
 
     const show = (id, index = -1) => { setOpenId(id); setOpenOffer(index); setConfirmDrop(false); };
@@ -3789,21 +3812,46 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
 
             <div className="cc-quotes">
 
-                {boxes.map(({ quote, index, total, label, main }) => {
+                {all.map(quote => {
                     const status = QUOTE_STATUSES[statusOf(quote)];
-                    const on = quote.id === own.id && index === seenOffer;
-                    return (
-                        <button key={`${quote.id}-${index}`} type="button" className={`cc-quote${on ? ' on' : ''}`} aria-pressed={on} onClick={() => show(quote.id, index)}>
-                            <b>{ccMoney(total)}</b>
-                            <span>{label}{quote.attachedAt && ` · ${new Date(quote.attachedAt).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}`}</span>
-                            {boxes.length > 1 && main && <em>Principale</em>}
-                            {status && (index < 0 || index === offerIndex(quote)) && <em style={{ color: status.color }}>{status.label}</em>}
+                    const badge = status && <em style={{ color: status.color }}>{status.label}</em>;
+                    const seen = quote.id === own.id;
+                    if (!quote.offers) return (
+                        <button key={quote.id} type="button" className={`cc-quote${seen ? ' on' : ''}`} aria-pressed={seen} onClick={() => show(quote.id)}>
+                            <b>{ccMoney(calcQuoteTotal(quote))}</b>
+                            <span>{[CALC_PACKAGE_NAMES[quote.config?.state?.package] || 'Preventivo', dayOf(quote)].filter(Boolean).join(' · ')}</span>
+                            {all.length > 1 && quote.main && <em>Principale</em>}
+                            {badge}
                         </button>
+                    );
+                    return (
+                        <div key={quote.id} className={`cc-group${seen ? ' on' : ''}`} role="group" aria-label="Un preventivo con tre prezzi">
+                            <div className="cc-group-head"><b>Un preventivo, tre prezzi</b><span>{dayOf(quote)}</span>{badge}</div>
+                            <div className="cc-group-row">
+                                {quote.offers.map((offer, index) => {
+                                    const on = seen && index === seenOffer;
+                                    return (
+                                        <button key={index} type="button" className={`cc-quote${on ? ' on' : ''}`} aria-pressed={on} onClick={() => show(quote.id, index)}>
+                                            <b>{ccMoney(offer.quote?.totals?.total)}</b>
+                                            <span>{offer.name}</span>
+                                            {quote.main && index === offerIndex(quote) && <em>Principale</em>}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <div className="cc-group-foot">
+                                <span>{comparing === quote.id ? 'Preparo la scheda…' : 'Scheda confronto'}</span>
+                                <button type="button" className="btn btn-secondary btn-sm" disabled={!!comparing} onClick={() => withCompare(quote, file => viewFiles({ name: file.name, type: file.type, url: `/api/quotes?path=${encodeURIComponent(file.storedPath)}` }))}>Vedi</button>
+                                {onSendQuote && <button type="button" className="btn btn-primary btn-sm" disabled={!!comparing} onClick={() => withCompare(quote, file => onSendQuote(form.id, file.id))}><Mail size={14} /> Invia per email</button>}
+                            </div>
+                        </div>
                     );
                 })}
                 {onOpenInCalculator && <button type="button" className="cc-quote cc-new" onClick={openBlank}>+ Aggiungi preventivo</button>}
 
             </div>
+
+            {compareError && <div className="cc-warn" role="alert">{compareError}</div>}
 
             {!isMain && (
                 <div className="cc-other">
@@ -3813,7 +3861,7 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
             )}
             {confirmDrop && (
                 <div className="cc-other" role="alert">
-                    <span>{own.offers ? 'Eliminare tutte e tre le offerte?' : <>Eliminare il preventivo da <b>{ccMoney(calcQuoteTotal(own))}</b>?</>}{ccAfterDrop(form, own)}{quoteFile && ' Il PDF resta in Pagamenti.'}</span>
+                    <span>{own.offers ? 'Eliminare il preventivo con tutti e tre i prezzi?' : <>Eliminare il preventivo da <b>{ccMoney(calcQuoteTotal(own))}</b>?</>}{ccAfterDrop(form, own)}{quoteFile && ' Il PDF resta in Pagamenti.'}</span>
                     <button type="button" className="btn btn-danger btn-sm" onClick={() => { apply(removeCalcQuote(form, cc.id)); show(null); }}>Sì, elimina</button>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmDrop(false)}>Annulla</button>
                 </div>
@@ -3829,7 +3877,7 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
                     </div>
                 </div>
                 <div className="cc-actions">
-                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: own })} title="Apre questo preventivo nel calcolatore: se lo modifichi e lo salvi, ti chiede se aggiornare anche la scheda">🧮 Apri nel calcolatore</button>}
+                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: own, openOffer: seenOffer })} title="Apre questo preventivo nel calcolatore: dopo le modifiche premi «Aggiorna la scheda»">🧮 Apri nel calcolatore</button>}
                     <button className="btn btn-secondary btn-sm" onClick={downloadJson}>⬇ JSON</button>
                     <button type="button" className="btn btn-ghost btn-sm" aria-expanded={confirmDrop} onClick={() => setConfirmDrop(true)}>Elimina</button>
                 </div>
@@ -3921,8 +3969,16 @@ const CC_CSS = `
 .cc-quote.on { border-color: var(--primary); background: var(--primary-ghost); }
 .cc-quote span { font-size: 0.75rem; color: var(--text-secondary); }
 .cc-quote em { font-size: 0.7rem; font-style: normal; font-weight: 700; color: var(--primary); }
+.cc-group { flex: none; padding: 8px; border: 1.5px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-input); }
+.cc-group.on { border-color: var(--primary); }
+.cc-group-head { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 7px; font-size: 0.8rem; }
+.cc-group-head span { color: var(--text-secondary); font-size: 0.75rem; }
+.cc-group-head em { margin-left: auto; font-size: 0.7rem; font-style: normal; font-weight: 700; }
+.cc-group-row { display: flex; gap: 6px; }
+.cc-group-foot { display: flex; align-items: center; gap: 6px; margin: 8px 4px 0; font-size: 0.8rem; font-weight: 600; }
+.cc-group-foot span { flex: 1; }
 .cc-new { justify-content: center; border-style: dashed; color: var(--primary); font-weight: 600; font-size: 0.85rem; }
-@media (max-width: 600px) { .cc-quotes { flex-wrap: wrap; gap: 6px; } .cc-quote { flex: 1 1 28%; min-width: 0; padding: 7px 9px; } .cc-new { flex-basis: 100%; align-items: center; } }
+@media (max-width: 600px) { .cc-quotes { flex-wrap: wrap; gap: 6px; } .cc-quote { flex: 1 1 28%; min-width: 0; padding: 7px 9px; } .cc-group { flex: 1 1 100%; } .cc-new { flex-basis: 100%; align-items: center; } }
 .cc-other { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-input); font-size: 0.82rem; }
 .cc-other > span { flex: 1 1 200px; color: var(--text-secondary); }
 .cc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }

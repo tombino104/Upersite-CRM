@@ -66,6 +66,8 @@ export function preferMainFile(customer, files, last) {
     return files.find(f => f.id === customer.calcConfig?.quoteFileId) || last;
 }
 
+export const filesOfQuote = (customer, quote) => (customer?.files || []).filter(f => f.isQuote && hasFile(quote, f.id));
+
 export function updateCalcQuote(customer, id, quote) {
     const next = { ...quote, id };
     if (customer.calcConfig && calcQuoteId(customer.calcConfig) === id) return mainUpdates(next);

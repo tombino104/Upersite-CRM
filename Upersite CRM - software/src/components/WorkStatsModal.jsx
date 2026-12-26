@@ -3,30 +3,14 @@ import { X } from 'lucide-react';
 import { parseAmount, suggestedMyCosts } from '../utils/roi';
 import { formatDate, formatHours, monthLabel } from '../utils/timesheet';
 import { workStats } from '../utils/workStats';
+import { eur } from '../utils/statsFormat';
+import LifetimeStats from './LifetimeStats';
+import { Columns, Tile } from './StatsParts';
 import ROI_CSS from './roiModalCss';
 
-const eur = n => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always' }).format(n || 0);
 const whole = n => (n || 0).toLocaleString('it-IT', { maximumFractionDigits: n < 10 ? 1 : 0, useGrouping: 'always' });
 const ROWS_SHOWN = 8;
-
-function Tile({ label, value, note, main }) {
-  return <div className={`roi-scenario${main ? ' mid' : ''}`}><span>{label}</span><b>{value}</b><small>{note}</small></div>;
-}
-
-function Columns({ items, label }) {
-  const max = Math.max(...items.map(i => i.hours), 1);
-  return (
-    <ul className="ws-columns" aria-label={label}>
-      {items.map(item => (
-        <li key={item.key} title={`${item.title}: ${formatHours(item.hours)}`}>
-          <span className="ws-cap">{item.hours > 0 ? whole(item.hours) : ''}</span>
-          <i style={{ height: `calc((100% - 44px) * ${item.hours / max})` }} />
-          <span className="ws-tick">{item.label}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+const hourColumn = item => ({ ...item, value: item.hours, text: formatHours(item.hours), cap: item.hours > 0 ? whole(item.hours) : '' });
 
 function ProjectBars({ stats, onOpenCustomer }) {
   const [measure, setMeasure] = useState('hours');
@@ -86,7 +70,7 @@ function Planned({ rows }) {
   );
 }
 
-export default function WorkStatsModal({ customers, prefs, onOpenCustomer, onClose }) {
+export default function WorkStatsModal({ customers, prefs, ownId, onOpenCustomer, onClose }) {
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -98,18 +82,23 @@ export default function WorkStatsModal({ customers, prefs, onOpenCustomer, onClo
     return workStats(customers, { hourValue: parseAmount(prefs.hourValue ?? suggested.hourValue ?? 0), tax: parseAmount(prefs.tax ?? suggested.tax ?? 0) });
   }, [customers, prefs]);
 
-  const months = stats.months.map(m => ({ ...m, title: monthLabel(m.key), label: monthLabel(m.key, true).slice(0, 3) }));
+  const [view, setView] = useState(stats.total > 0 ? 'work' : 'all');
+  const months = stats.months.map(m => hourColumn({ ...m, title: monthLabel(m.key), label: monthLabel(m.key, true).slice(0, 3) }));
   const netDiffers = stats.averageNet !== null && Math.abs(stats.averageNet - stats.average) >= 0.5;
 
   return (
     <div className="roi-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="roi-card" role="dialog" aria-label="Statistiche">
         <div className="roi-head">
-          <h2>Come sto lavorando</h2>
+          <h2>Statistiche</h2>
+          <div className="roi-seg" role="group" aria-label="Quali statistiche">
+            <button type="button" className={view === 'work' ? 'on' : ''} aria-pressed={view === 'work'} onClick={() => setView('work')}>Come lavoro</button>
+            <button type="button" className={view === 'all' ? 'on' : ''} aria-pressed={view === 'all'} onClick={() => setView('all')}>Da sempre</button>
+          </div>
           <button className="roi-close" onClick={onClose} title="Chiudi (Esc)" aria-label="Chiudi"><X size={18} /></button>
         </div>
-        <div className="roi-body">
-          {stats.total === 0 ? (
+        <div className="roi-body" key={view}>
+          {view === 'all' ? <LifetimeStats customers={customers} ownId={ownId} onOpenCustomer={onOpenCustomer} /> : stats.total === 0 ? (
             <div className="roi-empty">Qui vedi come lavori: ore, progetti e quanto rende la tua ora.<br />Per iniziare segna le ore nella scheda di un cliente, con il pulsante <b>Ore lavorate</b>.</div>
           ) : (
             <>
@@ -133,7 +122,7 @@ export default function WorkStatsModal({ customers, prefs, onOpenCustomer, onClo
                 </section>
                 <section className="ws-section">
                   <h3>Ore per giorno della settimana</h3>
-                  <Columns items={stats.weekdays.map(d => ({ ...d, title: d.key }))} label="Ore per giorno della settimana" />
+                  <Columns items={stats.weekdays.map(d => hourColumn({ ...d, title: d.key }))} label="Ore per giorno della settimana" />
                   <p className="roi-note">Lavori di più di {stats.topDay}.</p>
                 </section>
               </div>
@@ -174,6 +163,19 @@ const WS_CSS = `
 .ws-key { display: flex; align-items: center; gap: 8px; margin: 6px 8px 0; }
 .ws-key u { height: 14px; border-left: 1.5px dashed var(--text-secondary); }
 .ws-pair { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; }
+.ws-pair.even { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; }
+.ws-pair.even .ws-bar { grid-template-columns: minmax(90px, 130px) minmax(0, 1fr) 32px; }
+div.ws-bar { cursor: default; }
+div.ws-bar:hover { background: none; }
+.ws-years { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.ws-years th, .ws-years td { padding: 8px; border-bottom: 1px solid var(--border-light); text-align: right; }
+.ws-years th:first-child { text-align: left; }
+.ws-years thead th { font-size: .76rem; font-weight: 600; color: var(--text-secondary); }
+.ws-records { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0 24px; margin: 8px 0 0; }
+.ws-records > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; border-bottom: 1px solid var(--border-light); min-width: 0; }
+.ws-records dt { font-size: .76rem; font-weight: 600; color: var(--text-secondary); }
+.ws-records dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 0; }
+.ws-records small { font-size: .8rem; color: var(--text-secondary); }
 .ws-columns { display: flex; align-items: flex-end; height: 170px; margin: 12px 0 0; padding: 0; list-style: none; }
 .ws-columns li { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 .ws-columns i { width: 62%; max-width: 24px; flex: none; border-radius: 4px 4px 0 0; background: var(--primary); }
@@ -191,6 +193,11 @@ const WS_CSS = `
   .ws-track { grid-column: 1 / -1; height: 10px; }
   .ws-track u { top: -3px; bottom: -3px; }
   .ws-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ws-pair.even { grid-template-columns: minmax(0, 1fr); }
+  .ws-pair.even .ws-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .ws-records { grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .ws-records > div { padding: 8px 0; }
+  .ws-years th, .ws-years td { padding: 8px 4px; }
   .ws-columns { height: 140px; }
 }
 `;

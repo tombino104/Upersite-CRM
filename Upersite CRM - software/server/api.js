@@ -1266,6 +1266,10 @@ export function createApiMiddleware() {
           res.setHeader('Cache-Control', 'no-store');
           // stale: ha salvato qualcun altro (un'altra finestra), le sole modifiche delle automazioni non bastano
           res.end(JSON.stringify(scheduler.changesSince(since) || { stale: true }));
+        } else if (req.url === '/api/time' && req.method === 'GET') {
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(JSON.stringify({ now: Date.now() }));
         } else if (req.url === '/api/storage-info' && req.method === 'GET') {
           if (!fs.existsSync(STORAGE_FILE)) {
             res.end(JSON.stringify({ size: 0, places: describePlaces() }));

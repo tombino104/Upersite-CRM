@@ -19,6 +19,7 @@ const HINTS = {
   attivita: 'azienda o nome',
   sito: 'del cliente',
   prezzo: 'del preventivo',
+  confronto: 'i tre prezzi proposti, uno per riga',
   accetta: 'pulsante per accettare il preventivo, da solo su una riga',
   'gia-pagato': 'totale',
   'da-pagare': 'totale',

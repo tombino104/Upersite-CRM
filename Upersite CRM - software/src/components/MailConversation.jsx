@@ -6,7 +6,7 @@ import MailText from './MailText';
 import QuickQuote from './QuickQuote';
 import { SequenceRun, SequenceStart } from './SequenceParts';
 import { gmailUrl, mailCall, mailDate, notifyMailChanged, statusText, useMail, useMailSync } from '../utils/mailClient';
-import { QUOTE_TEMPLATE, asksQuote, customerQuote, draftFrom, needsQuote, templatesOf } from '../utils/mailTemplates';
+import { asksQuote, customerQuote, draftFrom, onlyQuoteFile, quoteTemplateFor, templatesOf } from '../utils/mailTemplates';
 import { isInPipeline, wonUpdates } from '../utils/leads';
 import { runsOf, sequenceProblem, sequencesOf } from '../utils/sequences';
 
@@ -168,15 +168,15 @@ export default function MailConversation({ customer, settings, embedded = false,
     const threadId = [...entries].reverse().find(e => e.threadId)?.threadId;
     const inGmail = state?.account.email && threadId ? gmailUrl(state.account.email, threadId) : '';
     const suggestions = activeRun ? [] : suggestionsFor({ customer, templates, items: state?.items || [], lastIn, lastSent, replied });
-    const quoteTemplate = templates.find(t => needsQuote(t.attachments)) || QUOTE_TEMPLATE;
-    const writeQuote = () => setQuoting({ label: 'Crea e prepara l\'email', then: updated => create(quoteTemplate, lastIn, updated) });
+    const writeQuote = () => setQuoting({ label: 'Crea e prepara l\'email', then: updated => create(quoteTemplateFor(updated, templates), lastIn, updated) });
     // Arrivando dal calcolatore il preventivo c'è già: manca solo l'email
     const asked = useRef(action);
     useEffect(() => {
         if (!state || !asked.current) return;
+        const who = onlyQuoteFile(customer, asked.current.split(':')[1]);
         asked.current = '';
         onActionDone?.();
-        create(quoteTemplate, lastIn);
+        create(quoteTemplateFor(who, templates), lastIn, who);
     });
 
     const known = [customer.email, ...(customer.extraEmails || [])].filter(Boolean);

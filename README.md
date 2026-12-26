@@ -9,7 +9,7 @@
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.24.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.25.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -50,14 +50,14 @@
 - **Vista telefono** semplice e in sola lettura (Oggi, Clienti, Incassi, scheda cliente con chiama / WhatsApp / email), con il passaggio alla versione completa; si può installare come app dalla schermata Home
 - **Task** con priorità, scadenze e ricorrenza, matrice di Eisenhower e calendario
 - **Note** con editor ricco e grafo in stile Obsidian
-- **Ticket** per cliente e **ore lavorate**, con quanto guadagni all'ora
+- **Ticket** per cliente e **ore lavorate**, anche con il timer, con quanto guadagni all'ora
 - **Logo** di ogni cliente; foto e documenti si aprono sopra al CRM
 - **Credenziali** dei clienti cifrate con la password master
 - Accesso anche con **Touch ID o Face ID**, dal CRM aperto in https
 - **Preventivo veloce**: cliente, pacchetto e prezzo in una schermata, e il PDF finisce nella scheda
-- **Calcolatore preventivi** integrato: pacchetto, funzioni, lavoro e spese in più, con prezzo, ore e guadagno all'ora sempre in vista; sconto, prezzo definitivo e arrotondamento del totale in passaggi separati, tre offerte con effetto esca create da un solo prezzo e più preventivi per cliente; export PDF, Word ed Excel
+- **Calcolatore preventivi** integrato: pacchetto, funzioni, lavoro e spese in più, con prezzo, ore e guadagno all'ora sempre in vista; dal prezzo calcolato al prezzo finale come in uno scontrino, con sconto e arrotondamento, tre prezzi con effetto esca creati da un solo prezzo, con scheda confronto da mandare per email, e più preventivi per cliente; export PDF, Word ed Excel
 - **Calcolatore ROI**: quanto ti rende ogni lavoro, da importi, ore lavorate e spese
-- **Statistiche** personali: ore, progetti, quanto vale in media la tua ora, ore previste e vere
+- **Statistiche** personali: ore, progetti, quanto vale in media la tua ora, ore previste e vere; e i totali di sempre, con incassi, clienti, anni e record
 - **Monitoraggio siti** con UptimeRobot e **cassetta degli attrezzi** con link e guide
 - **Automazioni**: editor a nodi per workflow (eventi, condizioni, azioni); quelle a orario girano sul server, anche con il CRM chiuso
 - **AI** (facoltativa): chat, report sui clienti, riassunti delle note, email. Servizi locali (LM Studio, Unsloth Studio) o cloud (Ollama Cloud, Google Gemini)
@@ -229,8 +229,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.24.0-stable
-git push origin v2.24.0-stable
+git tag v2.25.0-stable
+git push origin v2.25.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.24.0-stable`, `2.24.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.25.0-stable`, `2.25.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

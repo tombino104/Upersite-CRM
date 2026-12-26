@@ -1,5 +1,6 @@
 // Preventivo veloce: usa la pagina del calcolatore, nascosta, così prezzi, voci e PDF sono gli stessi.
-import { generateId, uploadQuote } from './storage';
+import { filesOfQuote } from './calcQuotes';
+import { deleteQuote, generateId, uploadQuote } from './storage';
 import { getActiveListino } from './calcListino';
 import { getCalcCosts, getWorks } from './calcCosts';
 
@@ -30,6 +31,15 @@ export const quoteClient = (customer) => ({
     client: customer.name || '', contact: [customer.company, customer.phone && `Tel: ${customer.phone}`].filter(Boolean).join(' · '),
 });
 
+export async function makeCompareFile(settings, quote, customerName) {
+    const hidden = openHiddenCalculator(settings);
+    try {
+        const api = await hidden.ready;
+        if (!api.openConfig(quote.config, null, '', null)) throw new Error('Questo preventivo non si apre nel calcolatore');
+        return await saveQuoteFile(api, 'pdf', customerName);
+    } finally { hidden.close(); }
+}
+
 // ── Dal calcolatore alla scheda del cliente ──
 
 export const quoteTotal = (payload) => Math.round((Number(payload.quote.totals.total) || 0) * 100) / 100;
@@ -38,6 +48,12 @@ export const calcConfigFrom = (payload, quoteFileId = null) => ({
     id: generateId(), attachedAt: new Date().toISOString(), configName: payload.configName || null, config: payload.config,
     quote: payload.quote, hours: payload.hours, margin: payload.margin, offers: payload.offers, quoteFileId, ...(quoteFileId ? { quoteFileIds: [quoteFileId] } : {}),
 });
+
+export async function filesWithoutQuote(customer, quote) {
+    const old = filesOfQuote(customer, quote);
+    await Promise.all(old.filter(f => f.storedPath).map(f => deleteQuote(f.storedPath)));
+    return (customer.files || []).filter(f => !old.includes(f));
+}
 
 // Genera il file (pdf o docx) e lo mette nella cartella Preventivi: restituisce la voce per customer.files
 export async function saveQuoteFile(api, kind, customerName) {

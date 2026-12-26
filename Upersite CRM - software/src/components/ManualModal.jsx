@@ -49,7 +49,7 @@ Su computer è la barra in basso a sinistra; sul telefono è la barra di navigaz
 - **Panoramica business** (liquidità, crediti aperti, produzione, qualità dei dati)
 - **Calcolatore preventivi**
 - **Calcolatore ROI** (quanto ti rende ogni lavoro)
-- **Statistiche** (come stai lavorando: ore, progetti, quanto vale la tua ora)
+- **Statistiche** (come stai lavorando e i totali di sempre: incassi, clienti, record)
 - **Pipeline prospect** (trattative in corso)
 - **Email** (la posta con i clienti, a tutto schermo; il numero rosso indica quelle da leggere o da controllare)
 - **Mappa attività** (chi contattare nella tua zona)
@@ -69,7 +69,7 @@ Clic su un cliente per aprire la scheda. Le modifiche ai campi si salvano con **
 
 ### Le schede
 - **Generale**: nome, azienda, contatti (anche più email con «+ Aggiungi email»), stato, pacchetto, sito, tag.
-- **Configurazione**: i preventivi fatti con il calcolatore, uno per casella, con **+ Aggiungi preventivo** (vedi «Calcolatore preventivi»).
+- **Configurazione**: i preventivi fatti con il calcolatore, uno per casella (tre prezzi = un riquadro solo), con **+ Aggiungi preventivo** (vedi «Calcolatore preventivi»).
 - **Pagamenti**: importo del preventivo, rate (anche con lo strumento «rate avanzate» che divide l'importo con acconto e arrotondamenti), stato di ogni rata e i **preventivi** PDF/Word del cliente con lo stato In attesa / Accettato / Rifiutato.
 - **Email**: la posta con questo cliente, per leggere e scrivere senza uscire dalla scheda.
 - **Accessi**: credenziali del cliente (servizio, utente, password), cifrate con la password master. La sezione si sblocca inserendo la password.
@@ -95,7 +95,7 @@ Il pulsante arancione apre una finestra piccola: **cliente** (anche nuovo), **pa
 A sinistra scegli, a destra vedi sempre **prezzo**, **ore di lavoro** e quanto **ti resta all'ora**.
 
 1. **Pacchetto**: Base, Pro o Premium.
-2. **Funzioni**: accanto a ogni voce ci sono prezzo e ore. Quelle meno usate stanno in «Altre funzioni»; se una è bloccata, c'è scritto cosa serve.
+2. **Funzioni**: accanto a ogni voce ci sono prezzo e ore. Quelle meno usate stanno in «Altre funzioni»; se una è bloccata, c'è scritto cosa serve. **Blog**, **Appuntamenti**, **Forum** e **Newsletter** richiedono l'**Area utente**: attivala prima.
 3. **Lavoro e spese in più**: ricerca, studio del materiale, marca da bollo. Un clic le aggiunge o le toglie.
 
 ### Lavoro e spese in più
@@ -108,17 +108,16 @@ A sinistra scegli, a destra vedi sempre **prezzo**, **ore di lavoro** e quanto *
 - Le ore per il costo orario dello studio, più le spese, sono i **costi interni**: si aggiungono al prezzo e il cliente non li vede.
 - «Ti resta» è il guadagno per ora, tolti costi e tasse. È rosso quando è sotto il tuo minimo.
 
-### Il prezzo in tre passaggi
-1. **Sconto**: in € o in %. Si vede nel preventivo, con il motivo se lo scrivi.
-2. **Prezzo definitivo**: la cifra che vuoi tu. Se poi aggiungi o togli funzioni, il prezzo sale o scende della differenza.
-3. **Arrotonda il totale**: all'euro, ai 5, 10, 50 o 100 €, dopo lo sconto e IVA compresa. Lo sconto in % si ricalcola, così i conti del preventivo tornano. La scelta resta per i prossimi preventivi.
+### Il prezzo
+Si legge dall'alto in basso, come uno scontrino: ogni riga è una somma o una sottrazione.
+- **Prezzo calcolato**: pacchetto, funzioni e costi interni.
+- **Sconto**: in € o in %, con il motivo se vuoi.
+- **Arrotonda**: all'euro, ai 5, 10, 50 o 100 €, dopo lo sconto e IVA compresa. La scelta resta per i prossimi preventivi.
+- **Prezzo finale**: quello che paga il cliente. Con **Scrivilo tu** decidi la cifra e la differenza compare in **Ritocco tuo**; **Togli** torna al prezzo calcolato. Se poi cambi funzioni o sconto, la tua cifra si adegua.
 
-In **Prima dello sconto** puoi cambiare il prezzo di partenza e arrotondarlo prima di scontare.
+- I ritocchi il cliente non li vede: finiscono nella voce del pacchetto. Sotto il prezzo finale leggi cosa vede lui. Se il prezzo è così basso che il pacchetto andrebbe sotto zero, la differenza esce come sconto.
 
-- La **✕** toglie il prezzo scritto da te. I primi due passaggi sono senza IVA.
-- I ritocchi il cliente non li vede: finiscono nella voce del pacchetto. Sotto i passaggi leggi cosa vede lui. Se il prezzo è così basso che il pacchetto andrebbe sotto zero, la differenza esce come sconto.
-
-### Tre offerte con effetto esca
+### Un preventivo con tre prezzi
 Come i popcorn al cinema: la seconda costa poco meno della terza ma ha molto meno, e la terza sembra un affare.
 
 1. Premi **Tre offerte** in alto (sul telefono **Crea tre offerte…**, nel riquadro Effetto esca).
@@ -128,16 +127,21 @@ Come i popcorn al cinema: la seconda costa poco meno della terza ma ha molto men
 - **Solo dal prezzo** crea tutte e tre, compresa quella con il tuo prezzo, e sostituisce quello che hai aperto. **Dal preventivo aperto** tiene le tue funzioni e crea le altre due.
 - **Differenza 2ª e 3ª %**: quanto costa meno la seconda. Più è piccola, più spinge verso la terza.
 - **Rifai le offerte…** le ricrea, dalla casella aperta o solo da un prezzo. **Tieni solo questa** torna a un preventivo unico.
-- PDF, Word ed Excel sono un documento solo, con le tre offerte affiancate: funzioni e prezzi, nessuna frase.
-- Nella scheda del cliente, **Configurazione**, trovi tutte e tre le offerte, una casella per una: le apri per vederle e con **Usa come principale** indichi quella scelta dal cliente. Importo, pacchetto e ore seguono quella; fino ad allora vale la terza.
-- Se mandi il preventivo per email, il cliente trova un pulsante per ogni offerta e il CRM segna quella accettata.
+- La casella con scritto **In modifica** è quella che stai cambiando: pacchetto, funzioni e prezzo sotto sono i suoi.
+
+**Scheda confronto**
+- È il documento per il cliente: i tre prezzi affiancati, con le funzioni di ognuno e nessuna frase. C'è in PDF, Word ed Excel.
+- Nella scheda del cliente, **Configurazione**, i tre prezzi stanno in un riquadro solo. Lì trovi **Vedi** e **Invia per email**: l'email si prepara da sola con i tre prezzi e un pulsante per ognuno. La controlli e la mandi tu.
+- Quando il cliente ne sceglie uno, il CRM segna il preventivo accettato e l'importo segue la sua scelta.
+- Nel **pacchetto completo** (Altro) ci sono la scheda confronto, un PDF per ogni prezzo, il riepilogo per te e il file per riaprire tutto.
+- Clicca un prezzo per vederne le voci; **Apri nel calcolatore** apre proprio quello. Se il cliente sceglie a voce, usa **Usa come principale**. Fino ad allora vale la terza.
 
 Nei preventivi normali il riquadro **Effetto esca** è solo un suggerimento per te e non aggiunge niente al documento.
 
 ### Dal preventivo al cliente
 1. Prepara il preventivo e compila «Cliente».
 2. Premi **Aggiungi al cliente** e scegli il cliente (quello con lo stesso nome è già proposto).
-3. Se il cliente ha già altri preventivi, quello nuovo **si aggiunge** e gli altri restano. Decidi se il nuovo è il **principale** e se salvare anche la configurazione.
+3. Se il cliente ha già altri preventivi, scegli tu: **Sostituisci** uno di quelli (spariscono anche i suoi PDF e Word) o **Aggiungilo come nuovo**. Decidi se il nuovo è il **principale** e se salvare anche la configurazione.
 4. Alla fine scegli se allegare il **preventivo PDF** (e Word): finisce tra i preventivi del cliente con stato «In attesa».
 
 ### Più preventivi per lo stesso cliente
@@ -146,8 +150,8 @@ Nei preventivi normali il riquadro **Effetto esca** è solo un suggerimento per 
 - Importo, pacchetto e ore del cliente seguono il **principale**. Per cambiarlo: **Usa come principale**.
 - Quando un preventivo viene accettato, diventa lui il principale.
 - **Eliminare:** se elimini il file in Pagamenti, il preventivo sparisce anche da Configurazione. Con **Elimina** in Configurazione, invece, il PDF resta in Pagamenti.
-- **🧮 Apri nel calcolatore** lo riapre. Se lo modifichi e premi **Salva**, il CRM chiede se **aggiornare anche la scheda** o salvarlo come nuovo. Aggiornando si crea anche il PDF nuovo; quello di prima resta in Pagamenti.
-- Anche **Aggiungi al cliente** lo riconosce e chiede se aggiornare quello che c'è o aggiungerne uno.
+- **🧮 Apri nel calcolatore** lo riapre. Dopo le modifiche premi **Aggiorna la scheda**: sotto leggi se la scheda ha ancora il prezzo di prima. Il PDF nuovo prende il posto di quello di prima.
+- Per tenere tutti e due: **Altro → Aggiungi a un cliente come nuovo…**
 
 ### Da sapere
 - Chiudere il calcolatore chiede conferma; il lavoro resta aperto finché non ricarichi il CRM.
@@ -170,12 +174,19 @@ Mostra quanto rende ogni lavoro, prospect esclusi. Il valore è il preventivo (o
     {
         id: 'statistiche', group: 'lavoro', icon: '🪞', title: 'Statistiche',
         text: `
-Uno specchio di come lavori, solo per te. Si apre dal pulsante **Statistiche** in basso e usa le ore segnate in «Ore lavorate».
+Uno specchio di come lavori, solo per te. Si apre dal pulsante **Statistiche** in basso.
+
+**Come lavoro** usa le ore segnate in «Ore lavorate»:
 - **La tua ora vale:** valore dei progetti finiti diviso le ore. Finché non ce ne sono di finiti conta quelli in corso.
 - **Ore per progetto:** passa a **€ all'ora** per vedere quali rendono di più; la linea tratteggiata è la tua media. Tocca un progetto per aprire la scheda.
 - **Ore al mese** e **per giorno della settimana**.
 - **Ore previste e ore vere:** quanto sbagli nei preventivi, sui progetti finiti.
 - Un progetto è finito quando il cliente è «Completato» o archiviato come concluso. Tasse, spese e valore minimo dell'ora sono quelli del Calcolatore ROI.
+
+**Da sempre** sono i totali assoluti, anche dei clienti archiviati:
+- Incassato e da incassare, clienti, progetto medio, ore, preventivi accettati, abbonamenti, to-do e ticket chiusi.
+- **Anno per anno**, i tuoi **record**, chi ti ha pagato di più, in che mesi incassi, pacchetti venduti, da dove arrivano i clienti e perché ne hai persi.
+- Gli incassi sono le rate segnate come pagate, divise per scadenza.
 `,
     },
     {
@@ -306,11 +317,13 @@ Il pulsante grigio apre i clienti archiviati, divisi in *Persi*, *Lavoro conclus
 Serve a sapere **quanto guadagni all'ora** con un cliente. Ogni volta che lavori per lui segni quanto; il CRM divide il valore del progetto per le ore.
 
 1. Apri la scheda del cliente e premi ⏱️.
-2. Tocca quanto hai lavorato (30 min, 1 ora…) oppure scrivilo: \`1,5\`, \`1:30\` o \`45 min\`.
-3. Se vuoi, scegli il giorno e scrivi cosa hai fatto. Premi **Aggiungi**: è già salvato.
+2. Premi **Avvia il timer** e lavora: continua anche se chiudi il CRM. Con **Ferma e segna** le ore si aggiungono da sole, arrotondate ai 5 minuti in su. Lo fermi anche dalla pastiglia in basso.
+3. Oppure tocca quanto hai lavorato (30 min, 1 ora…) o scrivilo: \`1,5\`, \`1:30\` o \`45 min\`.
+4. Se vuoi, scegli il giorno e scrivi cosa hai fatto. Premi **Aggiungi**: è già salvato.
 
 - **Valore del progetto:** è l'importo del preventivo in Pagamenti o, se manca, la somma delle rate.
 - **Ore previste:** se hai collegato un preventivo del calcolatore, la barra mostra quante ne hai usate e quante ne restano. Diventa gialla dall'80% e rossa quando le superi.
+- **Timer:** ne va uno alla volta. Se ne avvii un altro, quello di prima si ferma e le sue ore vengono segnate. **Annulla** lo ferma senza segnare niente.
 - **Correggere:** tocca una riga per cambiarla o eliminarla.
 - **Grafico, PDF ed Excel** sono in fondo, anche per un periodo solo.
 - Le stesse ore servono al Calcolatore ROI e alle Statistiche.

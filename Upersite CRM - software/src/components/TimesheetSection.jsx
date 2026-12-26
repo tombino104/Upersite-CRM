@@ -3,6 +3,7 @@ import { Download, FileText, Plus, X } from 'lucide-react';
 import { generateId } from '../utils/storage';
 import { formatDate, formatHours, hoursToInput, monthLabel, parseHours, toISO } from '../utils/timesheet';
 import { viewFiles } from '../utils/fileViewer';
+import { TimerPanel } from './WorkTimer';
 
 // "Ore lavorate" di un cliente: si segna quanto si è lavorato e si vede quanto si guadagna all'ora.
 // Ogni riga è { id, date, hours, description, createdAt }; le ore le usa anche il Calcolatore ROI (utils/roi.js).
@@ -17,7 +18,7 @@ const MONTHS_SHOWN = 3;
 
 // projectValue = valore del progetto (preventivo o somma rate) · paidAmount = incassato finora
 // estimatedHours = ore previste dal calcolatore preventivi, se il preventivo è collegato
-export default function TimesheetSection({ customerName, entries: rawEntries, onChange, projectValue, paidAmount, estimatedHours, onClose }) {
+export default function TimesheetSection({ customerName, entries: rawEntries, onChange, projectValue, paidAmount, estimatedHours, timer, onClose }) {
     const entries = useMemo(() => rawEntries || [], [rawEntries]);
     const [editing, setEditing] = useState(null); // { id, date, hours, description } mentre si corregge una riga
     const [showAll, setShowAll] = useState(false);
@@ -51,6 +52,7 @@ export default function TimesheetSection({ customerName, entries: rawEntries, on
                     <button type="button" className="btn btn-ghost btn-icon" aria-label="Chiudi" title="Chiudi" onClick={onClose}><X size={18} /></button>
                 </header>
                 <div className="ts-body">
+                    {timer && <TimerPanel {...timer} />}
                     <AddHours onAdd={add} />
 
                     {total > 0 ? (
@@ -118,7 +120,7 @@ function AddHours({ onAdd }) {
     const day = (label, iso) => <button type="button" className={!otherDay && date === iso ? 'on' : ''} aria-pressed={!otherDay && date === iso} onClick={() => { setOtherDay(false); setDate(iso); }}>{label}</button>;
     return (
         <form className="ts-add" onSubmit={submit}>
-            <b>Quanto hai lavorato?</b>
+            <b>Oppure scrivi quanto hai lavorato</b>
             <div className="ts-chips">
                 {QUICK.map(q => <button key={q.hours} type="button" className={value === q.hours ? 'on' : ''} aria-pressed={value === q.hours} onClick={() => setHours(hoursToInput(q.hours))}>{q.label}</button>)}
                 <input className="input" value={hours} aria-label="Ore lavorate" placeholder="oppure 1:45" onChange={e => setHours(e.target.value)} />
@@ -211,6 +213,13 @@ const CSS = `
 .ts-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 22px 24px; }
 .ts-add { padding: 15px; border-radius: 14px; background: var(--bg-input); }
 .ts-add > b { font-size: .95rem; }
+.ts-timer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 12px; }
+.ts-timer .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; white-space: nowrap; }
+.ts-timer small { flex: 1 1 200px; font-size: .82rem; line-height: 1.45; color: var(--text-secondary); }
+.ts-timer.on { display: block; padding: 15px; border-radius: 14px; background: var(--primary-ghost); }
+.ts-timer-head { display: flex; align-items: baseline; gap: 10px; }
+.ts-timer-head strong { font-size: 1.7rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ts-timer-head span { font-size: .84rem; color: var(--text-secondary); }
 .ts-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; }
 .ts-chips button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); color: inherit; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
 .ts-chips button.on { border-color: var(--primary); background: var(--primary); color: #fff; }

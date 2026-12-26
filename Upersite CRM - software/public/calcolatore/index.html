@@ -777,84 +777,47 @@
         margin: 10px 0;
     }
 
-    .price-steps {
-        margin-top: 10px;
+    .price-calculated {
+        margin-top: 6px;
+        padding: 10px 0;
         border-top: 1px solid var(--line);
-    }
-
-    .price-step {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 150px;
-        column-gap: 10px;
-        align-items: center;
-        padding: 9px 0;
         border-bottom: 1px solid var(--line);
+        margin-bottom: 6px;
+        font-weight: 700;
     }
 
-    .price-step label {
-        margin: 0;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--ink);
-        align-self: end;
+    .price-calculated > :last-child {
+        font-size: 20px;
     }
 
-    .price-step label i {
-        display: inline-block;
-        width: 18px;
-        height: 18px;
-        margin-right: 4px;
-        border-radius: 50%;
-        background: var(--p);
-        color: #fff;
-        font-size: 11px;
-        font-style: normal;
-        line-height: 18px;
-        text-align: center;
-    }
-
-    .price-step small {
-        grid-column: 1;
-        align-self: start;
-        padding-left: 25px;
-        font-size: 12px;
-        color: var(--muted);
-        font-variant-numeric: tabular-nums;
-    }
-
-    #priceBefore summary > :last-child {
-        font-size: 13px;
-    }
-
-    #priceBefore small {
-        padding-left: 0;
-    }
-
-    .step-control {
-        grid-column: 2;
-        grid-row: 1 / span 2;
+    .price-row {
         display: flex;
         align-items: center;
         gap: 6px;
-        min-width: 0;
+        min-height: 34px;
+        padding: 4px 0;
+        font-size: 13px;
     }
 
-    .step-control.step-more {
-        grid-row: 3;
-        margin-top: 6px;
+    .price-row[hidden] {
+        display: none;
     }
 
-    .step-wide {
-        grid-column: 1 / -1;
-        margin-top: 6px;
-    }
-
-    .step-control input,
-    .step-control select,
-    .step-wide input {
+    .price-row label,
+    .price-name {
         flex: 1;
-        min-width: 0;
+        margin: 0;
+        color: var(--ink);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .price-row input,
+    .price-row select,
+    .price-reason input {
         width: 100%;
+        min-width: 0;
         min-height: 34px;
         margin: 0;
         padding: 6px 9px;
@@ -864,8 +827,57 @@
         font-size: 13px;
     }
 
-    .step-control #quoteDiscType {
-        flex: 0 0 60px;
+    .price-row #quoteDiscValue {
+        flex: 0 0 62px;
+    }
+
+    .price-row #quoteDiscType {
+        flex: 0 0 54px;
+    }
+
+    .price-row #quoteEnd {
+        flex: 0 0 122px;
+    }
+
+    .price-row #quotePrice {
+        flex: 0 0 112px;
+        font-weight: 600;
+    }
+
+    .price-amount {
+        flex: 0 0 76px;
+        text-align: right;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .price-reason {
+        padding: 2px 0 6px;
+    }
+
+    .price-final {
+        margin-top: 10px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--p-soft);
+    }
+
+    .price-final-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .price-final ~ .line.muted {
+        margin-top: 6px;
+    }
+
+    .price-final .summary-total {
+        margin: 2px 0 0;
+        color: var(--p);
     }
 
     .step-clear {
@@ -1000,9 +1012,36 @@
 
     .offers-edit {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 160px;
-        gap: 10px;
+        max-width: 320px;
         margin-top: 12px;
+    }
+
+    .offers-intro {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+    }
+
+    .offer-now {
+        display: none;
+        margin-top: 4px;
+        font-weight: 700;
+        color: var(--p);
+    }
+
+    .offer-card.on .offer-now {
+        display: block;
+    }
+
+    .card-link {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .card-link.changed {
+        color: var(--warn);
+        font-weight: 600;
     }
 
     .offers-note {
@@ -1344,10 +1383,53 @@
         font-weight: 700;
         color: #6F776F;
         padding: 0 4px;
-        font-family: ui-monospace, Consolas, monospace;
     }
 
-    .bundle-group label {
+    .bundle-group label[hidden],
+    .bundle-three[hidden] {
+        display: none;
+    }
+
+    .bundle-three {
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--p-soft);
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .bundle-three > b {
+        font-size: 13px;
+        color: var(--ink);
+    }
+
+    .three-prices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 6px 0;
+    }
+
+    .three-prices span {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        padding: 4px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .three-prices b {
+        font-size: 13px;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .bundle-group label:not([hidden]) {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -1655,10 +1737,6 @@
             overflow-wrap: anywhere;
         }
 
-        .offers-edit {
-            grid-template-columns: minmax(0, 1fr) 120px;
-        }
-
         .options-list,
         .options-more-grid {
             grid-template-columns: minmax(0, 1fr);
@@ -1762,23 +1840,20 @@
         <button type="button" class="btn" id="openCosts">Costi e listino</button>
     </div>
 
-    <section class="card offers-bar" id="offersBar" aria-label="Tre offerte" hidden>
+    <section class="card offers-bar" id="offersBar" aria-label="Un preventivo con tre prezzi" hidden>
         <div class="offers-head">
-            <div class="card-title">Tre offerte</div>
+            <div class="card-title">Un preventivo, tre prezzi</div>
             <div class="offers-tools">
                 <button type="button" class="btn-link" id="offersRedo">Rifai le offerte…</button>
                 <button type="button" class="btn-link" id="offersStop">Tieni solo questa</button>
             </div>
         </div>
+        <p class="offers-intro">Il cliente riceve un solo documento e ne sceglie uno. Tocca un’offerta per modificarla: pacchetto, funzioni e prezzo qui sotto sono i suoi.</p>
         <div class="offers-cards" id="offersCards"></div>
         <div class="offers-edit">
             <div class="field">
                 <label for="offerName">Nome dell’offerta</label>
                 <input type="text" id="offerName" maxlength="30" autocomplete="off">
-            </div>
-            <div class="field">
-                <label for="offerPrice">Prezzo €</label>
-                <input type="number" id="offerPrice" min="0" step="any" inputmode="decimal">
             </div>
         </div>
         <div class="offers-note" id="offersNote"></div>
@@ -1836,15 +1911,6 @@
                     </div>
                     <div class="option-side"><div class="option-price" id="animPriceLabel"></div><div class="option-hours" data-hours="uiux"></div></div>
                 </label>
-                <label class="option" id="opt-blog-main">
-                    <div class="option-toggle">
-                        <input type="checkbox" class="option-checkbox" id="blogToggle" data-price="0" data-market-price="0">
-                        <span class="option-name">Blog / News
-                            <span class="tooltip-trigger">i<span class="tooltip-content">Piattaforma per pubblicare articoli e news in autonomia.</span></span>
-                        </span>
-                    </div>
-                    <div class="option-side"><div class="option-price"></div><div class="option-hours" data-hours="blog"></div></div>
-                </label>
                 <label class="option">
                     <div class="option-toggle">
                         <input type="checkbox" class="option-checkbox" id="userAreaToggle" data-price="0" data-market-price="0">
@@ -1853,6 +1919,15 @@
                         </span>
                     </div>
                     <div class="option-side"><div class="option-price"></div><div class="option-hours" data-hours="user_area"></div></div>
+                </label>
+                <label class="option" id="opt-blog-main">
+                    <div class="option-toggle">
+                        <input type="checkbox" class="option-checkbox" id="blogToggle" data-price="0" data-market-price="0">
+                        <span class="option-name">Blog / News
+                            <span class="tooltip-trigger">i<span class="tooltip-content">Piattaforma per pubblicare articoli e news in autonomia.</span></span>
+                        </span>
+                    </div>
+                    <div class="option-side"><div class="option-price"></div><div class="option-hours" data-hours="blog"></div><div class="option-lock">Serve l’Area utente</div></div>
                 </label>
                 <label class="option">
                     <div class="option-toggle">
@@ -2104,68 +2179,63 @@
             </div>
 
             <div class="card">
-                <div class="card-title">Prezzo al cliente<span id="priceOffer"></span></div>
-                <div class="summary-total" id="totalPrice">€0</div>
+                <div class="card-title">Prezzo<span id="priceOffer"></span></div>
                 <div class="line"><span>Pacchetto e funzioni</span><span id="listPrice">€0,00</span></div>
                 <div class="line"><span>Costi interni <small>nascosti al cliente</small></span><span id="projectCostOutput">€0,00</span></div>
                 <div class="line discount" id="discountRow" hidden><span>Sconto Bundle Marketing</span><span id="discountValue"></span></div>
-                <div class="line total" id="vatRow" hidden><span id="vatLabel"></span><span id="vatTotal"></span></div>
-                <div class="line muted"><span>Valore di mercato <s id="marketPrice">€0</s></span><span id="savingText"></span></div>
                 <input type="checkbox" class="option-checkbox" id="projectCostPrice" data-price="0" data-market-price="0" hidden>
-                <div class="price-steps">
-                    <div class="price-step">
-                        <label for="quoteDiscValue"><i>1</i> Sconto</label>
-                        <div class="step-control">
-                            <input type="number" id="quoteDiscValue" value="0" min="0" step="any" inputmode="decimal">
-                            <select id="quoteDiscType" aria-label="Tipo di sconto">
-                                <option value="eur">€</option>
-                                <option value="pct">%</option>
-                            </select>
-                        </div>
-                        <small id="stepDiscount"></small>
-                        <div class="step-wide" id="discLabelField" hidden><input type="text" id="quoteDiscLabel" aria-label="Motivo dello sconto" placeholder="Motivo, es. Sconto fedeltà" maxlength="60"></div>
+                <div class="line price-calculated"><span>Prezzo calcolato</span><span id="priceCalculated">€0,00</span></div>
+                <div class="price-row">
+                    <label for="quoteDiscValue">Sconto</label>
+                    <input type="number" id="quoteDiscValue" value="0" min="0" step="any" inputmode="decimal">
+                    <select id="quoteDiscType" aria-label="Tipo di sconto">
+                        <option value="eur">€</option>
+                        <option value="pct">%</option>
+                    </select>
+                    <span class="price-amount" id="priceDiscount"></span>
+                </div>
+                <div class="price-reason" id="discLabelField" hidden><input type="text" id="quoteDiscLabel" aria-label="Motivo dello sconto" placeholder="Motivo, es. Sconto fedeltà" maxlength="60"></div>
+                <div class="price-row">
+                    <label for="quoteEnd">Arrotonda</label>
+                    <select id="quoteEnd">
+                        <option value="0">No</option>
+                        <option value="1">All’euro</option>
+                        <option value="5">Ai 5 €</option>
+                        <option value="10">Ai 10 €</option>
+                        <option value="50">Ai 50 €</option>
+                        <option value="100">Ai 100 €</option>
+                    </select>
+                    <span class="price-amount" id="priceRound"></span>
+                </div>
+                <div class="price-row" id="priceTouchRow" hidden>
+                    <span class="price-name">Ritocco <button type="button" class="btn-link" id="priceTouchClear">Togli</button></span>
+                    <span class="price-amount" id="priceTouch"></span>
+                </div>
+                <div class="price-final">
+                    <div class="price-final-head"><span id="priceFinalLabel">Prezzo finale</span><button type="button" class="btn-link" id="priceWrite">Scrivilo tu</button></div>
+                    <div class="summary-total" id="totalPrice">€0</div>
+                    <div class="price-row" id="priceWriteRow" hidden>
+                        <label for="quotePrice">Il tuo prezzo</label>
+                        <input type="number" id="quotePrice" min="0" step="any" inputmode="decimal">
+                        <button type="button" class="step-clear" id="priceWriteClear" aria-label="Togli il tuo prezzo">✕</button>
                     </div>
-                    <div class="price-step">
-                        <label for="quotePrice"><i>2</i> Prezzo definitivo</label>
-                        <div class="step-control"><input type="number" id="quotePrice" min="0" step="any" inputmode="decimal"><button type="button" class="step-clear" data-clear="quotePrice" aria-label="Togli il prezzo definitivo" hidden>✕</button></div>
-                        <small id="stepFinal"></small>
-                    </div>
-                    <div class="price-step">
-                        <label for="quoteEnd"><i>3</i> Arrotonda il totale</label>
-                        <div class="step-control"><select id="quoteEnd">
-                            <option value="0">No</option>
-                            <option value="1">All’euro</option>
-                            <option value="5">Ai 5 €</option>
-                            <option value="10">Ai 10 €</option>
-                            <option value="50">Ai 50 €</option>
-                            <option value="100">Ai 100 €</option>
-                        </select></div>
-                        <small id="stepEnd"></small>
-                    </div>
+                    <div class="line total" id="vatRow" hidden><span id="vatLabel"></span><span id="vatTotal"></span></div>
                 </div>
                 <div class="price-client" id="priceClient" hidden></div>
-                <details class="side-details" id="priceBefore">
-                    <summary><span>Prima dello sconto</span><span id="priceBeforeValue"></span></summary>
-                    <div class="price-step">
-                        <label for="quoteStart">Prezzo di partenza</label>
-                        <div class="step-control"><input type="number" id="quoteStart" min="0" step="any" inputmode="decimal"><button type="button" class="step-clear" data-clear="quoteStart" aria-label="Togli il prezzo di partenza" hidden>✕</button></div>
-                        <small id="stepStart"></small>
-                    </div>
-                    <div class="price-step">
-                        <label for="quoteRound">Arrotonda</label>
-                        <div class="step-control"><select id="quoteRound">
-                            <option value="0">No</option>
-                            <option value="1">All’euro</option>
-                            <option value="5">Ai 5 €</option>
-                            <option value="10">Ai 10 €</option>
-                            <option value="50">Ai 50 €</option>
-                            <option value="100">Ai 100 €</option>
-                            <option value="manual">Scelgo io…</option>
-                        </select></div>
-                        <small id="stepRound"></small>
-                        <div class="step-control step-more" id="roundToBox" hidden><input type="number" id="quoteRoundTo" min="0" step="any" inputmode="decimal" aria-label="Prezzo arrotondato scelto da te"></div>
-                    </div>
-                </details>
+                <div class="line muted"><span>Valore di mercato <s id="marketPrice">€0</s></span><span id="savingText"></span></div>
+                <div hidden>
+                    <input type="number" id="quoteStart" min="0" step="any" tabindex="-1">
+                    <select id="quoteRound" tabindex="-1">
+                        <option value="0"></option>
+                        <option value="1"></option>
+                        <option value="5"></option>
+                        <option value="10"></option>
+                        <option value="50"></option>
+                        <option value="100"></option>
+                        <option value="manual"></option>
+                    </select>
+                    <input type="number" id="quoteRoundTo" min="0" step="any" tabindex="-1">
+                </div>
             </div>
 
             <div class="card decoy-card" id="decoyCard">
@@ -2195,11 +2265,13 @@
 
             <div class="actions">
                 <button type="button" class="btn primary" id="crmAttach">Aggiungi al cliente</button>
+                <button type="button" class="btn primary" id="crmUpdate" hidden>Aggiorna la scheda</button>
                 <button type="button" class="btn" id="configSave">Salva</button>
                 <button type="button" class="btn" id="exportPdf">PDF</button>
                 <details class="more-actions" id="moreActions">
                     <summary class="btn">Altro ▾</summary>
                     <div class="more-menu">
+                        <button type="button" id="crmAttachNew" hidden>Aggiungi a un cliente come nuovo…</button>
                         <button type="button" id="exportDocx">Scarica in Word</button>
                         <button type="button" id="exportXlsx">Scarica in Excel</button>
                         <button type="button" id="bundleOpen">Pacchetto completo…</button>
@@ -2211,6 +2283,7 @@
                     </div>
                 </details>
             </div>
+            <div class="card-link" id="cardLink" hidden></div>
             <div class="export-status" id="exportStatus" aria-live="polite"></div>
         </div>
     </div>
@@ -2236,23 +2309,30 @@
                     completo»</strong>.
                 Dopo sceglierai dove salvarla.</p>
 
+            <div class="bundle-three" id="bundleThree" hidden>
+                <b>Un preventivo, tre prezzi</b>
+                <div class="three-prices" id="bundleThreeRow"></div>
+            </div>
+
             <div class="bundle-groups">
 
                 <fieldset class="bundle-group">
 
-                    <legend>documenti/</legend>
+                    <legend>Per il cliente</legend>
 
-                    <label><input type="checkbox" data-bundle="pdf" checked> Preventivo PDF</label>
+                    <label><input type="checkbox" data-bundle="pdf" checked> <span><span class="bundle-doc">Preventivo</span> PDF</span></label>
 
-                    <label><input type="checkbox" data-bundle="docx" checked> Preventivo Word (.docx)</label>
+                    <label><input type="checkbox" data-bundle="docx" checked> <span><span class="bundle-doc">Preventivo</span> Word (.docx)</span></label>
 
-                    <label><input type="checkbox" data-bundle="xlsx" checked> Preventivo Excel (.xlsx)</label>
+                    <label><input type="checkbox" data-bundle="xlsx" checked> <span><span class="bundle-doc">Preventivo</span> Excel (.xlsx)</span></label>
+
+                    <label id="bundleSingles" hidden><input type="checkbox" data-bundle="singles" checked> Un PDF per ogni prezzo</label>
 
                 </fieldset>
 
                 <fieldset class="bundle-group">
 
-                    <legend>config/</legend>
+                    <legend>Solo per te</legend>
 
                     <label><input type="checkbox" data-bundle="txt" checked> Riepilogo interno (.txt)</label>
 
@@ -2578,27 +2658,43 @@
         var quoteEndInput = document.getElementById('quoteEnd');
         var quoteTermsInput = document.getElementById('quoteTerms');
         var exportStatus = document.getElementById('exportStatus');
+        var writingPrice = false, shownList = 0, listBefore = 0;
         quotePriceInput.addEventListener('input', function () {
+            listBefore = 0;
             if (manualOf(quotePriceInput) > 0) quoteEndInput.value = '0';
+        });
+        [quoteDiscValueInput, quoteDiscTypeInput].forEach(function (el) {
+            el.addEventListener('input', function () {
+                if (restoringConfig || !(manualOf(quotePriceInput) > 0 || listBefore > 0)) return;
+                if (!(listBefore > 0)) listBefore = shownList;
+                quotePriceInput.value = round2(listBefore - getCustomDiscount(listBefore)) || '';
+            });
         });
         [quoteDiscValueInput, quoteDiscTypeInput, quoteDiscLabelInput, quoteVatInput, quoteRoundInput, quotePriceInput, quoteStartInput, quoteRoundToInput, quoteEndInput].forEach(function (el) {
             el.addEventListener('input', function () { if (!restoringConfig) updatePrice(); });
             el.addEventListener('change', function () { if (!restoringConfig) updatePrice(); });
         });
 
-        quoteRoundInput.addEventListener('change', function () {
-            if (quoteRoundInput.value === 'manual') quoteRoundToInput.focus();
-        });
         quoteEndInput.addEventListener('change', function () {
             window.__CRM_HOST.saveCalcSettings('round', num(quoteEndInput.value));
         });
 
-        document.querySelectorAll('.step-clear').forEach(function (button) {
-            button.addEventListener('click', function () {
-                var input = document.getElementById(button.dataset.clear);
-                input.value = '';
-                input.dispatchEvent(new Event('input', { bubbles: true }));
-            });
+        function clearWrittenPrice() {
+            writingPrice = false;
+            listBefore = 0;
+            quoteStartInput.value = '';
+            quoteRoundToInput.value = '';
+            quoteRoundInput.value = '0';
+            quotePriceInput.value = '';
+            quotePriceInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        document.getElementById('priceTouchClear').addEventListener('click', clearWrittenPrice);
+        document.getElementById('priceWriteClear').addEventListener('click', clearWrittenPrice);
+        document.getElementById('priceWrite').addEventListener('click', function () {
+            writingPrice = true;
+            document.getElementById('priceWriteRow').hidden = false;
+            this.hidden = true;
+            quotePriceInput.focus();
         });
 
         function manualOf(input) {
@@ -2660,17 +2756,21 @@
             if (why) why.textContent = reason;
         }
 
+        var withoutArea = { blog: false, appointments: false };
+
         function checkDependencies() {
             var pkg = getPackageType();
             var premium = pkg === 'premium';
             var pro = premium || pkg === 'pro';
             var ONLY_PRO = 'Solo Pro e Premium';
 
-            lockOption(appointmentsToggle, !pro, ONLY_PRO);
+            var area = userAreaToggle.checked;
+            lockOption(blogToggle, !area && !withoutArea.blog, 'Serve l’Area utente');
+            lockOption(appointmentsToggle, !pro || (!area && !withoutArea.appointments), pro ? 'Serve l’Area utente' : ONLY_PRO);
             lockOption(chatbotToggle, !pro, ONLY_PRO);
             lockOption(pagesToggle, !premium, '');
-            lockOption(forumToggle, !userAreaToggle.checked, 'Serve l’Area utente');
-            lockOption(newsletterToggle, !pro || !userAreaToggle.checked, pro ? 'Serve l’Area utente' : ONLY_PRO);
+            lockOption(forumToggle, !area, 'Serve l’Area utente');
+            lockOption(newsletterToggle, !pro || !area, pro ? 'Serve l’Area utente' : ONLY_PRO);
             lockOption(emailAutomationsToggle, !premium || !newsletterToggle.checked, premium ? 'Serve la Newsletter' : 'Solo Premium');
 
             if (emailAutomationsToggle.disabled) {
@@ -3143,7 +3243,7 @@
             renderPriceSteps(steps, price, adjustment, total);
             var vat = getVat();
             document.getElementById('vatRow').hidden = !(vat > 0);
-            document.getElementById('vatLabel').textContent = 'Con IVA ' + String(vat).replace('.', ',') + '%';
+            document.getElementById('vatLabel').textContent = 'Totale con IVA ' + String(vat).replace('.', ',') + '%';
             document.getElementById('vatTotal').textContent = fmtEuro(price.total);
 
             animateValue('total', currentVals.total, total, 300, totalPriceEl);
@@ -3166,27 +3266,28 @@
         }
 
         function renderPriceSteps(steps, price, adjustment, total) {
-            var plain = function (n) { return String(n || 0).replace('.', ','); };
-            var start = manualOf(quoteStartInput) > 0, final = manualOf(quotePriceInput) > 0;
-            var manualRound = quoteRoundInput.value === 'manual';
-            quoteStartInput.placeholder = plain(steps.calculated);
-            quoteRoundToInput.placeholder = plain(steps.start);
-            quotePriceInput.placeholder = plain(steps.discounted);
-            document.querySelector('[data-clear=quoteStart]').hidden = !start;
-            document.querySelector('[data-clear=quotePrice]').hidden = !final;
-            document.getElementById('roundToBox').hidden = !manualRound;
+            var written = manualOf(quotePriceInput) > 0;
+            var older = manualOf(quoteStartInput) > 0 || quoteRoundInput.value !== '0';
+            var discount = round2(price.discount - price.bundle);
+            var change = round2(total + discount - steps.calculated);
+            var rounding = written || older ? round2(steps.net - steps.price) : change;
+            var touch = round2(change - rounding);
+            var signed = function (n) { return n ? (n > 0 ? '+' : '−') + fmtEuro(Math.abs(n)) : ''; };
+            var vat = getVat() > 0;
+            shownList = round2(total + discount);
+            quotePriceInput.placeholder = String(steps.discounted || 0).replace('.', ',');
+            document.getElementById('priceCalculated').textContent = fmtEuro(steps.calculated);
+            document.getElementById('priceDiscount').textContent = signed(-discount);
             document.getElementById('discLabelField').hidden = !(getCustomDiscountSetting().value > 0);
-            document.getElementById('stepStart').textContent = start ? 'calcolato ' + fmtEuro(steps.calculated) : 'quello calcolato';
-            document.getElementById('stepRound').textContent = '= ' + fmtEuro(steps.rounded);
-            document.getElementById('stepDiscount').textContent = (steps.custom > 0 ? '−' + fmtEuro(steps.custom) + ' ' : '') + '= ' + fmtEuro(steps.discounted);
-            document.getElementById('stepFinal').textContent = '= ' + fmtEuro(steps.price) + (getVat() > 0 ? ' senza IVA' : '');
-            document.getElementById('stepEnd').textContent = '= ' + fmtEuro(steps.net + steps.taxes) + (getVat() > 0 ? ' con IVA' : '');
-            document.getElementById('priceBeforeValue').textContent = fmtEuro(steps.rounded);
-            if (restoringConfig) document.getElementById('priceBefore').open = start || manualRound || num(quoteRoundInput.value) > 0;
+            document.getElementById('priceRound').textContent = signed(rounding);
+            document.getElementById('priceTouchRow').hidden = !touch;
+            document.getElementById('priceTouch').textContent = signed(touch);
+            document.getElementById('priceFinalLabel').textContent = 'Prezzo finale' + (vat ? ' senza IVA' : '');
+            document.getElementById('priceWriteRow').hidden = !(written || writingPrice);
+            document.getElementById('priceWrite').hidden = written || writingPrice;
             var client = document.getElementById('priceClient');
-            client.hidden = !(price.discount > 0 || adjustment);
-            client.textContent = 'Il cliente vede ' + (price.discount > 0 ? fmtEuro(price.subtotal) + ', sconto ' + fmtEuro(price.discount) + ', totale ' : '') + fmtEuro(total) + '.'
-                + (adjustment ? ' Non vede il ritocco di ' + (adjustment > 0 ? '+' : '−') + fmtEuro(Math.abs(adjustment)) + ', che sta nel pacchetto.' : '');
+            client.hidden = !adjustment;
+            client.textContent = 'Nel preventivo il cliente legge ' + (price.discount > 0 ? fmtEuro(price.subtotal) + ' − ' + fmtEuro(price.discount) + ' di sconto = ' : 'solo ') + fmtEuro(total) + '.';
         }
 
         // Ore accanto al prezzo di ogni funzione e quante sono attive in «Altre funzioni»
@@ -3267,8 +3368,12 @@
                         animCustomDisplayPrice.textContent = 'Configura';
                     }
                 }
-                if (c.id === 'userAreaToggle') checkDependencies();
-                if (c.id === 'appointmentsToggle') checkDependencies();
+                if (!restoringConfig) {
+                    if (c === userAreaToggle) withoutArea = { blog: false, appointments: false };
+                    if (c === blogToggle) withoutArea.blog = false;
+                    if (c === appointmentsToggle) withoutArea.appointments = false;
+                }
+                if (c === userAreaToggle || c === blogToggle || c === appointmentsToggle) checkDependencies();
                 if (c.id === 'newsletterToggle') checkDependencies();
                 updatePrice();
             });
@@ -3308,9 +3413,18 @@
         }
 
         document.getElementById('downloadConfig').addEventListener('click', function () {
-            var txt = buildInternalTxt();
-            downloadBlob(new Blob([txt.text], { type: 'text/plain;charset=utf-8' }), txt.filename);
+            var txt = onMain(buildInternalTxt);
+            downloadBlob(new Blob([internalText()], { type: 'text/plain;charset=utf-8' }), txt.filename);
         });
+
+        function internalText() {
+            var texts = eachOffer(function (i) { return (offers ? 'OFFERTA ' + (i + 1) + ': ' + offers.names[i].toUpperCase() + '\n\n' : '') + buildInternalTxt().text; });
+            if (!offers) return texts[0];
+            var head = ['UN PREVENTIVO, TRE PREZZI', ''].concat(offers.info.map(function (o, i) {
+                return '  ' + pad((i + 1) + '. ' + offers.names[i], 34) + rpad(fmtEuro(o.total), 12) + rpad(fmtHours(o.hours), 10) + (o.rate !== null ? rpad(fmtEuro(round2(o.rate)) + '/h', 14) : '');
+            }));
+            return [head.join('\n')].concat(texts).join('\n\n\n');
+        }
 
         // Riepilogo interno in testo: usato dal pulsante .txt e dal pacchetto completo
         function buildInternalTxt() {
@@ -3712,6 +3826,7 @@
                 priceBase = { key: key, setup: setup(), typed: typed, from: steps };
                 return;
             }
+            listBefore = 0;
             var base = priceBase.typed, from = priceBase.from;
             var write = function (input, value) { if (value > 0) input.value = value; };
             write(quoteStartInput, movedPrice(base.start, from.calculated, steps.calculated));
@@ -3758,7 +3873,7 @@
 
 
         var DECOY_GAP = 0.08;
-        var NEEDS = { forum: 'user_area', newsletter: 'user_area', automations: 'newsletter', seo_extra: 'extra_pages' };
+        var NEEDS = { blog: 'user_area', appointments: 'user_area', forum: 'user_area', newsletter: 'user_area', automations: 'newsletter', seo_extra: 'extra_pages' };
         var SMALLER = { pro: 'base', premium: 'pro' };
 
         function roundBelow(n, limit, step) {
@@ -3823,7 +3938,7 @@
         var OFFER_NAMES = ['Essenziale', 'Intermedia', 'Completa'];
         var FEATURE_ORDER = ['seo', 'social', 'uiux', 'anim_s', 'anim_m', 'anim_l', 'anim_xl', 'lang', 'user_area', 'blog', 'forum', 'events', 'appointments', 'chatbot', 'newsletter', 'automations', 'revisions'];
         var FEATURE_OPTION = { seo: 'seo', social: 'social', uiux: 'uiux', user_area: 'userArea', blog: 'blog', forum: 'forum', events: 'events', appointments: 'appointments', chatbot: 'chatbot', newsletter: 'newsletter' };
-        var GROW_ORDER = ['uiux', 'seo', 'blog', 'userArea', 'newsletter', 'automations', 'events', 'appointments', 'chatbot', 'pages', 'revisions'];
+        var GROW_ORDER = ['uiux', 'seo', 'userArea', 'blog', 'newsletter', 'automations', 'events', 'appointments', 'chatbot', 'pages', 'revisions'];
         var BIGGER = { base: 'pro', pro: 'premium' };
         var offers = null;
 
@@ -3916,7 +4031,7 @@
             var items = getQuoteItems();
             if (!items.length) return null;
             var totals = getQuoteTotals(items), margin = getMarginData();
-            return { price: round2(totals.subtotal - totals.discount), rate: margin ? margin.rate : null, pages: pagesOf(items), items: items };
+            return { price: round2(totals.subtotal - totals.discount), total: round2(totals.total), hours: getHours(), rate: margin ? margin.rate : null, pages: pagesOf(items), items: items };
         }
 
         function pagesOf(items) {
@@ -3963,9 +4078,8 @@
                 rate.textContent = o && o.rate !== null ? 'ti resta ' + shortEuro(round2(o.rate)) + '/h' : '';
                 rate.className = 'offer-rate ' + (o && o.rate !== null ? marginLevel(o.rate) : '');
             });
-            var name = document.getElementById('offerName'), price = document.getElementById('offerPrice');
+            var name = document.getElementById('offerName');
             if (document.activeElement !== name) name.value = offers.names[offers.active];
-            if (document.activeElement !== price) price.value = info[offers.active] ? info[offers.active].price : '';
             var note = document.getElementById('offersNote');
             var ready = info.length === 3 && info.every(Boolean);
             var rising = ready && info[0].price < info[1].price && info[1].price < info[2].price;
@@ -4021,7 +4135,7 @@
             } else if (what === 'revisions') {
                 next.revisionsExtra = Math.min((s.revisionsExtra || 0) + 2, MAX_REVISIONS);
             } else {
-                if (o[what] || (what === 'newsletter' && (!pro || !o.userArea)) || ((what === 'appointments' || what === 'chatbot') && !pro)) return null;
+                if (o[what] || (['blog', 'appointments', 'newsletter'].indexOf(what) >= 0 && !o.userArea) || (what === 'newsletter' && !pro) || ((what === 'appointments' || what === 'chatbot') && !pro)) return null;
                 next.options[what] = true;
             }
             return next;
@@ -4253,7 +4367,7 @@
             var card = document.createElement('button');
             card.type = 'button';
             card.className = 'offer-card';
-            card.innerHTML = '<span class="offer-name"></span><b></b><span class="offer-text"></span><span class="offer-rate"></span>';
+            card.innerHTML = '<span class="offer-name"></span><b></b><span class="offer-text"></span><span class="offer-rate"></span><span class="offer-now">In modifica</span>';
             card.addEventListener('click', function () {
                 if (i === offers.active) return;
                 captureOffer();
@@ -4302,11 +4416,7 @@
             offers.names[offers.active] = cleanOfferName(this.value).trim() || OFFER_NAMES[offers.active];
             renderOffers();
         });
-        document.getElementById('offerPrice').addEventListener('input', function () {
-            quotePriceInput.value = this.value;
-            quotePriceInput.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-        ['offerName', 'offerPrice'].forEach(function (id) { document.getElementById(id).addEventListener('blur', function () { setTimeout(renderOffers, 0); }); });
+        document.getElementById('offerName').addEventListener('blur', function () { setTimeout(renderOffers, 0); });
 
         function shortEuro(n) {
             return fmtEuro(n).replace(/,00(?=\D*$)/, '');
@@ -4576,7 +4686,7 @@
 
         function quoteFileName(q, ext) {
             var who = (q.client || 'cliente').replace(/[\\/:*?"<>|]+/g, '').trim();
-            return 'Preventivo - ' + who + ' - ' + q.dateIso + '.' + ext;
+            return (q.offers ? 'Scheda confronto - ' : 'Preventivo - ') + who + ' - ' + q.dateIso + '.' + ext;
         }
 
         function base64ToBytes(b64) {
@@ -4776,7 +4886,7 @@
                 });
                 y += h + 0.6;
             };
-            var heading = function () { row([''].concat(q.offers.map(function (x) { return x.name; })), { size: 10, pad: 4, fill: 102, color: 255, bold: true, head: true }); };
+            var heading = function () { row(['Scheda confronto'].concat(q.offers.map(function (x) { return x.name; })), { size: 10, pad: 4, fill: 102, color: 255, bold: true, head: true }); };
             heading();
             offerRows(q.offers).forEach(function (cells) { row(cells, { size: 9.5, pad: 2.4, fill: 239, color: 0 }); });
             y += 5;
@@ -4934,7 +5044,7 @@
                     columnWidths: [3443, 1954, 1954, 1955],
                     width: { size: 100, type: d.WidthType.PERCENTAGE },
                     borders: { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: white, insideVertical: NONE },
-                    rows: [row([''].concat(list.map(function (o) { return o.name; })), { head: true, bold: true, size: 10, color: 'FFFFFF', fill: '666666' })]
+                    rows: [row(['Scheda confronto'].concat(list.map(function (o) { return o.name; })), { head: true, bold: true, size: 10, color: 'FFFFFF', fill: '666666' })]
                         .concat(offerRows(list).map(function (cells) { return row(cells, { size: 10, fill: 'EFEFEF' }); }))
                         .concat(offerTotals(list).map(function (cells) { return row(cells, { size: 9.5, color: '6E6E6E', label: '6C7A89' }); }))
                         .concat([row(['TOTALE'].concat(list.map(function (o) { return fmtEuro(o.totals.total); })), { bold: true, size: 13, first: 9, color: '282828', label: '6C7A89', fill: 'EFEFEF' })])
@@ -4996,7 +5106,7 @@
             put(['DATA DI EMISSIONE'], LABEL);
             put([q.date]);
             r++;
-            put([''].concat(list.map(function (o) { return o.name; })), { bold: true, color: { argb: 'FFFFFFFF' } }, 'FF666666');
+            put(['Scheda confronto'].concat(list.map(function (o) { return o.name; })), { bold: true, color: { argb: 'FFFFFFFF' } }, 'FF666666');
             offerRows(list).forEach(function (cells) { put(cells, null, 'FFEFEFEF'); });
             r++;
             var totals = offerTotals(list), first = r;
@@ -5209,13 +5319,15 @@
         }
 
         function buildConfigFile() {
-            return onMain(readConfigFile);
+            var file = onMain(readConfigFile);
+            if (offers) file.summary.offers = offers.info.map(function (o, i) { return { name: offers.names[i], total: o ? o.total : 0 }; });
+            return file;
         }
 
         function readSummary() {
             var pkg = getPackageType(), items = getQuoteItems(), m = getMarginData();
             return {
-                packageName: offers ? 'Tre offerte' : pkg ? PKG_INFO[pkg].name : null,
+                packageName: offers ? 'Tre prezzi' : pkg ? PKG_INFO[pkg].name : null,
                 total: items.length ? round2(getQuoteTotals(items).total) : 0,
                 hours: getHours(),
                 hourlyRate: m && m.rate !== null ? round2(m.rate) : null
@@ -5252,6 +5364,10 @@
 
         function applyState(s) {
             restoringConfig = true;
+            writingPrice = false;
+            listBefore = 0;
+            var picked = s.options || {};
+            withoutArea = { blog: !picked.userArea && !!picked.blog, appointments: !picked.userArea && !!picked.appointments };
             try {
                 var target = s.package && PKG_INFO[s.package] ? s.package : null;
                 packages.forEach(function (p) {
@@ -5362,6 +5478,7 @@
         }
 
         function refreshConfigStatus() {
+            renderCardLink();
             configStatusEl.classList.remove('dirty', 'saved');
             // Un preventivo salvato tiene prezzi, ore e costi del suo giorno: si dice, e si aggiorna solo con un clic
             var outdated = !!frozenListino && (pricesDiffer(frozenListino, activeListino)
@@ -5391,7 +5508,7 @@
         function configBaseName() {
             var s = getConfigState();
             var parts = [s.client.name || 'Senza cliente'];
-            if (offers) parts.push('Tre offerte');
+            if (offers) parts.push('Tre prezzi');
             else if (s.package) parts.push(PKG_INFO[s.package].name);
             parts.push(s.quote.date || todayIso());
             return parts.join(' - ').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim();
@@ -5517,10 +5634,32 @@
 
         /* --- Azioni --- */
 
-        function getLinkedQuote() {
+        function quoteInCard() {
             var host = window.__CRM_HOST;
             if (!host || !host.getLinkedQuote || clientChangedSinceSave()) return null;
-            var linked = host.getLinkedQuote(crmLink, currentConfigName);
+            return host.getLinkedQuote(crmLink, currentConfigName);
+        }
+
+        function renderCardLink() {
+            var linked = quoteInCard();
+            var changed = !!linked && JSON.stringify(linked.state) !== snapshot();
+            var update = document.getElementById('crmUpdate'), note = document.getElementById('cardLink');
+            document.getElementById('crmAttach').hidden = !!linked;
+            document.getElementById('crmAttachNew').hidden = !linked;
+            update.hidden = note.hidden = !linked;
+            if (!linked) return;
+            update.disabled = !changed;
+            update.textContent = changed ? 'Aggiorna la scheda' : 'Scheda aggiornata ✓';
+            note.classList.toggle('changed', changed);
+            var items = offers ? [] : getQuoteItems();
+            var now = items.length ? round2(getQuoteTotals(items).total) : 0;
+            note.textContent = !changed ? 'È uguale a quello nella scheda di ' + linked.name + '.'
+                : offers ? 'La scheda di ' + linked.name + ' ha ancora le offerte di prima. Le aggiorni tutte e tre insieme.'
+                : 'La scheda di ' + linked.name + ' ha ancora quello di prima' + (now && Math.abs(now - linked.total) > 0.009 ? ': ' + fmtEuro(linked.total) + ', qui ' + fmtEuro(now) : '') + '.';
+        }
+
+        function getLinkedQuote() {
+            var linked = quoteInCard();
             if (!linked) return null;
             var total = mainTotal();
             return Math.abs(total - linked.total) < 0.01 && JSON.stringify(linked.state) === snapshot() ? null : linked;
@@ -5536,7 +5675,7 @@
             document.getElementById('saveAsk').textContent = linked
                 ? 'Questo preventivo è nella scheda di «' + linked.name + '»' + (Math.abs(linked.total - mainTotal()) < 0.01 ? ' e l’hai modificato.' : ': ' + fmtEuro(linked.total) + ' → ' + fmtEuro(mainTotal()) + '.')
                     + (linked.accepted ? ' Attenzione: il cliente l’ha già accettato.' : '')
-                    + (linked.hasFile ? ' Aggiornandolo si crea anche il PDF nuovo; quello di prima resta in Pagamenti.' : '')
+                    + (linked.hasFile ? ' Il PDF nuovo prende il posto di quello di prima.' : '')
                 : clientChangedSinceSave()
                 ? 'Il cliente è cambiato: prima era «' + before + '». Se sostituisci, quel preventivo va perso.'
                 : 'Hai modificato «' + currentConfigName.replace(/\.json$/i, '') + '». Vuoi tenere anche la versione di prima?';
@@ -5567,13 +5706,14 @@
                 .then(function (dir) {
                     if (!dir) {
                         refreshConfigStatus();
+                        if (mode === 'update') configStatusEl.textContent = 'Scheda non aggiornata: manca la cartella dei preventivi.';
                         return null;
                     }
                     var mine = !!currentConfigName && savedHere && !clientChangedSinceSave();
                     var same = !!currentConfigName && !hasUnsavedChanges();
-                    var linked = mode ? null : getLinkedQuote();
+                    var linked = mode === 'update' ? quoteInCard() : mode ? null : getLinkedQuote();
                     var update = false;
-                    var choice = linked ? askSave(linked) : mode === 'new' || !currentConfigName ? 'new' : mode === 'replace' || mine || same ? 'replace' : mode === 'auto' ? 'new' : askSave();
+                    var choice = mode === 'update' && linked ? 'update' : linked ? askSave(linked) : mode === 'new' || !currentConfigName ? 'new' : mode === 'replace' || mine || same ? 'replace' : mode === 'auto' ? 'new' : askSave();
                     return Promise.resolve(choice).then(function (answer) {
                         if (!answer) return null;
                         update = answer === 'update';
@@ -5750,6 +5890,15 @@
             return b;
         }
 
+        function priceChip(name, total) {
+            var chip = document.createElement('span');
+            var price = document.createElement('b');
+            price.textContent = shortEuro(num(total));
+            chip.appendChild(price);
+            chip.appendChild(document.createTextNode(name));
+            return chip;
+        }
+
         function renderConfigList() {
             var term = configSearchInput.value.trim().toLowerCase();
             var entries = configEntries.filter(function (e) {
@@ -5777,24 +5926,33 @@
                 title.className = 'config-item-name';
                 var meta = document.createElement('div');
                 meta.className = 'config-item-meta';
+                var row = null;
 
                 if (entry.valid) {
                     var st = entry.data.state;
                     var sum = entry.data.summary || {};
                     title.textContent = (st.client && st.client.name) || 'Senza cliente';
-                    meta.textContent = [
+                    var three = Array.isArray(sum.offers) ? sum.offers : null;
+                    if (three) {
+                        row = document.createElement('div');
+                        row.className = 'three-prices';
+                        three.forEach(function (o) { row.appendChild(priceChip(o.name, o.total)); });
+                    }
+                    meta.textContent = (three ? ['Un preventivo, tre prezzi'] : [
                         sum.packageName || 'nessun pacchetto',
                         typeof sum.total === 'number' ? fmtEuro(sum.total) : null,
                         typeof sum.hours === 'number' ? fmtHours(sum.hours) : null,
-                        typeof sum.hourlyRate === 'number' ? fmtEuro(sum.hourlyRate) + '/h netti' : null,
+                        typeof sum.hourlyRate === 'number' ? fmtEuro(sum.hourlyRate) + '/h netti' : null
+                    ]).concat([
                         'salvato ' + formatSavedAt(entry.data.savedAt)
-                    ].filter(Boolean).join(' · ') + (entry.name === currentConfigName ? ' · aperto ora' : '') + '\n' + entry.name;
+                    ]).filter(Boolean).join(' · ') + (entry.name === currentConfigName ? ' · aperto ora' : '') + '\n' + entry.name;
                     meta.style.whiteSpace = 'pre-line';
                 } else {
                     title.textContent = entry.name;
                     meta.textContent = 'File non riconosciuto (non è un preventivo del calcolatore)';
                 }
                 info.appendChild(title);
+                if (row) info.appendChild(row);
                 info.appendChild(meta);
 
                 var actions = document.createElement('div');
@@ -6078,13 +6236,19 @@
             pdf: { folder: 'documenti', lib: 'jspdf', name: function (q) { return quoteFileName(q, 'pdf'); }, build: buildPdf },
             docx: { folder: 'documenti', lib: 'docx', name: function (q) { return quoteFileName(q, 'docx'); }, build: buildDocx },
             xlsx: { folder: 'documenti', lib: 'exceljs', name: function (q) { return quoteFileName(q, 'xlsx'); }, build: buildXlsx },
+            singles: {
+                folder: 'prezzi singoli', lib: 'jspdf', only: function () { return !!offers; },
+                files: function () {
+                    return eachOffer(function (i) {
+                        var one = getQuoteData();
+                        return { name: (i + 1) + ' - ' + (offers.names[i].replace(/[\\/:*?"<>|]+/g, '').trim() || 'Offerta') + ' - ' + quoteFileName(one, 'pdf'), quote: one };
+                    });
+                }
+            },
             txt: {
                 folder: 'config',
                 name: function () { return onMain(buildInternalTxt).filename; },
-                build: function () {
-                    var texts = eachOffer(function (i) { return (offers ? 'OFFERTA: ' + offers.names[i] + '\n\n' : '') + buildInternalTxt().text; });
-                    return new Blob([texts.join('\n\n\n')], { type: 'text/plain;charset=utf-8' });
-                }
+                build: function () { return new Blob([internalText()], { type: 'text/plain;charset=utf-8' }); }
             },
             json: {
                 folder: 'config',
@@ -6099,9 +6263,18 @@
             return keys;
         }
 
+        function usable(key) {
+            return !BUNDLE_ITEMS[key].only || BUNDLE_ITEMS[key].only();
+        }
+
         function renderBundlePreview() {
             var q = getDocument();
-            var keys = getBundleSelection();
+            var keys = getBundleSelection().filter(usable);
+            var three = document.getElementById('bundleThree');
+            document.getElementById('bundleSingles').hidden = three.hidden = !offers || !q;
+            document.getElementById('bundleThreeRow').textContent = '';
+            document.querySelectorAll('.bundle-doc').forEach(function (el) { el.textContent = offers ? 'Scheda confronto' : 'Preventivo'; });
+            if (offers && q) q.offers.forEach(function (o) { document.getElementById('bundleThreeRow').appendChild(priceChip(o.name, o.totals.total)); });
             var preview = document.getElementById('bundlePreview');
             var warning = document.getElementById('bundleWarning');
             if (!q) {
@@ -6110,11 +6283,13 @@
                 return;
             }
             var lines = [bundleFolderName(q) + '/'];
-            ['documenti', 'config'].forEach(function (folder) {
+            ['documenti', 'prezzi singoli', 'config'].forEach(function (folder) {
                 var inFolder = keys.filter(function (k) { return BUNDLE_ITEMS[k].folder === folder; });
                 if (!inFolder.length) return;
                 lines.push('  ' + folder + '/');
-                inFolder.forEach(function (k) { lines.push('    ' + BUNDLE_ITEMS[k].name(q)); });
+                inFolder.forEach(function (k) {
+                    (BUNDLE_ITEMS[k].files ? BUNDLE_ITEMS[k].files().map(function (f) { return f.name; }) : [BUNDLE_ITEMS[k].name(q)]).forEach(function (name) { lines.push('    ' + name); });
+                });
             });
             preview.textContent = keys.length ? lines.join('\n') : 'Nessun file selezionato.';
             warning.hidden = !!q.client;
@@ -6143,8 +6318,20 @@
                 .then(function (blob) { return { folder: item.folder, name: item.name(q), blob: blob }; });
         }
 
+        function buildBundleFiles(key, q) {
+            var item = BUNDLE_ITEMS[key];
+            if (!item.files) return buildBundleFile(key, q).then(function (f) { return [f]; });
+            return loadLib(item.lib).then(function () {
+                return item.files().reduce(function (p, f) {
+                    return p.then(function (done) {
+                        return Promise.resolve(buildPdf(f.quote)).then(function (blob) { return done.concat([{ folder: item.folder, name: f.name, blob: blob }]); });
+                    });
+                }, Promise.resolve([]));
+            });
+        }
+
         function createBundle() {
-            var keys = getBundleSelection();
+            var keys = getBundleSelection().filter(usable);
             var q = getDocument();
             if (!q) {
                 bundleStatus.textContent = 'Seleziona prima un pacchetto nel calcolatore.';
@@ -6159,8 +6346,8 @@
             if (!FS_SUPPORTED) {
                 bundleStatus.textContent = 'Preparo i file…';
                 keys.reduce(function (p, key) {
-                    return p.then(function () { return buildBundleFile(key, q); })
-                        .then(function (f) { downloadBlob(f.blob, f.name); });
+                    return p.then(function () { return buildBundleFiles(key, q); })
+                        .then(function (files) { files.forEach(function (f) { downloadBlob(f.blob, f.name); }); });
                 }, Promise.resolve()).then(function () {
                     bundleStatus.textContent = 'Questo browser non può creare cartelle: ho scaricato i file singolarmente.';
                 }).catch(function (err) {
@@ -6181,14 +6368,17 @@
                             var subDirs = {};
                             var written = 0;
                             return keys.reduce(function (p, key) {
-                                return p.then(function () { return buildBundleFile(key, q); })
-                                    .then(function (f) {
-                                        if (!subDirs[f.folder]) subDirs[f.folder] = bundleDir.getDirectoryHandle(f.folder, { create: true });
-                                        return subDirs[f.folder].then(function (dir) { return writeBlob(dir, f.name, f.blob); });
-                                    })
-                                    .then(function () {
-                                        written++;
-                                        bundleStatus.textContent = 'Scritti ' + written + ' di ' + keys.length + ' file…';
+                                return p.then(function () { return buildBundleFiles(key, q); })
+                                    .then(function (files) {
+                                        return files.reduce(function (before, f) {
+                                            if (!subDirs[f.folder]) subDirs[f.folder] = bundleDir.getDirectoryHandle(f.folder, { create: true });
+                                            return before.then(function () { return subDirs[f.folder]; })
+                                                .then(function (dir) { return writeBlob(dir, f.name, f.blob); })
+                                                .then(function () {
+                                                    written++;
+                                                    bundleStatus.textContent = 'Scritti ' + written + ' file…';
+                                                });
+                                        }, Promise.resolve());
                                     });
                             }, Promise.resolve()).then(function () {
                                 bundleStatus.textContent = '✓ Creata «' + folderName + '» in «' + parent.name + '» con ' + written + ' file.';
@@ -6212,13 +6402,13 @@
         try {
             var savedBundle = JSON.parse(localStorage.getItem(BUNDLE_SELECTION_KEY) || 'null');
             if (Array.isArray(savedBundle)) {
-                bundleCheckboxes.forEach(function (cb) { cb.checked = savedBundle.indexOf(cb.dataset.bundle) !== -1; });
+                bundleCheckboxes.forEach(function (cb) { cb.checked = savedBundle.indexOf(cb.dataset.bundle) !== -1 || cb.dataset.bundle === 'singles' && savedBundle.indexOf('no-singles') < 0; });
             }
         } catch (e) { }
 
         bundleCheckboxes.forEach(function (cb) {
             cb.addEventListener('change', function () {
-                try { localStorage.setItem(BUNDLE_SELECTION_KEY, JSON.stringify(getBundleSelection())); } catch (e) { }
+                try { localStorage.setItem(BUNDLE_SELECTION_KEY, JSON.stringify(getBundleSelection().concat(getBundleSelection().indexOf('singles') < 0 ? ['no-singles'] : []))); } catch (e) { }
                 renderBundlePreview();
             });
         });
@@ -6359,12 +6549,19 @@
                 refreshConfigStatus();
             },
             // Apre una configurazione arrivata dal CRM (es. dalla scheda cliente)
-            setLink: function (link) { crmLink = link || null; },
-            openConfig: function (data, name, label, link) {
+            setLink: function (link) { crmLink = link || null; renderCardLink(); },
+            refreshLink: renderCardLink,
+            openConfig: function (data, name, label, link, offer) {
                 if (!isValidConfig(data)) return false;
                 if (!confirmDiscard()) return false;
                 openConfigData(data, name || null);
                 crmLink = link || null;
+                if (offers && offers.states[offer] && offer !== offers.active) {
+                    captureOffer();
+                    showOffer(offer);
+                    renderOffers();
+                }
+                renderCardLink();
                 if (!name) configStatusEl.textContent = 'Aperto dal CRM' + (label ? ': ' + label : '') + ' (non ancora salvato nella cartella)'
                     + (openNotice ? '\n' + openNotice : '');
                 return true;
@@ -6372,13 +6569,19 @@
         };
 
         if (window.__CRM_HOST) {
-            var crmAttachBtn = document.getElementById('crmAttach');
-            crmAttachBtn.addEventListener('click', function () {
+            var sendToCustomer = function () {
                 if (!quoteReady()) {
                     configStatusEl.textContent = offers ? 'Scegli un pacchetto in ogni offerta.' : 'Scegli prima un pacchetto.';
                     return;
                 }
                 window.__CRM_HOST.attachToCustomer(buildCrmPayload());
+            };
+            document.getElementById('crmAttach').addEventListener('click', sendToCustomer);
+            document.getElementById('crmAttachNew').addEventListener('click', sendToCustomer);
+            document.getElementById('crmUpdate').addEventListener('click', function () {
+                var linked = quoteInCard();
+                if (!linked || linked.accepted && !confirm(linked.name + ' ha già accettato questo preventivo. Se lo aggiorno, il PDF accettato viene eliminato e sostituito da quello nuovo. Continuo?')) return;
+                saveConfig('update');
             });
             document.getElementById('openCosts').addEventListener('click', function () { window.__CRM_HOST.openSettings(); });
             document.getElementById('bundleCreate').textContent = 'Crea nella cartella del CRM';

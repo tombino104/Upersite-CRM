@@ -40,6 +40,9 @@ const EMPTY_OBJECT = {};
 const EMPTY_LIST = [];
 import FloatingDock from './components/FloatingDock';
 import { resolveDock } from './components/dockItems.js';
+import { TimerPill } from './components/WorkTimer';
+import { LONG_TIMER_HOURS, runningTimers, serverNow, stoppedTimer, timerHours, timerStart } from './utils/workTimer';
+import { formatHours } from './utils/timesheet';
 import { useCustomers, useInactivityTimeout, useSearch } from './hooks/useCustomers';
 import { exportData, importData, saveData, hasMasterPassword, triggerAutoBackup, SAVE_STATUS_EVENT, migrateQuotesToFolder, serverLogout } from './utils/storage';
 import { migrateCustomersToMarkdown, NOTES_FORMAT } from './utils/noteMarkdown';
@@ -367,6 +370,32 @@ export default function App() {
 
   // I clienti archiviati restano nei dati ma spariscono da viste, todo e statistiche attive
   const customers = useMemo(() => allCustomers.filter(c => !c.archivedAt), [allCustomers]);
+  const saveOutside = (id, updates) => {
+    updateCustomer(id, updates);
+    window.dispatchEvent(new CustomEvent(CUSTOMER_EXTERNAL_UPDATE, { detail: { id, updates } }));
+  };
+  const stopTimer = async (id, description) => {
+    const customer = allCustomers.find(c => c.id === id);
+    if (!timerStart(customer)) return true;
+    const now = await serverNow();
+    const hours = timerHours(timerStart(customer), now);
+    if (hours >= LONG_TIMER_HOURS && !window.confirm(`Il timer di ${customer.name} va da ${formatHours(hours)}. Segno tutte queste ore? Puoi correggerle dopo.`)) return false;
+    saveOutside(id, stoppedTimer(description === undefined ? customer : { ...customer, workTimer: { ...customer.workTimer, description } }, now));
+    return true;
+  };
+  const workTimer = {
+    start: async id => {
+      for (const other of runningTimers(allCustomers)) if (!await stopTimer(other.id)) return;
+      saveOutside(id, { workTimer: { startedAt: new Date(await serverNow()).toISOString() } });
+    },
+    stop: stopTimer,
+    describe: (id, description) => {
+      const customer = allCustomers.find(c => c.id === id);
+      if (timerStart(customer) && (customer.workTimer.description || '') !== description) saveOutside(id, { workTimer: { ...customer.workTimer, description } });
+    },
+    discard: id => saveOutside(id, { workTimer: null }),
+    busyWith: id => runningTimers(allCustomers).find(c => c.id !== id)?.name || '',
+  };
 
   // Un monitor UptimeRobot appartiene a un solo cliente (customerId null = scollega).
   // Aggiornamento funzionale: più collegamenti di fila ("Collega tutti") si sommano.
@@ -468,7 +497,7 @@ export default function App() {
   const openInCalculator = useCallback((customer, full = false) => {
     const cc = customer?.calcConfig;
     if (!full && !cc?.config && quoteStartsQuick && customers.some(c => c.id === customer?.id)) { setQuickQuote({ customer }); return; }
-    if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name, link: cc.id || cc.attachedAt ? { customerId: customer.id, quoteId: calcQuoteId(cc) } : null });
+    if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name, link: cc.id || cc.attachedAt ? { customerId: customer.id, quoteId: calcQuoteId(cc) } : null, offer: customer.openOffer });
     else if (customer) setCalcRequest({ client: quoteClient(customer) });
     setShowCalculator(true);
   }, [customers, quoteStartsQuick]);
@@ -820,6 +849,7 @@ export default function App() {
       <>
         <MobileView customers={customers} unreadMail={mailAlerts.unread} onOpenMail={() => openMailOf(null)} onOpenFull={() => choosePhoneFull(true)} />
         {mailWindow}
+        <TimerPill customers={allCustomers} onStop={stopTimer} onOpen={c => { choosePhoneFull(true); setSelectedCustomer(c); }} />
         <FileViewer />
       </>
     );
@@ -827,6 +857,7 @@ export default function App() {
 
   return (
     <div className="app-layout">
+      <TimerPill customers={allCustomers} onStop={stopTimer} onOpen={setSelectedCustomer} />
       {isPhone && (
         <button onClick={() => choosePhoneFull(false)} style={{
           display: 'block', width: '100%', padding: '6px 12px', border: 'none', borderBottom: '1px solid var(--border-light)',
@@ -1175,6 +1206,8 @@ export default function App() {
           onClose={() => { setSelectedCustomer(null); setShowNew(false); setNewCardId(null); setDetailTab(null); }}
           initialTab={detailTab}
           onOpenMail={(tab, customerId = null) => { setMailCustomer(customerId); setMailTab(tab || 'inbox'); }}
+          onSendQuote={(id, fileId) => openMailOf(id, `quote:${fileId}`)}
+          timer={workTimer}
           onOpenInCalculator={openInCalculator}
           onOpenMap={placeId => { setMapFocusId(placeId); setShowMap(true); }}
         />
@@ -1335,6 +1368,7 @@ export default function App() {
           <WorkStatsModal
             customers={allCustomers}
             prefs={settings.roi || EMPTY_OBJECT}
+            ownId={userProfile?.id ?? null}
             onOpenCustomer={c => { setShowStats(false); setSelectedCustomer(c); }}
             onClose={closeStats}
           />

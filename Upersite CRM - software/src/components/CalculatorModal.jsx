@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { addCalcQuote, calcQuoteTotal, calcQuotes, findCalcQuote, linkQuoteFiles, offerIndex, updateCalcQuote } from '../utils/calcQuotes';
-import { calcConfigFrom, saveQuoteFile } from '../utils/quickQuote';
+import { addCalcQuote, calcQuoteTotal, calcQuotes, filesOfQuote, findCalcQuote, linkQuoteFiles, offerIndex, updateCalcQuote } from '../utils/calcQuotes';
+import { calcConfigFrom, filesWithoutQuote, saveQuoteFile } from '../utils/quickQuote';
 import { getActiveListino, CALC_PACKAGE_NAMES } from '../utils/calcListino';
 import { getCalcCosts, getWorks, calcSettingsFromBackup } from '../utils/calcCosts';
 
@@ -91,15 +91,14 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                 const found = findCalcQuote(customersRef.current, link);
                 const payload = api?.getPayload();
                 if (!found || !payload) throw new Error('il preventivo non è più nella scheda');
-                const ids = [found.quote.quoteFileId, ...(found.quote.quoteFileIds || [])];
-                const old = (found.customer.files || []).filter(f => ids.includes(f.id));
+                const old = filesOfQuote(found.customer, found.quote);
                 const added = [];
                 for (const kind of ['pdf', 'docx']) {
                     if (old.some(f => f.name.toLowerCase().endsWith(`.${kind}`))) added.push(await saveQuoteFile(api, kind, found.customer.name));
                 }
                 const latest = customersRef.current.find(c => c.id === link.customerId) || found.customer;
-                const updates = updateCalcQuote(latest, link.quoteId, calcConfigFrom(payload));
-                if (added.length) Object.assign(updates, linkQuoteFiles({ ...latest, ...updates }, link.quoteId, added), { files: [...(latest.files || []), ...added] });
+                const updates = { ...updateCalcQuote(latest, link.quoteId, calcConfigFrom(payload)), files: [...await filesWithoutQuote(latest, found.quote), ...added] };
+                if (added.length) Object.assign(updates, linkQuoteFiles({ ...latest, ...updates }, link.quoteId, added));
                 updateCustomer(link.customerId, updates);
                 notifyCustomerUpdate(link.customerId, updates);
             },
@@ -120,6 +119,8 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
         };
     }, [updateSettings, updateCustomer, onOpenSettings]);
 
+    useEffect(() => { if (open) apiRef.current?.refreshLink(); }, [customers, open]);
+
     // Richiesta dalla scheda cliente: "Apri nel calcolatore"
     useEffect(() => {
         if (!request || !open) return;
@@ -127,7 +128,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
         const tryOpen = () => {
             if (cancelled) return;
             if (!apiRef.current) { setTimeout(tryOpen, 150); return; }
-            if (request.config) apiRef.current.openConfig(request.config, request.configName, request.label, request.link);
+            if (request.config) apiRef.current.openConfig(request.config, request.configName, request.label, request.link, request.offer);
             else apiRef.current.openBlank(request.client);
             onRequestDone();
         };
@@ -309,8 +310,14 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
     const quoteId = useRef(null);
     const [updated, setUpdated] = useState(false);
     const twin = customer ? findCalcQuote([customer], initialPayload.link, initialPayload.configName)?.quote : null;
-    const updating = !!twin && choice === 'update';
-    const twinAccepted = !!twin && (customer.files || []).some(f => f.id === twin.quoteFileId && f.quoteStatus === 'accepted');
+    const target = already.find(q => q.id === choice) || null;
+    const updating = !!target;
+    const options = twin ? [twin, ...already.filter(q => q.id !== twin.id)] : already;
+    const isAccepted = quote => filesOfQuote(customer, quote).some(f => f.quoteStatus === 'accepted');
+    const labelOf = quote => [
+        quote.offers ? `tre prezzi, ${quote.offers.map(o => money(o.quote?.totals?.total)).join(' / ')}` : `${CALC_PACKAGE_NAMES[quote.config?.state?.package] || 'Preventivo'}, ${money(calcQuoteTotal(quote))}`,
+        quote.attachedAt && new Date(quote.attachedAt).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }),
+    ].filter(Boolean).join(' · ');
     const pkg = payload.config.state.package;
     const margin = payload.margin;
     const level = !margin || margin.rate == null ? '' : margin.rate >= margin.target ? 'good' : margin.rate >= margin.target * 0.8 ? 'warn' : 'bad';
@@ -335,13 +342,13 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
             let data = payload;
             if (saveFile && api) {
                 const taken = already.some(q => q.configName && q.configName === payload.configName);
-                await api.saveConfig(updating ? 'replace' : taken ? 'new' : 'auto');
+                await api.saveConfig(target && target.id === twin?.id ? 'replace' : taken ? 'new' : 'auto');
                 data = api.getPayload() || payload;
                 setPayload(data);
             }
             const calcConfig = calcConfigFrom(data);
-            const updates = updating ? updateCalcQuote(customer, twin.id, calcConfig) : addCalcQuote(customer, calcConfig, asMain);
-            quoteId.current = updating ? twin.id : calcConfig.id;
+            const updates = updating ? { ...updateCalcQuote(customer, target.id, calcConfig), files: await filesWithoutQuote(customer, target) } : addCalcQuote(customer, calcConfig, asMain);
+            quoteId.current = updating ? target.id : calcConfig.id;
             setUpdated(updating);
             api?.setLink({ customerId: customer.id, quoteId: quoteId.current });
             updateCustomer(customer.id, updates);
@@ -413,7 +420,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
 
                 <div className="ca-summary">
                     <div className="ca-summary-top">
-                        <span className="ca-pkg">{payload.offers ? 'Tre offerte' : pkg ? `Pacchetto ${CALC_PACKAGE_NAMES[pkg]}` : 'Nessun pacchetto'}</span>
+                        <span className="ca-pkg">{payload.offers ? 'Un preventivo, tre prezzi' : pkg ? `Pacchetto ${CALC_PACKAGE_NAMES[pkg]}` : 'Nessun pacchetto'}</span>
                         {payload.quote.client && <span className="ca-client">per {payload.quote.client}</span>}
                     </div>
                     {payload.offers && <div className="ca-offers">{payload.offers.map(o => <span key={o.name}>{o.name} <b>{money(o.quote.totals.total)}</b></span>)}</div>}
@@ -471,25 +478,23 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
 
                             {customer && (
                                 <div className="ca-options">
-                                    {twin && (
-                                        <div className="ca-twin" role="radiogroup" aria-label="Questo preventivo è già nella scheda">
-                                            <div className="ca-question">Questo preventivo è già nella scheda. Cosa faccio?</div>
-                                            <button type="button" role="radio" aria-checked={updating} className={`ca-choice ${updating ? 'on' : ''}`} onClick={() => setChoice('update')}>
-                                                <b>Aggiorna quello che c’è già</b>
-                                                <span>{money(calcQuoteTotal(twin))} → {money(newAmount)}{twinAccepted && ' · il cliente l’ha già accettato'}</span>
-                                            </button>
-                                            <button type="button" role="radio" aria-checked={choice === 'new'} className={`ca-choice ${choice === 'new' ? 'on' : ''}`} onClick={() => setChoice('new')}>
+                                    {options.length > 0 && (
+                                        <div className="ca-twin" role="radiogroup" aria-label="Preventivi già nella scheda">
+                                            <div className="ca-question">{twin ? 'Questo preventivo è già nella scheda. Cosa faccio?' : 'Nella scheda c’è già un preventivo. Cosa faccio?'}</div>
+                                            {options.map(quote => (
+                                                <button key={quote.id} type="button" role="radio" aria-checked={choice === quote.id} className={`ca-choice ${choice === quote.id ? 'on' : ''}`} onClick={() => setChoice(quote.id)}>
+                                                    <b>{quote.id === twin?.id ? 'Aggiorna quello che c’è già' : 'Sostituisci'}</b>
+                                                    <span>{labelOf(quote)}</span>
+                                                    <span>{isAccepted(quote) ? 'Attenzione: il cliente l’ha già accettato. ' : ''}{filesOfQuote(customer, quote).length > 0 && 'I suoi PDF e Word vengono eliminati'}</span>
+                                                </button>
+                                            ))}
+                                            <button type="button" role="radio" aria-checked={!updating && (!twin || choice === 'new')} className={`ca-choice ${!updating && (!twin || choice === 'new') ? 'on' : ''}`} onClick={() => setChoice('new')}>
                                                 <b>Aggiungilo come nuovo</b>
-                                                <span>Quello di prima resta com’è</span>
+                                                <span>{already.length === 1 ? 'Quello di prima resta com’è' : 'Quelli di prima restano come sono'}</span>
                                             </button>
                                         </div>
                                     )}
-                                    {already.length > 0 && !twin && (
-                                        <div className="ca-note ok">
-                                            {already.length === 1 ? 'Il preventivo che c’è già resta' : `I ${already.length} preventivi che ci sono già restano`} nella scheda.
-                                        </div>
-                                    )}
-                                    {(!twin || choice === 'new') && <Toggle checked={asMain} onChange={setMainChoice} title={already.length ? 'Usa questo come preventivo principale' : "Aggiorna l'importo del preventivo"}>
+                                    {!updating && (!twin || choice === 'new') && <Toggle checked={asMain} onChange={setMainChoice} title={already.length ? 'Usa questo come preventivo principale' : "Aggiorna l'importo del preventivo"}>
                                         {!asMain ? <>L&apos;importo del cliente resta <strong>{money(oldAmount)}</strong></>
                                             : oldAmount > 0 && Math.abs(oldAmount - newAmount) > 0.009
                                                 ? <>Importo: {money(oldAmount)} → <strong>{money(newAmount)}</strong></>
@@ -509,7 +514,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                             <span className="ca-foot-hint">{customer ? <>Scelto: <strong>{customer.name}</strong></> : 'Scegli un cliente dall\'elenco'}</span>
                             <button className="btn btn-secondary" onClick={onClose} disabled={busy}>Annulla</button>
                             <button className="btn btn-primary" onClick={confirmAttach} disabled={!customer || busy || (!!twin && !choice)}>
-                                {busy ? 'Salvo…' : updating ? 'Aggiorna →' : 'Aggiungi al cliente →'}
+                                {busy ? 'Salvo…' : !updating ? 'Aggiungi al cliente →' : target.id === twin?.id ? 'Aggiorna →' : 'Sostituisci →'}
                             </button>
                         </div>
                     </>
@@ -519,22 +524,22 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                     <>
                         <div className="ca-body">
                             <div className="ca-note ok">{payload.offers
-                                ? <>✓ Tutte e tre le offerte sono nella scheda di <strong>{customer?.name}</strong>: le trovi nella tab Configurazione, una casella per una.</>
+                                ? <>✓ Il preventivo con i tre prezzi è nella scheda di <strong>{customer?.name}</strong>: nella tab Configurazione li trovi raggruppati.</>
                                 : <>✓ Preventivo {updated ? 'aggiornato nella scheda di' : 'aggiunto a'} <strong>{customer?.name}</strong>: lo trovi nella tab Configurazione.</>}</div>
                             <div className="ca-question">Vuoi allegare anche il preventivo al cliente?</div>
                             <div className="ca-docs">
                                 <button className={`ca-doc ${withPdf ? 'on' : ''}`} onClick={() => setWithPdf(v => !v)}>
                                     <span className="ca-doc-icon pdf">PDF</span>
-                                    <span className="ca-doc-name">Preventivo PDF</span>
+                                    <span className="ca-doc-name">{payload.offers ? 'Scheda confronto PDF' : 'Preventivo PDF'}</span>
                                     <span className="ca-doc-check">{withPdf ? '✓' : ''}</span>
                                 </button>
                                 <button className={`ca-doc ${withDocx ? 'on' : ''}`} onClick={() => setWithDocx(v => !v)}>
                                     <span className="ca-doc-icon docx">DOC</span>
-                                    <span className="ca-doc-name">Preventivo Word</span>
+                                    <span className="ca-doc-name">{payload.offers ? 'Scheda confronto Word' : 'Preventivo Word'}</span>
                                     <span className="ca-doc-check">{withDocx ? '✓' : ''}</span>
                                 </button>
                             </div>
-                            <div className="ca-hint">Va tra i preventivi del cliente (tab Pagamenti) con stato «In attesa».{updated && ' Il PDF di prima resta, ma ha ancora il prezzo vecchio.'}</div>
+                            <div className="ca-hint">Va tra i preventivi del cliente (tab Pagamenti) con stato «In attesa».{updated && ' I documenti di prima non ci sono più.'}</div>
                             {error && <div className="ca-note error">{error}</div>}
                         </div>
                         <div className="ca-foot">
@@ -563,7 +568,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                             <span className="ca-foot-hint" />
                             <button className="btn btn-secondary" onClick={onClose}>Chiudi</button>
                             <button className={`btn ${doneFiles.length ? 'btn-secondary' : 'btn-primary'}`} onClick={() => onOpenCustomer(customer)}>Apri scheda</button>
-                            {doneFiles.length > 0 && <button className="btn btn-primary" onClick={() => onSendQuote(customer)}>Scrivi l&apos;email</button>}
+                            {doneFiles.length > 0 && <button className="btn btn-primary" onClick={() => onSendQuote(customer)}>{payload.offers ? 'Invia la scheda confronto' : <>Scrivi l&apos;email</>}</button>}
                         </div>
                     </>
                 )}
