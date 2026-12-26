@@ -18,7 +18,7 @@ import { formatHours } from '../utils/timesheet';
 import MonitorStatusBadge from './MonitorStatusBadge';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
 
-import { acceptedQuoteUpdates, calcQuotes, calcQuoteTotal, makeMainQuote, removeCalcQuote } from '../utils/calcQuotes';
+import { acceptedQuoteUpdates, calcQuotes, calcQuoteTotal, chooseOffer, makeMainQuote, offerIndex, removeCalcQuote } from '../utils/calcQuotes';
 import { SAVE_STATUS_EVENT, SERVER_CHANGES_EVENT } from '../utils/storage';
 import { applyOpsToCustomer, mergeValue, sameValue } from '../utils/engineMerge';
 import { CALC_PACKAGE_NAMES } from '../utils/calcListino';
@@ -3784,7 +3784,7 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
 
                             <b>{ccMoney(calcQuoteTotal(quote))}</b>
 
-                            <span>{CALC_PACKAGE_NAMES[quote.config?.state?.package] || 'Preventivo'}{quote.attachedAt && ` · ${new Date(quote.attachedAt).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}`}</span>
+                            <span>{quote.offers ? 'Tre offerte' : CALC_PACKAGE_NAMES[quote.config?.state?.package] || 'Preventivo'}{quote.attachedAt && ` · ${new Date(quote.attachedAt).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}`}</span>
 
                             {all.length > 1 && quote.main && <em>Principale</em>}
 
@@ -3818,6 +3818,18 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
 
             )}
 
+            {cc.offers && (
+                <div className="cc-offers" role="radiogroup" aria-label="Offerta scelta dal cliente">
+                    <span>Quale ha scelto il cliente? {cc.main && 'Importo e pacchetto seguono questa.'}</span>
+                    {cc.offers.map((offer, i) => (
+                        <button key={i} type="button" role="radio" aria-checked={i === offerIndex(cc)} className={`cc-quote${i === offerIndex(cc) ? ' on' : ''}`} onClick={() => { if (i !== offerIndex(cc)) apply(chooseOffer(form, cc.id, i)); }}>
+                            <b>{ccMoney(offer.quote?.totals?.total)}</b>
+                            <span>{offer.name}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
+
             <div className="cc-head">
                 <div>
                     <div className="cc-pkg">{pkg ? `Pacchetto ${CALC_PACKAGE_NAMES[pkg]}` : 'Nessun pacchetto'}{pages ? ` · ${pages} pagine` : ''}</div>
@@ -3828,7 +3840,7 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
                     </div>
                 </div>
                 <div className="cc-actions">
-                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: cc })} title="Apre questo preventivo nel calcolatore: se lo modifichi e lo riaggiungi al cliente, questo resta">🧮 Apri nel calcolatore</button>}
+                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: cc })} title="Apre questo preventivo nel calcolatore: se lo modifichi e lo salvi, ti chiede se aggiornare anche la scheda">🧮 Apri nel calcolatore</button>}
                     <button className="btn btn-secondary btn-sm" onClick={downloadJson}>⬇ JSON</button>
                 </div>
             </div>
@@ -3923,6 +3935,9 @@ const CC_CSS = `
 @media (max-width: 600px) { .cc-new { order: -1; } }
 .cc-other { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-input); font-size: 0.82rem; }
 .cc-other > span { flex: 1 1 200px; color: var(--text-secondary); }
+.cc-offers { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.cc-offers > span { flex: 1 0 100%; font-size: 0.82rem; color: var(--text-secondary); }
+.cc-offers .cc-quote { flex: 1 1 90px; min-width: 0; }
 .cc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .cc-pkg { font-size: 1.1rem; font-weight: 800; color: var(--text-primary); }
 .cc-meta { font-size: 0.8rem; color: var(--text-tertiary); margin-top: 2px; }

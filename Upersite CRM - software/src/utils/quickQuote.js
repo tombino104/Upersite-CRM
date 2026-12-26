@@ -36,7 +36,7 @@ export const quoteTotal = (payload) => Math.round((Number(payload.quote.totals.t
 
 export const calcConfigFrom = (payload, quoteFileId = null) => ({
     id: generateId(), attachedAt: new Date().toISOString(), configName: payload.configName || null, config: payload.config,
-    quote: payload.quote, hours: payload.hours, margin: payload.margin, quoteFileId, ...(quoteFileId ? { quoteFileIds: [quoteFileId] } : {}),
+    quote: payload.quote, hours: payload.hours, margin: payload.margin, offers: payload.offers, quoteFileId, ...(quoteFileId ? { quoteFileIds: [quoteFileId] } : {}),
 });
 
 // Genera il file (pdf o docx) e lo mette nella cartella Preventivi: restituisce la voce per customer.files

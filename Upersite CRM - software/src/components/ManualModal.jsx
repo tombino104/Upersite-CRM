@@ -100,24 +100,37 @@ Il pulsante arancione apre il calcolatore a tutto schermo. A sinistra scegli, a 
 - Le ore per il costo orario dello studio, più le spese, sono i **costi interni**: si aggiungono al prezzo e il cliente non li vede.
 - «Ti resta» è il guadagno per ora, tolti costi e tasse. È rosso quando è sotto il tuo minimo.
 
-### Prezzo finale, sconto e arrotondamento
-- **Prezzo finale**: scrivi tu la cifra e il preventivo si adegua. Con «Torna al prezzo calcolato» la togli. Con l'IVA, è il prezzo senza IVA.
-- **Sconto** in € o in %: si vede nel preventivo, con il motivo se lo scrivi.
-- **Arrotonda il prezzo**: all'euro, ai 5, 10, 50 o 100 €. Resta scelto anche per i preventivi nuovi.
-- Il ritocco a mano e l'arrotondamento il cliente non li vede: finiscono nella voce del pacchetto. Se il prezzo è così basso che il pacchetto andrebbe sotto zero, la differenza esce come sconto.
+### Il prezzo in quattro passaggi
+Ogni passaggio parte dal risultato di quello prima. Quelli che non ti servono li lasci vuoti.
 
-### Effetto esca (solo per te)
-Ti aiuta a scegliere i prezzi, come i popcorn al cinema. **Non aggiunge niente al preventivo.**
+1. **Prezzo di partenza**: vuoto è quello calcolato, oppure scrivi il tuo.
+2. **Arrotonda**: all'euro, ai 5, 10, 50 o 100 €. Con **Scelgo io…** scrivi tu la cifra.
+3. **Sconto**: in € o in %, sul prezzo arrotondato. Si vede nel preventivo, con il motivo se lo scrivi.
+4. **Prezzo definitivo**: l'ultima parola. Se lo scrivi, vale questo.
 
-- **Completa** è il preventivo che stai facendo.
-- **Intermedia** è l'esca: costa poco meno, ma ha molte meno funzioni. Accanto, la Completa sembra un affare.
-- **Essenziale** è il pacchetto sotto, senza funzioni a pagamento.
-- Compare da solo quando ci sono abbastanza funzioni. Per proporre davvero un'altra opzione, crea un secondo preventivo per lo stesso cliente.
+- La **✕** toglie il prezzo scritto da te. Con l'IVA, i prezzi sono senza IVA.
+- I ritocchi il cliente non li vede: finiscono nella voce del pacchetto. Sotto i passaggi leggi cosa vede lui. Se il prezzo è così basso che il pacchetto andrebbe sotto zero, la differenza esce come sconto.
+
+### Tre offerte con effetto esca
+Come i popcorn al cinema: la seconda costa poco meno della terza ma ha molto meno, e la terza sembra un affare.
+
+1. Premi **Tre offerte** in alto (sul telefono **Crea tre offerte…**, nel riquadro Effetto esca).
+2. Scrivi **il prezzo che vuoi tu** e scegli se è della **prima**, della **seconda** o della **terza**. Tutte e tre si creano da sole, prezzi e funzioni.
+3. Premi **Crea le tre offerte**. In alto compaiono tre caselle: ne tocchi una e sotto modifichi tutto, come in un preventivo normale. Cliente, data, IVA e condizioni sono in comune.
+
+- **Solo dal prezzo** crea tutte e tre, compresa quella con il tuo prezzo, e sostituisce quello che hai aperto. **Dal preventivo aperto** tiene le tue funzioni e crea le altre due.
+- **Differenza 2ª e 3ª %**: quanto costa meno la seconda. Più è piccola, più spinge verso la terza.
+- **Rifai le offerte…** le ricrea, dalla casella aperta o solo da un prezzo. **Tieni solo questa** torna a un preventivo unico.
+- PDF, Word ed Excel sono un documento solo, con le tre offerte affiancate: funzioni e prezzi, nessuna frase.
+- Nella scheda del cliente, **Configurazione**, indichi quale ha scelto: importo, pacchetto e ore seguono quella. Fino ad allora vale la terza.
+- Se mandi il preventivo per email, il cliente trova un pulsante per ogni offerta e il CRM segna quella accettata.
+
+Nei preventivi normali il riquadro **Effetto esca** è solo un suggerimento per te e non aggiunge niente al documento.
 
 ### Dal preventivo al cliente
 1. Prepara il preventivo e compila «Cliente».
 2. Premi **Aggiungi al cliente** e scegli il cliente (quello con lo stesso nome è già proposto).
-3. Se il cliente ha già un preventivo, quello nuovo **si aggiunge** e il vecchio resta. Decidi se il nuovo è il **principale** e se salvare anche la configurazione.
+3. Se il cliente ha già altri preventivi, quello nuovo **si aggiunge** e gli altri restano. Decidi se il nuovo è il **principale** e se salvare anche la configurazione.
 4. Alla fine scegli se allegare il **preventivo PDF** (e Word): finisce tra i preventivi del cliente con stato «In attesa».
 
 ### Più preventivi per lo stesso cliente
@@ -125,8 +138,8 @@ Ti aiuta a scegliere i prezzi, come i popcorn al cinema. **Non aggiunge niente a
 - La scheda **Configurazione** li mostra tutti: clicca una casella per vedere voci, totale, ore stimate e redditività.
 - Importo, pacchetto e ore del cliente seguono il **principale**. Per cambiarlo: **Usa come principale**.
 - Quando un preventivo viene accettato, diventa lui il principale.
-- **🧮 Apri nel calcolatore** lo riapre: se lo modifichi e lo aggiungi al cliente, entra come nuovo.
-- **Salva** su un preventivo riaperto chiede se salvarlo come nuovo o sostituire quello di prima.
+- **🧮 Apri nel calcolatore** lo riapre. Se lo modifichi e premi **Salva**, il CRM chiede se **aggiornare anche la scheda** o salvarlo come nuovo. Aggiornando si crea anche il PDF nuovo; quello di prima resta in Pagamenti.
+- Anche **Aggiungi al cliente** lo riconosce e chiede se aggiornare quello che c'è o aggiungerne uno.
 
 ### Da sapere
 - Chiudere il calcolatore chiede conferma; il lavoro resta aperto finché non ricarichi il CRM.
@@ -174,6 +187,7 @@ Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti sc
 3. Rileggi e correggi il testo. Se manca un dato, il CRM ti dice quale.
 4. Premi **Invia**, oppure scegli un giorno e premi **Programma**. Dopo **Invia** hai 10 secondi per annullare.
 
+- **CC:** premi **Aggiungi CC** e scrivi uno o più indirizzi, separati da una virgola (al massimo 10). Gli indirizzi della scheda e di chi è già nella conversazione li aggiungi con un clic. Nel sollecito restano le stesse persone in CC.
 - **Foto:** premi **Foto**, incollala o trascinala nel testo. Nel punto scelto compare **[foto 1]**; con **Anteprima** vedi il risultato.
 - **Sollecito:** dopo un'email il CRM ti propone il sollecito a 5 giorni. Se il cliente risponde via email, i solleciti in programma si fermano da soli. Se ti risponde a voce o su WhatsApp premi **Ha risposto**.
 - **Orari:** valgono quelli del server, e le email partono anche con il CRM chiuso. Se il server era spento e sono passate più di 3 ore, l'email resta ferma e ti chiede conferma.

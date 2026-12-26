@@ -21,6 +21,7 @@ import CRMAnalyticsModal from './components/CRMAnalyticsModal';
 import MonitorModal from './components/MonitorModal';
 import FileViewer from './components/FileViewer';
 import { quoteClient } from './utils/quickQuote';
+import { calcQuoteId } from './utils/calcQuotes';
 import CalculatorModal, { CUSTOMER_EXTERNAL_UPDATE } from './components/CalculatorModal';
 import LeadsModal from './components/LeadsModal';
 import ArchiveModal from './components/ArchiveModal';
@@ -454,7 +455,7 @@ export default function App() {
   }, []);
   const openInCalculator = useCallback((customer) => {
     const cc = customer?.calcConfig;
-    if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name });
+    if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name, link: cc.id || cc.attachedAt ? { customerId: customer.id, quoteId: calcQuoteId(cc) } : null });
     else if (customer) setCalcRequest({ client: quoteClient(customer) });
     setShowCalculator(true);
   }, []);

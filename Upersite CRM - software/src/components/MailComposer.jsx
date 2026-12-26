@@ -4,7 +4,7 @@ import FieldText from './FieldText';
 import MailEditor from './MailEditor';
 import ConfirmLink from './ConfirmLink';
 import { mailCall, notifyMailChanged, clockLabel } from '../utils/mailClient';
-import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress, asksQuote, customerQuote, needsQuote, withQuote } from '../utils/mailTemplates';
+import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress, mailAddresses, MAX_CC, asksQuote, customerQuote, needsQuote, withQuote } from '../utils/mailTemplates';
 
 const FOLLOWUP_DAYS = 5;
 
@@ -36,9 +36,9 @@ function useAutosave(draft) {
 // ── Preparazione di un'email ──
 
 // Destinatario e oggetto stanno in una riga sola finché vanno bene
-export default function MailComposer({ item, form, templates, account, tz, now, baseDate, initialAt, onDone, onClose, onOpenMail, onNeedQuote }) {
+export default function MailComposer({ item, form, templates, account, tz, now, baseDate, initialAt, people = [], onDone, onClose, onOpenMail, onNeedQuote }) {
     const [fields, setFields] = useState(() => ({
-        to: item.to, subject: item.subject, body: item.body, attachments: item.attachments || [],
+        to: item.to, cc: item.cc || '', subject: item.subject, body: item.body, attachments: item.attachments || [],
         templateId: item.templateId, templateName: item.templateName, kind: item.kind, packageId: item.packageId, stopOnReply: !!item.stopOnReply,
     }));
     const isFollowup = !!baseDate && fields.kind === 'followup';
@@ -64,6 +64,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     const [error, setError] = useState('');
     const [askReplace, setAskReplace] = useState(null);
     const [showDetails, setShowDetails] = useState(() => !isMailAddress(item.to) || !item.subject.trim());
+    const [showCc, setShowCc] = useState(() => !!item.cc);
     const [showWhen, setShowWhen] = useState(() => !!initialAt || item.kind === 'followup');
 
     const data = useMemo(() => ({ customer: form, packageId: fields.packageId, signature: account.signature, me: account.me }), [form, fields.packageId, account.signature, account.me]);
@@ -105,7 +106,13 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     // ── Allegati ──
     const customerFiles = (form.files || []).filter(f => f.storedPath && !attachments.some(a => a.path === f.storedPath));
     const addresses = [form.email, ...(form.extraEmails || [])].map(m => String(m || '').trim()).filter(isMailAddress);
-    const ready = account.ready && isMailAddress(fields.to.trim()) && subject.trim() && body.trim() && !missing.length && !missingPics.length && !noQuote;
+    const cc = mailAddresses(fields.cc);
+    const wrongCc = cc.find(a => !isMailAddress(a));
+    const ccProblem = wrongCc ? `Indirizzo non valido: ${wrongCc}` : cc.length > MAX_CC ? `Al massimo ${MAX_CC} indirizzi` : '';
+    const used = [fields.to, account.email, ...cc].map(a => String(a || '').trim().toLowerCase());
+    const ccIdeas = [...new Set([...addresses, ...people].map(a => a.toLowerCase()))].filter(a => isMailAddress(a) && !used.includes(a)).slice(0, 4);
+    const openCc = () => { setShowDetails(true); setShowCc(true); };
+    const ready = account.ready && isMailAddress(fields.to.trim()) && !ccProblem && subject.trim() && body.trim() && !missing.length && !missingPics.length && !noQuote;
 
     const submit = async () => {
         setBusy(true);
@@ -139,11 +146,18 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
             )}
 
             {!showDetails ? (
-                <div className="cm-summary"><span>A <b>{fields.to}</b> · {subject}</span><button type="button" className="cm-link" onClick={() => setShowDetails(true)}>Modifica</button></div>
+                <div className="cm-summary"><span>A <b>{fields.to}</b>{cc.length > 0 && <> · CC <b>{cc.join(', ')}</b></>} · {subject}</span>{!cc.length && <button type="button" className="cm-link" onClick={openCc}>Aggiungi CC</button>}<button type="button" className="cm-link" onClick={() => setShowDetails(true)}>Modifica</button></div>
             ) : (<>
             <label className="cm-label" htmlFor={`to-${item.id}`}>A</label>
             <input id={`to-${item.id}`} className="cm-field" type="email" list={`to-list-${item.id}`} value={fields.to} placeholder="nome@azienda.it" onChange={e => change({ to: e.target.value })} />
             <datalist id={`to-list-${item.id}`}>{addresses.map(a => <option key={a} value={a} />)}</datalist>
+
+            {!showCc ? <button type="button" className="cm-link cm-add-cc" onClick={openCc}>Aggiungi CC</button> : (<>
+                <label className="cm-label" htmlFor={`cc-${item.id}`}>CC</label>
+                <input id={`cc-${item.id}`} className="cm-field" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus={!item.cc} value={fields.cc} placeholder="Più indirizzi separati da una virgola" aria-invalid={!!ccProblem} onChange={e => change({ cc: e.target.value })} />
+                {ccIdeas.length > 0 && <div className="cm-cc-ideas">{ccIdeas.map(a => <button key={a} type="button" className="cm-chip" onClick={() => change({ cc: [...cc, a].join(', ') })}>+ {a}</button>)}</div>}
+                {ccProblem && <p className="cm-cc-problem">{ccProblem}</p>}
+            </>)}
 
             <label className="cm-label" htmlFor={`subject-${item.id}`}>Oggetto</label>
             <FieldText id={`subject-${item.id}`} single value={subject} onChange={text => change({ subject: text })} actualValue={f => fieldValue(f, data)} />

@@ -177,6 +177,13 @@ export function unfilledFields(...texts) {
   return [...found.values()];
 }
 
+export const MAX_CC = 10;
+
+export function mailAddresses(text) {
+  const found = String(text || '').replace(/[^,;\n<]*<([^<>]*)>/g, ' $1 ').split(/[\s,;]+/).filter(Boolean);
+  return found.filter((a, i) => found.findIndex(b => b.toLowerCase() === a.toLowerCase()) === i);
+}
+
 // Un solo indirizzo, senza nomi né virgole (niente destinatari aggiunti di nascosto)
 export function isMailAddress(value) {
   return typeof value === 'string' && value.length <= 254
@@ -280,6 +287,7 @@ export function draftFrom({ customer, account, template, reply, previous }) {
     return {
         customerId: customer.id,
         to: reply ? reply.replyTo || reply.from.address : String(customer.email || '').trim(),
+        cc: template?.kind === 'followup' && previous ? previous.cc || '' : '',
         subject: reply ? (/^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.trim()) : fillTemplate(template?.subject, data),
         body: fillTemplate(template?.body, data),
         attachments: withQuote(template?.attachments, customer), templateId: template?.id || '', templateName: template?.name || '',

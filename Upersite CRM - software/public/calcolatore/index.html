@@ -777,28 +777,114 @@
         margin: 10px 0;
     }
 
-    .price-tools {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+    .price-steps {
         margin-top: 10px;
-        padding-top: 12px;
         border-top: 1px solid var(--line);
     }
 
-    .price-tools .wide {
+    .price-step {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 150px;
+        column-gap: 10px;
+        align-items: center;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .price-step label {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+        align-self: end;
+    }
+
+    .price-step label i {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        margin-right: 4px;
+        border-radius: 50%;
+        background: var(--p);
+        color: #fff;
+        font-size: 11px;
+        font-style: normal;
+        line-height: 18px;
+        text-align: center;
+    }
+
+    .price-step small {
+        grid-column: 1;
+        align-self: start;
+        padding-left: 25px;
+        font-size: 12px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .step-control {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .step-control.step-more {
+        grid-row: 3;
+        margin-top: 6px;
+    }
+
+    .step-wide {
         grid-column: 1 / -1;
+        margin-top: 6px;
+    }
+
+    .step-control input,
+    .step-control select,
+    .step-wide input {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+        min-height: 34px;
+        margin: 0;
+        padding: 6px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        font-size: 13px;
+    }
+
+    .step-control #quoteDiscType {
+        flex: 0 0 60px;
+    }
+
+    .step-clear {
+        flex: none;
+        width: 30px;
+        height: 34px;
+        border: none;
+        border-radius: 8px;
+        background: none;
+        color: var(--muted);
+        cursor: pointer;
+    }
+
+    .step-clear[hidden] {
+        display: none;
+    }
+
+    .price-client {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
     }
 
     .decoy-card .card-title small {
         font-size: 12px;
         font-weight: 400;
         color: var(--muted);
-    }
-
-    .price-tools .btn-link {
-        justify-self: start;
-        font-size: 12px;
     }
 
     .decoy-options {
@@ -834,6 +920,149 @@
         margin-top: 8px;
         font-size: 12px;
         color: var(--muted);
+    }
+
+    .decoy-card .btn {
+        width: 100%;
+        margin-top: 10px;
+    }
+
+    .offers-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 16px;
+    }
+
+    .offers-tools {
+        display: flex;
+        gap: 16px;
+        font-size: 13px;
+    }
+
+    .offers-cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .offer-card {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        padding: 11px 13px;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+        color: var(--muted);
+        font: inherit;
+        font-size: 12px;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .offer-card.on {
+        border-color: var(--p);
+        background: var(--soft);
+    }
+
+    .offer-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+    }
+
+    .offer-card b {
+        font-size: 20px;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .offer-card .good {
+        color: var(--p);
+    }
+
+    .offer-card .bad {
+        color: var(--bad);
+    }
+
+    .offers-edit {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 160px;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .offers-note {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .offers-note.bad,
+    .offers-error {
+        font-weight: 600;
+        color: var(--bad);
+    }
+
+    .offers-error {
+        margin: 12px 0 0;
+        font-size: 13px;
+    }
+
+    .offers-where {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 12px;
+    }
+
+    .offers-where.two {
+        grid-template-columns: 1fr 1fr;
+        margin: 0 0 12px;
+    }
+
+    .offers-where[hidden] {
+        display: none;
+    }
+
+    .offers-where button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        padding: 9px 4px;
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        color: var(--muted);
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+    }
+
+    .offers-where b {
+        font-size: 14px;
+        color: var(--ink);
+    }
+
+    .offers-where button[aria-checked=true] {
+        border-color: var(--p);
+        background: var(--soft);
+    }
+
+    .config-dialog.offers-dialog {
+        width: min(520px, calc(100vw - 32px));
+    }
+
+    .offers-dialog #offersCreate {
+        width: 100%;
+        min-height: 42px;
+        margin-top: 14px;
     }
 
     .config-dialog.save-dialog {
@@ -1397,6 +1626,31 @@
     }
 
     @media (max-width: 600px) {
+        .offers-cards {
+            gap: 6px;
+        }
+
+        .offer-card {
+            padding: 8px;
+        }
+
+        .offer-card b {
+            font-size: 16px;
+        }
+
+        .offer-card:not(.on) .offer-text {
+            display: none;
+        }
+
+        .offer-text {
+            font-size: 11px;
+            overflow-wrap: anywhere;
+        }
+
+        .offers-edit {
+            grid-template-columns: minmax(0, 1fr) 120px;
+        }
+
         .options-list,
         .options-more-grid {
             grid-template-columns: minmax(0, 1fr);
@@ -1495,10 +1749,32 @@
             <div class="config-status" id="configStatus" aria-live="polite">Non ancora salvato</div>
         </div>
         <button type="button" class="btn" id="configNewMain">Nuovo</button>
+        <button type="button" class="btn hide-phone" id="offersOpen">Tre offerte</button>
         <button type="button" class="btn" id="configOpenList"><span><span class="hide-phone">Preventivi </span>salvati</span></button>
         <button type="button" class="btn" id="openCosts">Costi e listino</button>
     </div>
 
+    <section class="card offers-bar" id="offersBar" aria-label="Tre offerte" hidden>
+        <div class="offers-head">
+            <div class="card-title">Tre offerte</div>
+            <div class="offers-tools">
+                <button type="button" class="btn-link" id="offersRedo">Rifai le offerte…</button>
+                <button type="button" class="btn-link" id="offersStop">Tieni solo questa</button>
+            </div>
+        </div>
+        <div class="offers-cards" id="offersCards"></div>
+        <div class="offers-edit">
+            <div class="field">
+                <label for="offerName">Nome dell’offerta</label>
+                <input type="text" id="offerName" maxlength="30" autocomplete="off">
+            </div>
+            <div class="field">
+                <label for="offerPrice">Prezzo €</label>
+                <input type="number" id="offerPrice" min="0" step="any" inputmode="decimal">
+            </div>
+        </div>
+        <div class="offers-note" id="offersNote"></div>
+    </section>
     <div class="calc-grid">
         <div class="calc-steps">
             <div class="card">
@@ -1820,54 +2096,60 @@
             </div>
 
             <div class="card">
-                <div class="card-title">Prezzo al cliente</div>
+                <div class="card-title">Prezzo al cliente<span id="priceOffer"></span></div>
                 <div class="summary-total" id="totalPrice">€0</div>
                 <div class="line"><span>Pacchetto e funzioni</span><span id="listPrice">€0,00</span></div>
                 <div class="line"><span>Costi interni <small>nascosti al cliente</small></span><span id="projectCostOutput">€0,00</span></div>
                 <div class="line discount" id="discountRow" hidden><span>Sconto Bundle Marketing</span><span id="discountValue"></span></div>
-                                <div class="line discount" id="customDiscountRow" hidden><span id="customDiscountLabel">Sconto</span><span id="customDiscountValue"></span></div>
-                <div class="line" id="roundRow" hidden><span><span id="roundLabel">Arrotondamento</span> <small>nascosto al cliente</small></span><span id="roundValue"></span></div>
                 <div class="line total" id="vatRow" hidden><span id="vatLabel"></span><span id="vatTotal"></span></div>
                 <div class="line muted"><span>Valore di mercato <s id="marketPrice">€0</s></span><span id="savingText"></span></div>
                 <input type="checkbox" class="option-checkbox" id="projectCostPrice" data-price="0" data-market-price="0" hidden>
-                <div class="price-tools">
-                    <div class="field wide">
-                        <label for="quotePrice">Prezzo finale <span id="quotePriceVat" hidden>(senza IVA)</span></label>
-                        <input type="number" id="quotePrice" min="0" step="any" inputmode="decimal">
-                        <button type="button" class="btn-link" id="quotePriceReset" hidden></button>
+                <div class="price-steps">
+                    <div class="price-step">
+                        <label for="quoteStart"><i>1</i> Prezzo di partenza</label>
+                        <div class="step-control"><input type="number" id="quoteStart" min="0" step="any" inputmode="decimal"><button type="button" class="step-clear" data-clear="quoteStart" aria-label="Togli il prezzo di partenza" hidden>✕</button></div>
+                        <small id="stepStart"></small>
                     </div>
-                    <div class="field">
-                        <label for="quoteDiscValue">Sconto</label>
-                        <div class="field-pair">
-                            <input type="number" id="quoteDiscValue" value="0" min="0" step="any" inputmode="decimal">
-                            <select id="quoteDiscType" aria-label="Tipo di sconto">
-                                <option value="eur">€</option>
-                                <option value="pct">%</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="field">
-                        <label for="quoteRound">Arrotonda il prezzo</label>
-                        <select id="quoteRound">
+                    <div class="price-step">
+                        <label for="quoteRound"><i>2</i> Arrotonda</label>
+                        <div class="step-control"><select id="quoteRound">
                             <option value="0">No</option>
                             <option value="1">All’euro</option>
                             <option value="5">Ai 5 €</option>
                             <option value="10">Ai 10 €</option>
                             <option value="50">Ai 50 €</option>
                             <option value="100">Ai 100 €</option>
-                        </select>
+                            <option value="manual">Scelgo io…</option>
+                        </select></div>
+                        <small id="stepRound"></small>
+                        <div class="step-control step-more" id="roundToBox" hidden><input type="number" id="quoteRoundTo" min="0" step="any" inputmode="decimal" aria-label="Prezzo arrotondato scelto da te"></div>
                     </div>
-                    <div class="field wide" id="discLabelField" hidden>
-                        <label for="quoteDiscLabel">Motivo dello sconto</label>
-                        <input type="text" id="quoteDiscLabel" placeholder="Es. Sconto fedeltà" maxlength="60">
+                    <div class="price-step">
+                        <label for="quoteDiscValue"><i>3</i> Sconto</label>
+                        <div class="step-control">
+                            <input type="number" id="quoteDiscValue" value="0" min="0" step="any" inputmode="decimal">
+                            <select id="quoteDiscType" aria-label="Tipo di sconto">
+                                <option value="eur">€</option>
+                                <option value="pct">%</option>
+                            </select>
+                        </div>
+                        <small id="stepDiscount"></small>
+                        <div class="step-wide" id="discLabelField" hidden><input type="text" id="quoteDiscLabel" aria-label="Motivo dello sconto" placeholder="Motivo, es. Sconto fedeltà" maxlength="60"></div>
+                    </div>
+                    <div class="price-step">
+                        <label for="quotePrice"><i>4</i> Prezzo definitivo</label>
+                        <div class="step-control"><input type="number" id="quotePrice" min="0" step="any" inputmode="decimal"><button type="button" class="step-clear" data-clear="quotePrice" aria-label="Togli il prezzo definitivo" hidden>✕</button></div>
+                        <small id="stepFinal"></small>
                     </div>
                 </div>
+                <div class="price-client" id="priceClient" hidden></div>
             </div>
 
-            <div class="card decoy-card" id="decoyCard" hidden>
+            <div class="card decoy-card" id="decoyCard">
                 <div class="card-title">Effetto esca <small>solo per te, il cliente non lo vede</small></div>
                 <div class="decoy-options" id="decoyOptions"></div>
                 <div class="decoy-note" id="decoyNote"></div>
+                <button type="button" class="btn" id="offersOpenSide">Crea tre offerte…</button>
             </div>
 
             <div class="card margin-box" id="marginBox">
@@ -1975,12 +2257,45 @@
 
     </dialog>
 
+    <dialog class="config-dialog offers-dialog" id="offersDialog">
+        <div class="config-dialog-head">
+            <span class="config-dialog-title">Tre offerte</span>
+            <button type="button" class="config-dialog-close" id="offersClose" aria-label="Chiudi">×</button>
+        </div>
+        <div class="config-dialog-body">
+            <div class="offers-where two" id="offersFrom" role="radiogroup" aria-label="Da cosa parto">
+                <button type="button" role="radio" data-from="price"><b>Solo dal prezzo</b>creo tutte e tre</button>
+                <button type="button" role="radio" data-from="quote"><b id="offersFromName"></b>creo le altre due</button>
+            </div>
+            <p class="save-ask" id="offersIntro"></p>
+            <div class="field-row">
+                <div class="field">
+                    <label for="offersPrice">Il prezzo che vuoi tu €</label>
+                    <input type="number" id="offersPrice" min="0" step="any" inputmode="decimal">
+                </div>
+                <div class="field">
+                    <label for="offersGap">Differenza 2ª e 3ª %</label>
+                    <input type="number" id="offersGap" min="1" max="40" step="any" inputmode="decimal" value="8">
+                </div>
+            </div>
+            <div class="offers-where" id="offersWhere" role="radiogroup" aria-label="Quale offerta ha questo prezzo">
+                <button type="button" role="radio" data-place="0"><b>Prima</b>la più piccola</button>
+                <button type="button" role="radio" data-place="1"><b>Seconda</b>l’esca</button>
+                <button type="button" role="radio" data-place="2"><b>Terza</b>quella da vendere</button>
+            </div>
+            <div class="decoy-options" id="offersPreview"></div>
+            <p class="offers-error" id="offersError" role="alert" hidden></p>
+            <button type="button" class="btn primary" id="offersCreate">Crea le tre offerte</button>
+        </div>
+    </dialog>
+
     <dialog class="config-dialog save-dialog" id="saveDialog">
         <div class="config-dialog-head"><span class="config-dialog-title">Salva il preventivo</span></div>
         <div class="config-dialog-body">
             <p class="save-ask" id="saveAsk"></p>
             <div class="save-choices">
-                <button type="button" class="btn primary" data-save="new">Salva come nuovo</button>
+                <button type="button" class="btn primary" data-save="update" hidden>Aggiorna anche nella scheda</button>
+                <button type="button" class="btn" data-save="new">Salva come nuovo</button>
                 <button type="button" class="btn" data-save="replace">Sostituisci quello di prima</button>
                 <button type="button" class="btn-link" data-save="">Annulla</button>
             </div>
@@ -2152,9 +2467,6 @@
         var optionsList = document.getElementById('optionsList');
         var discountRow = document.getElementById('discountRow');
         var discountValueEl = document.getElementById('discountValue');
-        var customDiscountRow = document.getElementById('customDiscountRow');
-        var customDiscountLabelEl = document.getElementById('customDiscountLabel');
-        var customDiscountValueEl = document.getElementById('customDiscountValue');
         var upsellBox = document.getElementById('upsellBox');
         var upsellText = document.getElementById('upsellText');
 
@@ -2238,23 +2550,30 @@
         var quoteDiscLabelInput = document.getElementById('quoteDiscLabel');
         var quoteRoundInput = document.getElementById('quoteRound');
         var quotePriceInput = document.getElementById('quotePrice');
-        var quotePriceReset = document.getElementById('quotePriceReset');
+        var quoteStartInput = document.getElementById('quoteStart');
+        var quoteRoundToInput = document.getElementById('quoteRoundTo');
         var quoteTermsInput = document.getElementById('quoteTerms');
         var exportStatus = document.getElementById('exportStatus');
-        [quoteDiscValueInput, quoteDiscTypeInput, quoteDiscLabelInput, quoteVatInput, quoteRoundInput, quotePriceInput].forEach(function (el) {
+        [quoteDiscValueInput, quoteDiscTypeInput, quoteDiscLabelInput, quoteVatInput, quoteRoundInput, quotePriceInput, quoteStartInput, quoteRoundToInput].forEach(function (el) {
             el.addEventListener('input', function () { if (!restoringConfig) updatePrice(); });
             el.addEventListener('change', function () { if (!restoringConfig) updatePrice(); });
         });
 
-        quoteRoundInput.addEventListener('change', function () { window.__CRM_HOST.saveCalcSettings('round', num(quoteRoundInput.value)); });
-
-        quotePriceReset.addEventListener('click', function () {
-            quotePriceInput.value = '';
-            quotePriceInput.dispatchEvent(new Event('input', { bubbles: true }));
+        quoteRoundInput.addEventListener('change', function () {
+            if (quoteRoundInput.value === 'manual') quoteRoundToInput.focus();
+            else window.__CRM_HOST.saveCalcSettings('round', num(quoteRoundInput.value));
         });
 
-        function getManualPrice() {
-            return Math.max(round2(num(quotePriceInput.value)), 0);
+        document.querySelectorAll('.step-clear').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var input = document.getElementById(button.dataset.clear);
+                input.value = '';
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        });
+
+        function manualOf(input) {
+            return Math.max(round2(num(input.value)), 0);
         }
 
         function defaultRound() {
@@ -2641,11 +2960,13 @@
             return emailAutomationsPrice.checked ? parseInt(emailAutomationsPrice.dataset.tier) || 0 : 0;
         }
 
+        var quiet = false;
+
         function animateValue(type, start, end, duration, element, prefix) {
             if (prefix === undefined) prefix = '€';
             var token = animationTokens[type] = (animationTokens[type] || 0) + 1;
-            var isInt = start % 1 === 0 && end % 1 === 0;
-            if (start === end) {
+            var isInt = (quiet || start % 1 === 0) && end % 1 === 0;
+            if (start === end || quiet) {
                 var formatted = isInt ? end.toLocaleString('it-IT', { useGrouping: 'always' }) : end.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' });
                 element.textContent = prefix + formatted;
                 return;
@@ -2784,23 +3105,12 @@
             var listTotal = pkgType ? total : 0;
             var quoteItems = pkgType ? getQuoteItems() : [];
             var price = getQuoteTotals(quoteItems);
+            var steps = priceWith(listTotal);
             var adjustment = round2(price.subtotal - listTotal);
-            var manualPrice = getManualPrice();
             total = round2(price.subtotal - price.discount);
             discountRow.hidden = !(price.bundle > 0);
             discountValueEl.textContent = '−' + fmtEuro(price.bundle);
-            customDiscountRow.hidden = !(price.custom > 0);
-            customDiscountLabelEl.textContent = getCustomDiscountSetting().label || 'Sconto';
-            customDiscountValueEl.textContent = '−' + fmtEuro(price.custom);
-            document.getElementById('discLabelField').hidden = !(price.custom > 0);
-            document.getElementById('roundRow').hidden = !adjustment;
-            document.getElementById('roundLabel').textContent = manualPrice > 0 ? 'Ritocco a mano' : 'Arrotondamento';
-            document.getElementById('roundValue').textContent = (adjustment > 0 ? '+' : '−') + fmtEuro(Math.abs(adjustment));
-            quotePriceInput.placeholder = String(total || '').replace('.', ',') || '0';
-            quotePriceReset.hidden = !(manualPrice > 0);
-            quotePriceReset.textContent = 'Torna al prezzo calcolato';
-            quoteRoundInput.disabled = manualPrice > 0;
-            document.getElementById('quotePriceVat').hidden = !(getVat() > 0);
+            renderPriceSteps(steps, price, adjustment, total);
             var vat = getVat();
             document.getElementById('vatRow').hidden = !(vat > 0);
             document.getElementById('vatLabel').textContent = 'Con IVA ' + String(vat).replace('.', ',') + '%';
@@ -2819,6 +3129,31 @@
             renderDecoy(quoteItems);
             renderOptionDetails(totalPages);
             renderHours();
+            if (offers) {
+                offers.info[offers.active] = readOffer();
+                if (!restoringConfig) renderOffers();
+            }
+        }
+
+        function renderPriceSteps(steps, price, adjustment, total) {
+            var plain = function (n) { return String(n || 0).replace('.', ','); };
+            var start = manualOf(quoteStartInput) > 0, final = manualOf(quotePriceInput) > 0;
+            var manualRound = quoteRoundInput.value === 'manual';
+            quoteStartInput.placeholder = plain(steps.calculated);
+            quoteRoundToInput.placeholder = plain(steps.start);
+            quotePriceInput.placeholder = plain(steps.discounted);
+            document.querySelector('[data-clear=quoteStart]').hidden = !start;
+            document.querySelector('[data-clear=quotePrice]').hidden = !final;
+            document.getElementById('roundToBox').hidden = !manualRound;
+            document.getElementById('discLabelField').hidden = !(getCustomDiscountSetting().value > 0);
+            document.getElementById('stepStart').textContent = start ? 'calcolato ' + fmtEuro(steps.calculated) : 'quello calcolato';
+            document.getElementById('stepRound').textContent = '= ' + fmtEuro(steps.rounded);
+            document.getElementById('stepDiscount').textContent = (steps.custom > 0 ? '−' + fmtEuro(steps.custom) + ' ' : '') + '= ' + fmtEuro(steps.discounted);
+            document.getElementById('stepFinal').textContent = '= ' + fmtEuro(steps.net) + (getVat() > 0 ? ' senza IVA' : '');
+            var client = document.getElementById('priceClient');
+            client.hidden = !(price.discount > 0 || adjustment);
+            client.textContent = 'Il cliente vede ' + (price.discount > 0 ? fmtEuro(price.subtotal) + ', sconto ' + fmtEuro(price.discount) + ', totale ' : '') + fmtEuro(total) + '.'
+                + (adjustment ? ' Non vede il ritocco di ' + (adjustment > 0 ? '+' : '−') + fmtEuro(Math.abs(adjustment)) + ', che sta nel pacchetto.' : '');
         }
 
         // Ore accanto al prezzo di ogni funzione e quante sono attive in «Altre funzioni»
@@ -3299,23 +3634,37 @@
 
         function priceWith(subtotal) {
             var bundle = getBundleDiscount();
-            var base = round2(subtotal - bundle);
-            var custom = getCustomDiscount(base);
-            var net = round2(base - custom);
+            var calculated = round2(subtotal - bundle);
+            var any = subtotal > 0;
+            var start = (any && manualOf(quoteStartInput)) || calculated;
             var step = num(quoteRoundInput.value);
-            var manual = subtotal > 0 ? getManualPrice() : 0;
-            var before = base;
-            if (manual > 0 || (step > 0 && net > 0)) {
-                var s = getCustomDiscountSetting();
-                net = manual || Math.max(Math.round(net / step), 1) * step;
-                if (s.type === 'pct' && s.value > 0 && s.value < 100) {
-                    base = Math.round(net / (1 - s.value / 100));
-                    custom = base - net;
-                } else {
-                    base = round2(net + custom);
-                }
-            }
-            return { bundle: bundle, custom: custom, net: net, round: round2(base - before) };
+            var rounded = start;
+            if (any && quoteRoundInput.value === 'manual') rounded = manualOf(quoteRoundToInput) || start;
+            else if (step > 0 && start > 0) rounded = Math.max(Math.round(start / step), 1) * step;
+            var custom = getCustomDiscount(rounded);
+            var discounted = round2(rounded - custom);
+            var net = (any && manualOf(quotePriceInput)) || discounted;
+            return {
+                bundle: bundle, calculated: calculated, start: start, rounded: rounded, custom: custom, discounted: discounted, net: net,
+                round: round2(net + custom - calculated)
+            };
+        }
+
+        function convertOldPrice(q) {
+            var s = getCustomDiscountSetting();
+            var price = manualOf(quotePriceInput), step = num(q.round);
+            if (q.steps || !(price > 0 || (step > 0 && s.value > 0))) return;
+            quoteRoundInput.value = '0';
+            quotePriceInput.value = '';
+            var items = getQuoteItems();
+            if (!items.length) return;
+            var calculated = round2(sumOf(items) - getBundleDiscount());
+            var custom = getCustomDiscount(calculated);
+            var net = round2(calculated - custom);
+            if (!price && !(net > 0)) return;
+            net = price || Math.max(Math.round(net / step), 1) * step;
+            if (s.value > 0) quoteStartInput.value = s.type === 'pct' && s.value < 100 ? Math.round(net / (1 - s.value / 100)) : round2(net + custom);
+            quotePriceInput.value = net;
         }
 
         function getQuoteTotals(items) {
@@ -3395,6 +3744,493 @@
             ];
         }
 
+        var OFFER_NAMES = ['Essenziale', 'Intermedia', 'Completa'];
+        var FEATURE_ORDER = ['seo', 'social', 'uiux', 'anim_s', 'anim_m', 'anim_l', 'anim_xl', 'lang', 'user_area', 'blog', 'forum', 'events', 'appointments', 'chatbot', 'newsletter', 'automations', 'revisions'];
+        var FEATURE_OPTION = { seo: 'seo', social: 'social', uiux: 'uiux', user_area: 'userArea', blog: 'blog', forum: 'forum', events: 'events', appointments: 'appointments', chatbot: 'chatbot', newsletter: 'newsletter' };
+        var GROW_ORDER = ['uiux', 'seo', 'blog', 'userArea', 'newsletter', 'automations', 'events', 'appointments', 'chatbot', 'pages', 'revisions'];
+        var BIGGER = { base: 'pro', pro: 'premium' };
+        var offers = null;
+
+        function copyOf(data) {
+            return JSON.parse(JSON.stringify(data));
+        }
+
+        function quietly(fn) {
+            var before = quiet;
+            quiet = true;
+            try { return fn(); } finally { quiet = before; }
+        }
+
+        function cleanOfferName(name) {
+            return String(name || '').replace(/[.;!?«»"\r\n]+/g, ' ').replace(/ +/g, ' ').slice(0, 30);
+        }
+
+        function shareWith(target, source) {
+            var q = source.quote || {};
+            target.client = Object.assign({}, source.client);
+            target.quote = Object.assign({}, target.quote, { date: q.date, vat: q.vat, terms: q.terms });
+            return target;
+        }
+
+        function readOffers(s) {
+            var o = s.offers;
+            if (!o || !Array.isArray(o.states) || o.states.length !== OFFER_NAMES.length) return null;
+            var main = OFFER_NAMES[o.main] ? o.main : OFFER_NAMES.length - 1;
+            var base = copyOf(s);
+            delete base.offers;
+            var states = o.states.map(function (x, i) { return i === main ? base : x && typeof x === 'object' ? shareWith(copyOf(x), base) : null; });
+            if (states.some(function (x) { return !x; })) return null;
+            var names = OFFER_NAMES.map(function (name, i) { return cleanOfferName(o.names && o.names[i]).trim() || name; });
+            return { main: main, active: main, names: names, states: states, info: [] };
+        }
+
+        function offersState(main) {
+            captureOffer();
+            var s = copyOf(offers.states[main]);
+            s.offers = { main: main, names: offers.names.slice(), states: offers.states.map(function (x, i) { return i === main ? null : x; }) };
+            return s;
+        }
+
+        function captureOffer() {
+            var now = readState();
+            offers.states[offers.active] = now;
+            offers.states.forEach(function (s) { shareWith(s, now); });
+        }
+
+        function showOffer(i) {
+            offers.active = i;
+            applyState(offers.states[i]);
+        }
+
+        function visitOffers(fn) {
+            return quietly(function () {
+                var back = offers.active;
+                var out = offers.states.map(function (s, i) {
+                    showOffer(i);
+                    var result = fn ? fn(i) : null;
+                    captureOffer();
+                    return result;
+                });
+                showOffer(back);
+                return out;
+            });
+        }
+
+        function eachOffer(fn) {
+            if (!offers) return [fn(0)];
+            captureOffer();
+            return visitOffers(fn);
+        }
+
+        function onMain(fn) {
+            if (!offers || offers.active === offers.main) return fn();
+            return quietly(function () {
+                var back = offers.active;
+                captureOffer();
+                showOffer(offers.main);
+                try { return fn(); } finally { showOffer(back); }
+            });
+        }
+
+        function mainTotal() {
+            return onMain(function () { return round2(getQuoteTotals(getQuoteItems()).total); });
+        }
+
+        function readOffer() {
+            var items = getQuoteItems();
+            if (!items.length) return null;
+            var totals = getQuoteTotals(items), margin = getMarginData();
+            return { price: round2(totals.subtotal - totals.discount), rate: margin ? margin.rate : null, pages: pagesOf(items), items: items };
+        }
+
+        function pagesOf(items) {
+            var extra = items.filter(function (i) { return i.key === 'extra_pages'; })[0];
+            return PKG_INFO[getPackageType()].pages + (extra ? extra.qty : 0);
+        }
+
+        function shortName(item) {
+            return item.desc.replace(/ *\([^)]*\)/g, '');
+        }
+
+        function featuresOf(items) {
+            return items.filter(function (i) { return FEATURE_ORDER.indexOf(i.key) >= 0; });
+        }
+
+        function describeOffers(list) {
+            var all = {};
+            list.forEach(function (o) { if (o) featuresOf(o.items).forEach(function (i) { all[i.key] = shortName(i); }); });
+            var keys = FEATURE_ORDER.filter(function (k) { return all[k]; });
+            return list.map(function (o) {
+                if (!o) return 'Scegli un pacchetto';
+                var has = featuresOf(o.items).map(function (i) { return i.key; });
+                var on = keys.filter(function (k) { return has.indexOf(k) >= 0; }), off = keys.filter(function (k) { return has.indexOf(k) < 0; });
+                var names = function (list) { return list.map(function (k) { return all[k]; }).join(', '); };
+                return o.pages + ' pagine, ' + (!on.length ? 'nessuna funzione extra' : !off.length ? 'tutte le funzioni' : off.length < on.length ? 'senza ' + names(off) : 'solo ' + names(on));
+            });
+        }
+
+        function renderOffers() {
+            var bar = document.getElementById('offersBar');
+            bar.hidden = !offers;
+            document.getElementById('offersOpen').hidden = !!offers;
+            document.getElementById('priceOffer').textContent = offers ? ' · ' + offers.names[offers.active] : '';
+            if (!offers) return;
+            var texts = describeOffers(offers.info), info = offers.info;
+            bar.querySelectorAll('.offer-card').forEach(function (card, i) {
+                var o = info[i];
+                card.classList.toggle('on', i === offers.active);
+                card.setAttribute('aria-pressed', String(i === offers.active));
+                card.querySelector('.offer-name').textContent = offers.names[i];
+                card.querySelector('b').textContent = o ? shortEuro(o.price) : '—';
+                card.querySelector('.offer-text').textContent = texts[i];
+                var rate = card.querySelector('.offer-rate');
+                rate.textContent = o && o.rate !== null ? 'ti resta ' + shortEuro(round2(o.rate)) + '/h' : '';
+                rate.className = 'offer-rate ' + (o && o.rate !== null ? marginLevel(o.rate) : '');
+            });
+            var name = document.getElementById('offerName'), price = document.getElementById('offerPrice');
+            if (document.activeElement !== name) name.value = offers.names[offers.active];
+            if (document.activeElement !== price) price.value = info[offers.active] ? info[offers.active].price : '';
+            var note = document.getElementById('offersNote');
+            var ready = info.length === 3 && info.every(Boolean);
+            var rising = ready && info[0].price < info[1].price && info[1].price < info[2].price;
+            note.classList.toggle('bad', !rising);
+            note.textContent = !ready ? 'Scegli un pacchetto in ogni offerta.' : !rising ? 'I prezzi dovrebbero salire dalla prima alla terza.'
+                : 'Tra seconda e terza ci sono ' + shortEuro(round2(info[2].price - info[1].price)) + ': meno sono, più la terza sembra un affare. Lo vedi solo tu.';
+        }
+
+        function bareState(s) {
+            var bare = copyOf(s);
+            delete bare.offers;
+            bare.projectHours = 0;
+            bare.quote = Object.assign({}, bare.quote, { discount: { type: 'eur', value: 0, label: '' }, steps: 1, start: 0, round: 0, roundTo: 0, price: 0 });
+            return bare;
+        }
+
+        function measure(s, handRatio) {
+            applyState(bareState(s));
+            s.projectHours = handRatio > 0 ? roundHours(getAutoHours() * handRatio) : 0;
+            if (s.projectHours) {
+                manualHours = s.projectHours;
+                updatePrice();
+            }
+            var items = getQuoteItems();
+            return { price: round2(sumOf(items) - getBundleDiscount()), pages: pagesOf(items), items: items };
+        }
+
+        function biggerPackage(s) {
+            if (!BIGGER[s.package]) return null;
+            var next = copyOf(s);
+            next.package = BIGGER[s.package];
+            next.options.social = true;
+            if (next.package === 'premium') next.options.seo = true;
+            return next;
+        }
+
+        function smallerPackage(s) {
+            var next = copyOf(s);
+            next.package = SMALLER[s.package] || s.package;
+            next.options = { seo: false, social: next.package === 'pro', uiux: false, userArea: false, blog: false, forum: false, events: false, appointments: false, chatbot: false, newsletter: false };
+            return Object.assign(next, { emailAutomations: 0, languages: 0, totalPages: 0, animCustom: null, revisionsExtra: 0 });
+        }
+
+        function withMore(s, what) {
+            var premium = s.package === 'premium', pro = premium || s.package === 'pro', o = s.options;
+            var next = copyOf(s);
+            if (what === 'automations') {
+                if (!premium || !o.newsletter || s.emailAutomations > 0) return null;
+                next.emailAutomations = 130;
+            } else if (what === 'pages') {
+                if (!premium || s.totalPages > 15) return null;
+                next.totalPages = Math.max(s.totalPages, 10) + 5;
+            } else if (what === 'revisions') {
+                next.revisionsExtra = Math.min((s.revisionsExtra || 0) + 2, MAX_REVISIONS);
+            } else {
+                if (o[what] || (what === 'newsletter' && (!pro || !o.userArea)) || ((what === 'appointments' || what === 'chatbot') && !pro)) return null;
+                next.options[what] = true;
+            }
+            return next;
+        }
+
+        function growTo(s, target, handRatio) {
+            for (var turn = 0; turn < 3; turn++) {
+                for (var i = 0; i < GROW_ORDER.length; i++) {
+                    if (GROW_ORDER[i] === 'revisions' && BIGGER[s.package]) continue;
+                    var next = withMore(s, GROW_ORDER[i]);
+                    if (!next) continue;
+                    s = next;
+                    if (measure(s, handRatio).price >= target) return s;
+                }
+                if (!BIGGER[s.package]) break;
+                s = biggerPackage(s);
+                if (measure(s, handRatio).price >= target) break;
+            }
+            return s;
+        }
+
+        function withLess(s, items, keep) {
+            var next = copyOf(s);
+            var features = featuresOf(items).filter(function (i) { return keep.indexOf(i.key) < 0; }).map(function (i) {
+                return { key: i.key, value: i.amount === null ? LISTINO[i.key] || 0 : i.amount, needs: NEEDS[i.key] };
+            });
+            items.forEach(function (i) { if (i.key === 'extra_pages') features.push({ key: i.key, value: i.amount }); });
+            var all = features.reduce(function (sum, f) { return sum + f.value; }, 0), removed = 0;
+            var least = SMALLER[s.package] ? 0 : 1;
+            while (features.length > least && removed < all / 2) {
+                var free = features.filter(function (f) { return f.value > 0 && !features.some(function (o) { return o.needs === f.key; }); })
+                    .sort(function (a, b) { return b.value - a.value; })[0];
+                if (!free) break;
+                features.splice(features.indexOf(free), 1);
+                removed += free.value;
+                if (FEATURE_OPTION[free.key]) next.options[FEATURE_OPTION[free.key]] = false;
+                else if (free.key === 'extra_pages') next.totalPages = 0;
+                else if (free.key === 'lang') next.languages = 0;
+                else if (free.key === 'automations') next.emailAutomations = 0;
+                else if (free.key === 'revisions') next.revisionsExtra = 0;
+                else if (/^anim_/.test(free.key)) next.animCustom[free.key.slice(5)] = 0;
+            }
+            return removed > 0 ? next : null;
+        }
+
+        function withPrice(s, price, discount) {
+            var d = discount || { type: 'eur', value: 0, label: '' };
+            var start = !(d.value > 0) ? 0 : d.type === 'pct' ? (d.value < 100 ? round2(price / (1 - d.value / 100)) : 0) : round2(price + d.value);
+            s.quote = Object.assign({}, s.quote, { discount: copyOf(d), steps: 1, start: start, round: 0, roundTo: 0, price: price });
+            return s;
+        }
+
+        function starterOf(s, pkg) {
+            var next = smallerPackage(s);
+            next.package = pkg;
+            next.options.social = pkg !== 'base';
+            next.options.seo = pkg === 'premium';
+            next.projectHours = 0;
+            return next;
+        }
+
+        function offersFromPrice(place, wanted, gap) {
+            var open = readState(), found = [];
+            ['base', 'pro', 'premium'].forEach(function (pkg, size) {
+                var s = starterOf(open, pkg);
+                var add = function () { found.push({ state: s, far: Math.abs(Math.log(measure(s, 0).price / wanted)) - (place === 2 ? size : place === 0 ? -size : 0) * 0.05 }); };
+                add();
+                GROW_ORDER.slice(0, place === 2 ? GROW_ORDER.length : 3).forEach(function (what) {
+                    var next = withMore(s, what);
+                    if (!next) return;
+                    s = next;
+                    add();
+                });
+            });
+            found.sort(function (a, b) { return a.far - b.far; });
+            var plan = null;
+            for (var i = 0; i < found.length; i++) {
+                applyState(found[i].state);
+                plan = makeOffers(place, wanted, gap, found[i].state);
+                if (!plan.error) return plan;
+            }
+            return { error: 'Con questo prezzo le altre due non ci stanno: cambia prezzo o differenza.' };
+        }
+
+        function makeOffers(place, wanted, gap, made) {
+            var base = made || readState();
+            var now = !made && base.package ? readOffer().price : 0;
+            if (!base.package) {
+                base = starterOf(base, ['base', 'pro', 'premium'][place]);
+            }
+            var ratio = made ? 0 : manualHours > 0 && getAutoHours() > 0 ? manualHours / getAutoHours() : 0;
+            var step = num(quoteRoundInput.value) || 10;
+            var near = function (n) { return Math.max(Math.round(n / step), 1) * step; };
+            var own = measure(base, ratio);
+            var price = wanted || now || near(own.price);
+            var scale = price / own.price;
+            if (!(scale > 0) || !isFinite(scale)) return { error: 'Scrivi un prezzo.' };
+
+            var full = place === 2 ? base
+                : place === 1 ? growTo(base, own.price + 2 * (price * gap / (1 - gap)) / scale, ratio)
+                    : biggerPackage(base) || base;
+            if (place === 0 && measure(full, ratio).price < own.price * 1.8) full = growTo(full, own.price * 1.8, ratio);
+            var small = place === 0 ? base : smallerPackage(place === 1 ? base : full);
+            var fullSize = measure(full, ratio), smallSize = measure(small, ratio);
+            var middle = place === 1 ? base : withLess(full, fullSize.items, smallSize.items.map(function (i) { return i.key; }));
+            var middleSize = middle && measure(middle, ratio);
+            if (!middle || !(smallSize.price < middleSize.price) || middleSize.price > fullSize.price) {
+                return { error: place === 0 ? 'Questo preventivo ha già tutto: mettilo come terza.' : 'Questo preventivo è troppo piccolo per toglierci qualcosa: aggiungi una funzione, oppure mettilo come prima.' };
+            }
+
+            var third = place === 2 ? price : place === 1 ? Math.ceil(price / (1 - gap) / step) * step : near(Math.max(fullSize.price * scale, price * 1.4));
+            if (third <= price && place === 1) third += step;
+            var second = place === 1 ? price : roundBelow(third * (1 - gap), third, step);
+            var first = place === 0 ? price : near(smallSize.price * scale);
+            if (place !== 0 && first > second * 0.8) first = roundBelow(second * 0.8, second, step);
+            if (!(first > 0 && first < second && second < third)) return { error: 'Con questo prezzo le altre due non ci stanno: cambia prezzo o differenza.' };
+
+            var prices = [first, second, third], sizes = [smallSize, middleSize, fullSize];
+            var states = [small, middle, full].map(function (s, i) {
+                return i === place && Math.abs(now - price) < 0.01 ? copyOf(base) : withPrice(copyOf(s), prices[i], base.quote.discount);
+            });
+            return { states: states, prices: prices, sizes: sizes };
+        }
+
+        function planOffers(place, wanted, gap) {
+            return quietly(function () {
+                var before = readState();
+                try {
+                    if (offersFrom === 'quote') return makeOffers(place, wanted, gap);
+                    return wanted ? offersFromPrice(place, wanted, gap) : { error: 'Scrivi un prezzo.', empty: true };
+                } finally { applyState(before); }
+            });
+        }
+
+        function offerRows(list) {
+            var rows = [['Pagine'].concat(list.map(function (o) { return String(o.pages); }))];
+            FEATURE_ORDER.forEach(function (key) {
+                var found = list.map(function (o) { return o.items.filter(function (i) { return i.key === key; })[0]; });
+                var any = found.filter(Boolean)[0];
+                if (!any) return;
+                rows.push([key === 'automations' ? shortName(any) : any.desc].concat(found.map(function (i) {
+                    if (!i) return '–';
+                    if (key === 'automations') return (/\(([^)]*)\)/.exec(i.desc) || [])[1] || 'Sì';
+                    return i.qty > 1 || /^(anim_|lang|revisions)/.test(key) ? String(i.qty) : 'Sì';
+                })));
+            });
+            return rows;
+        }
+
+        function offerTotals(list) {
+            var rows = [];
+            var off = list.filter(function (o) { return o.totals.discount > 0; });
+            if (off.length) {
+                var label = off[0].totals.customLabel;
+                var same = off.every(function (o) { return !(o.totals.bundle > 0) && o.totals.customLabel === label; });
+                rows.push(['Prezzo'].concat(list.map(function (o) { return fmtEuro(o.totals.subtotal); })));
+                rows.push([(same && label) || 'Sconto'].concat(list.map(function (o) { return o.totals.discount > 0 ? '-' + fmtEuro(o.totals.discount) : '–'; })));
+            }
+            if (list[0].totals.vat > 0) rows.push(['IVA ' + String(list[0].totals.vat).replace('.', ',') + '%'].concat(list.map(function (o) { return fmtEuro(o.totals.taxes); })));
+            return rows;
+        }
+
+        function quoteReady() {
+            return offers ? offers.info.length === 3 && offers.info.every(Boolean) : !!getPackageType();
+        }
+
+        function getDocument() {
+            if (!quoteReady()) return null;
+            var q = onMain(getQuoteData);
+            if (offers) {
+                q.offers = eachOffer(function (i) {
+                    var items = getQuoteItems();
+                    return { name: offers.names[i], pages: pagesOf(items), items: items, totals: getQuoteTotals(items) };
+                });
+            }
+            return q;
+        }
+
+        var offersDialog = document.getElementById('offersDialog');
+        var offersPlace = 2, offersFrom = 'price', offersPlan = null, offersTimer = null;
+
+        function planNow() {
+            var gap = Math.min(Math.max(num(document.getElementById('offersGap').value) || 8, 1), 40) / 100;
+            offersPlan = planOffers(offersPlace, manualOf(document.getElementById('offersPrice')), gap);
+            document.querySelectorAll('#offersWhere button').forEach(function (b, i) { b.setAttribute('aria-checked', String(i === offersPlace)); });
+            document.querySelectorAll('#offersFrom button').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.from === offersFrom)); });
+            document.getElementById('offersIntro').textContent = (offersFrom === 'quote' ? 'Le funzioni di questa restano, creo le altre due.'
+                : 'Scrivi un prezzo e dove metterlo: creo io tutte e tre' + (getPackageType() ? ', al posto di quello che hai aperto.' : '.')) + ' Dopo puoi cambiare ogni voce.';
+            var box = document.getElementById('offersPreview'), error = document.getElementById('offersError');
+            box.textContent = '';
+            error.hidden = !offersPlan.error || !!offersPlan.empty;
+            error.textContent = offersPlan.error || '';
+            document.getElementById('offersCreate').disabled = !!offersPlan.error;
+            if (offersPlan.error) return;
+            if (!manualOf(document.getElementById('offersPrice'))) document.getElementById('offersPrice').placeholder = String(offersPlan.prices[offersPlace]).replace('.', ',');
+            var texts = describeOffers(offersPlan.sizes);
+            offersPlan.prices.forEach(function (price, i) {
+                var card = document.createElement('div');
+                card.className = 'decoy-option' + (i === offersPlace ? ' target' : '');
+                card.appendChild(document.createTextNode(offers ? offers.names[i] : OFFER_NAMES[i]));
+                var b = document.createElement('b');
+                b.textContent = shortEuro(price);
+                card.appendChild(b);
+                card.appendChild(document.createTextNode(texts[i]));
+                box.appendChild(card);
+            });
+        }
+
+        function openOffers() {
+            var pkg = getPackageType();
+            offersPlace = offers ? offers.active : 2;
+            document.getElementById('offersPrice').value = pkg ? readOffer().price : '';
+            offersFrom = offers ? 'quote' : 'price';
+            document.getElementById('offersFrom').hidden = !pkg;
+            document.getElementById('offersFromName').textContent = offers ? 'Da «' + offers.names[offers.active] + '»' : 'Dal preventivo aperto';
+            planNow();
+            offersDialog.showModal();
+        }
+
+        function startOffers(plan, place) {
+            offers = { main: 2, active: place, names: offers ? offers.names : OFFER_NAMES.slice(), states: plan.states, info: [] };
+            visitOffers();
+            renderOffers();
+            refreshConfigStatus();
+        }
+
+        OFFER_NAMES.forEach(function (name, i) {
+            var card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'offer-card';
+            card.innerHTML = '<span class="offer-name"></span><b></b><span class="offer-text"></span><span class="offer-rate"></span>';
+            card.addEventListener('click', function () {
+                if (i === offers.active) return;
+                captureOffer();
+                showOffer(i);
+                renderOffers();
+            });
+            document.getElementById('offersCards').appendChild(card);
+        });
+
+        ['offersOpen', 'offersOpenSide', 'offersRedo'].forEach(function (id) { document.getElementById(id).addEventListener('click', openOffers); });
+        ['offersPrice', 'offersGap'].forEach(function (id) {
+            document.getElementById(id).addEventListener('input', function () {
+                clearTimeout(offersTimer);
+                offersTimer = setTimeout(planNow, 200);
+            });
+        });
+        document.getElementById('offersWhere').addEventListener('click', function (e) {
+            var button = e.target.closest('[data-place]');
+            if (!button) return;
+            offersPlace = parseInt(button.dataset.place);
+            planNow();
+        });
+        document.getElementById('offersFrom').addEventListener('click', function (e) {
+            var button = e.target.closest('[data-from]');
+            if (!button) return;
+            offersFrom = button.dataset.from;
+            planNow();
+        });
+        document.getElementById('offersClose').addEventListener('click', function () { offersDialog.close(); });
+        document.getElementById('offersCreate').addEventListener('click', function () {
+            clearTimeout(offersTimer);
+            planNow();
+            if (offersPlan.error) return;
+            offersDialog.close();
+            startOffers(offersPlan, offersPlace);
+            document.getElementById('offersBar').scrollIntoView({ block: 'nearest' });
+        });
+        document.getElementById('offersStop').addEventListener('click', function () {
+            if (!confirm('Tengo solo «' + offers.names[offers.active] + '» e tolgo le altre due offerte?')) return;
+            offers = null;
+            updatePrice();
+            renderOffers();
+            refreshConfigStatus();
+        });
+        document.getElementById('offerName').addEventListener('input', function () {
+            offers.names[offers.active] = cleanOfferName(this.value).trim() || OFFER_NAMES[offers.active];
+            renderOffers();
+        });
+        document.getElementById('offerPrice').addEventListener('input', function () {
+            quotePriceInput.value = this.value;
+            updatePrice();
+        });
+        ['offerName', 'offerPrice'].forEach(function (id) { document.getElementById(id).addEventListener('blur', function () { setTimeout(renderOffers, 0); }); });
+
         function shortEuro(n) {
             return fmtEuro(n).replace(/,00(?=\D*$)/, '');
         }
@@ -3402,7 +4238,8 @@
         function renderDecoy(items) {
             var box = document.getElementById('decoyOptions');
             var options = getDecoyOptions(items, getQuoteTotals(items));
-            document.getElementById('decoyCard').hidden = !options;
+            document.getElementById('decoyCard').hidden = !!offers;
+            box.hidden = document.getElementById('decoyNote').hidden = !options;
             box.textContent = '';
             if (!options) return;
             document.getElementById('decoyNote').textContent = 'L’Intermedia è l’esca: con ' + shortEuro(round2(options[2].price - options[1].price)) + ' in più la Completa sembra un affare.';
@@ -3685,6 +4522,7 @@
 
         // Layout ricalcato sul preventivo MyProtection (A4, misure in mm)
         function buildPdf(q) {
+            if (q.offers) return buildOffersPdf(q);
             var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
             var L = 29.5, R = 182, TBL_L = 65, QTY_X = 154, AMT_X = 172.5, PAGE_BOTTOM = 280;
 
@@ -3802,6 +4640,81 @@
                 doc.text(termLines, L, y + 4);
             }
 
+            return doc.output('blob');
+        }
+
+        function pdfPage(q) {
+            var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+            var L = 29.5, R = 182;
+            var write = function (text, x, y, size, color, bold, align) {
+                doc.setFont('helvetica', bold ? 'bold' : 'normal');
+                doc.setFontSize(size);
+                if (Array.isArray(color)) doc.setTextColor(color[0], color[1], color[2]); else doc.setTextColor(color);
+                doc.text(text, x, y, align ? { align: align } : undefined);
+            };
+            write(STUDIO.name, L, 38, 20, 0, true);
+            doc.addImage('data:image/png;base64,' + LOGO_PNG_B64, 'PNG', R - 24, 29, 24, 24 * LOGO_RATIO);
+            write(STUDIO.lines[0], L, 51.5, 9.5, 0);
+            write(STUDIO.lines[1], L, 56, 9.5, 0);
+            write('ALLA C.A. DI', L, 73, 8.5, [108, 122, 137], true);
+            write('DATA DI EMISSIONE', R, 73, 8.5, [108, 122, 137], true, 'right');
+            write(q.date, R, 77.5, 9.5, 0, false, 'right');
+            var y = 77.5;
+            [q.client, q.contact].filter(Boolean).forEach(function (line) {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9.5);
+                doc.splitTextToSize(line, 90).forEach(function (part) {
+                    write(part, L, y, 9.5, 0);
+                    y += 4.5;
+                });
+            });
+            return { doc: doc, write: write, L: L, R: R, y: Math.max(92, y + 8) };
+        }
+
+        function buildOffersPdf(q) {
+            var page = pdfPage(q), doc = page.doc, write = page.write, L = page.L, R = page.R, y = page.y;
+            var FIRST = 58, BOTTOM = 280;
+            var wide = (R - L - FIRST) / q.offers.length;
+            var middle = function (i) { return L + FIRST + wide * (i + 0.5); };
+            var wrap = function (text, width, size, bold) {
+                doc.setFont('helvetica', bold ? 'bold' : 'normal');
+                doc.setFontSize(size);
+                return doc.splitTextToSize(text, width);
+            };
+            var row = function (cells, o) {
+                var lines = cells.map(function (c, i) { return wrap(c, (i ? wide : FIRST) - 4, i ? o.size : o.first || o.size, o.bold); });
+                var most = Math.max.apply(null, lines.map(function (l) { return l.length; }));
+                var h = most * o.size * 0.42 + o.pad;
+                if (y + h > BOTTOM) {
+                    doc.addPage();
+                    y = 25;
+                    if (!o.head) heading();
+                }
+                doc.setFillColor(o.fill);
+                doc.rect(L, y, R - L, h, 'F');
+                lines.forEach(function (l, i) {
+                    var size = i ? o.size : o.first || o.size;
+                    var top = y + (h - (l.length - 1) * size * 0.41) / 2 + size * 0.12;
+                    write(l, i ? middle(i - 1) : L + 2, top, size, i || !o.label ? o.color : o.label, o.bold, i ? 'center' : undefined);
+                });
+                y += h + 0.6;
+            };
+            var heading = function () { row([''].concat(q.offers.map(function (x) { return x.name; })), { size: 10, pad: 4, fill: 102, color: 255, bold: true, head: true }); };
+            heading();
+            offerRows(q.offers).forEach(function (cells) { row(cells, { size: 9.5, pad: 2.4, fill: 239, color: 0 }); });
+            y += 5;
+            offerTotals(q.offers).forEach(function (cells) { row(cells, { size: 9.5, pad: 2.4, fill: 255, color: 110, label: [108, 122, 137] }); });
+            row(['TOTALE'].concat(q.offers.map(function (x) { return fmtEuro(x.totals.total); })), { size: 13, first: 9, pad: 5, fill: 239, color: 40, bold: true, label: [108, 122, 137] });
+            if (q.terms) {
+                y += 14;
+                var lines = wrap(q.terms, R - L, 8.5);
+                if (y + 4 + lines.length * 4 > BOTTOM + 10) {
+                    doc.addPage();
+                    y = 30;
+                }
+                write('TERMINI E CONDIZIONI', L, y, 8.5, [108, 122, 137], true);
+                write(lines, L, y + 4, 8.5, [108, 122, 137]);
+            }
             return doc.output('blob');
         }
 
@@ -3930,6 +4843,27 @@
                 para(run(fmtEuro(q.totals.total), { size: 20, color: '3C3C3C' }), { align: d.AlignmentType.RIGHT })
             ];
 
+            function offersTable() {
+                var row = function (cells, o) {
+                    return new d.TableRow({
+                        tableHeader: !!o.head, cantSplit: true,
+                        children: cells.map(function (text, i) {
+                            return cell([para(run(text, { bold: o.bold, size: i ? o.size : o.first || o.size, color: !i && o.label ? o.label : o.color }), { align: i ? d.AlignmentType.CENTER : d.AlignmentType.LEFT })], { width: i ? 21 : 37, fill: o.fill });
+                        })
+                    });
+                };
+                var list = q.offers;
+                return new d.Table({
+                    columnWidths: [3443, 1954, 1954, 1955],
+                    width: { size: 100, type: d.WidthType.PERCENTAGE },
+                    borders: { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: white, insideVertical: NONE },
+                    rows: [row([''].concat(list.map(function (o) { return o.name; })), { head: true, bold: true, size: 10, color: 'FFFFFF', fill: '666666' })]
+                        .concat(offerRows(list).map(function (cells) { return row(cells, { size: 10, fill: 'EFEFEF' }); }))
+                        .concat(offerTotals(list).map(function (cells) { return row(cells, { size: 9.5, color: '6E6E6E', label: '6C7A89' }); }))
+                        .concat([row(['TOTALE'].concat(list.map(function (o) { return fmtEuro(o.totals.total); })), { bold: true, size: 13, first: 9, color: '282828', label: '6C7A89', fill: 'EFEFEF' })])
+                });
+            }
+
             var termsBlock = q.terms ? [
                 labelPara('TERMINI E CONDIZIONI', { before: 600 }),
                 para(run(q.terms, { size: 8.5, color: '6C7A89' }))
@@ -3943,15 +4877,88 @@
                     children: [header]
                         .concat(clientBlock)
                         .concat(dateBlock)
-                        .concat([itemsTable, para(run(''), { after: 240 }), totalsTable])
-                        .concat(totalBlock)
+                        .concat(q.offers ? [offersTable()] : [itemsTable, para(run(''), { after: 240 }), totalsTable].concat(totalBlock))
                         .concat(termsBlock)
                 }]
             });
             return d.Packer.toBlob(doc);
         }
 
+        function buildOffersXlsx(q) {
+            var wb = new window.ExcelJS.Workbook();
+            wb.creator = STUDIO.name;
+            var ws = wb.addWorksheet('Preventivo', {
+                views: [{ showGridLines: false }],
+                pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+            });
+            ws.columns = [{ width: 40 }, { width: 19 }, { width: 19 }, { width: 19 }];
+            var LABEL = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF6C7A89' } };
+            var r = 1;
+            var put = function (cells, font, fill, extra) {
+                cells.forEach(function (value, i) {
+                    var c = ws.getCell(r, i + 1);
+                    c.value = value;
+                    c.font = !i && extra && extra.label ? LABEL : Object.assign({ name: 'Arial', size: 10 }, font);
+                    c.alignment = { horizontal: i ? 'center' : 'left', vertical: 'middle', wrapText: true };
+                    if (fill) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill } };
+                    if (typeof value === 'number') c.numFmt = '"€"#,##0.00';
+                    c.border = { bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
+                });
+                r++;
+            };
+            var list = q.offers;
+            put([STUDIO.name], { size: 18, bold: true });
+            ws.getRow(1).height = 30;
+            ws.addImage(wb.addImage({ base64: 'data:image/png;base64,' + LOGO_PNG_B64, extension: 'png' }), { tl: { col: 3, row: 0 }, ext: { width: 100, height: Math.round(100 * LOGO_RATIO) } });
+            r = 3;
+            [[STUDIO.lines[0]], [STUDIO.lines[1]], ['']].forEach(function (cells) { put(cells); });
+            put(['ALLA C.A. DI'], LABEL);
+            put([q.client]);
+            put([q.contact]);
+            put(['']);
+            put(['DATA DI EMISSIONE'], LABEL);
+            put([q.date]);
+            r++;
+            put([''].concat(list.map(function (o) { return o.name; })), { bold: true, color: { argb: 'FFFFFFFF' } }, 'FF666666');
+            offerRows(list).forEach(function (cells) { put(cells, null, 'FFEFEFEF'); });
+            r++;
+            var totals = offerTotals(list), first = r;
+            var has = totals.some(function (row) { return row[0] === 'Prezzo'; }), vat = list[0].totals.vat;
+            if (has) {
+                put(['Prezzo'].concat(list.map(function (o) { return o.totals.subtotal; })), null, null, { label: true });
+                put([totals[1][0]].concat(list.map(function (o) { return o.totals.discount ? -o.totals.discount : 0; })), null, null, { label: true });
+            } else {
+                put(['Prezzo'].concat(list.map(function (o) { return o.totals.subtotal; })), null, null, { label: true });
+            }
+            var last = r - 1;
+            if (vat > 0) {
+                put(['IVA ' + String(vat).replace('.', ',') + '%'].concat(list.map(function (o, i) {
+                    var col = 'BCD'[i];
+                    return { formula: 'SUM(' + col + first + ':' + col + last + ')*' + vat / 100, result: o.totals.taxes };
+                })), null, null, { label: true });
+            }
+            var end = r - 1;
+            put(['TOTALE'].concat(list.map(function (o, i) {
+                var col = 'BCD'[i];
+                return { formula: 'SUM(' + col + first + ':' + col + end + ')', result: o.totals.total };
+            })), { size: 13, bold: true }, 'FFEFEFEF', { label: true });
+            for (var row = first; row < r; row++) ['B', 'C', 'D'].forEach(function (col) { ws.getCell(col + row).numFmt = '"€"#,##0.00'; });
+            ws.getRow(r - 1).height = 26;
+            if (q.terms) {
+                r += 2;
+                put(['TERMINI E CONDIZIONI'], LABEL);
+                ws.mergeCells('A' + r + ':D' + r);
+                put([q.terms], { size: 9, color: { argb: 'FF6C7A89' } });
+                ws.getCell('A' + (r - 1)).alignment = { wrapText: true, vertical: 'top' };
+                ws.getRow(r - 1).height = Math.max(15, Math.ceil(q.terms.length / 95) * 13);
+            }
+            return wb.xlsx.writeBuffer().then(function (buf) {
+                return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            });
+        }
+
         function buildXlsx(q) {
+            if (q.offers) return buildOffersXlsx(q);
             var wb = new window.ExcelJS.Workbook();
             wb.creator = STUDIO.name;
             var ws = wb.addWorksheet('Preventivo', {
@@ -4041,9 +5048,9 @@
         }
 
         function runExport(btn, lib, build, ext) {
-            var q = getQuoteData();
+            var q = getDocument();
             if (!q) {
-                exportStatus.textContent = 'Seleziona prima un pacchetto.';
+                exportStatus.textContent = offers ? 'Scegli un pacchetto in ogni offerta.' : 'Seleziona prima un pacchetto.';
                 return;
             }
             if (!q.client && !confirm('Non hai inserito il nome del cliente. Generare comunque il preventivo?')) return;
@@ -4090,15 +5097,20 @@
         var savedSnapshot = null;     // stato al momento dell'ultimo salvataggio/apertura
         var configEntries = [];       // elenco letto dalla cartella
         var savedHere = false;
+        var crmLink = null;
         var restoringConfig = false;
         var openNotice = '';          // avviso sulla configurazione aperta (es. totale cambiato)
 
         // Stato del calcolatore, senza metadati: serve sia per il file sia per capire se ci sono modifiche
         function getConfigState() {
+            return offers ? offersState(offers.main) : readState();
+        }
+
+        function readState() {
             return {
                 package: getPackageType(),
                 client: { name: clientNameInput.value.trim(), contact: clientContactInput.value.trim() },
-                quote: { date: quoteDateInput.value, vat: getVat(), terms: quoteTermsInput.value, discount: getCustomDiscountSetting(), round: num(quoteRoundInput.value), price: getManualPrice() },
+                quote: { date: quoteDateInput.value, vat: getVat(), terms: quoteTermsInput.value, discount: getCustomDiscountSetting(), steps: 1, start: manualOf(quoteStartInput), round: quoteRoundInput.value === 'manual' ? 'manual' : num(quoteRoundInput.value), roundTo: manualOf(quoteRoundToInput), price: manualOf(quotePriceInput) },
                 options: {
                     seo: seoCheck.checked, social: socialCheck.checked, uiux: animToggle.checked,
                     userArea: userAreaToggle.checked, blog: blogToggle.checked, forum: forumToggle.checked,
@@ -4120,8 +5132,20 @@
         }
 
         function buildConfigFile() {
-            var items = getQuoteItems();
-            var pkg = getPackageType();
+            return onMain(readConfigFile);
+        }
+
+        function readSummary() {
+            var pkg = getPackageType(), items = getQuoteItems(), m = getMarginData();
+            return {
+                packageName: offers ? 'Tre offerte' : pkg ? PKG_INFO[pkg].name : null,
+                total: items.length ? round2(getQuoteTotals(items).total) : 0,
+                hours: getHours(),
+                hourlyRate: m && m.rate !== null ? round2(m.rate) : null
+            };
+        }
+
+        function readConfigFile() {
             return {
                 app: CONFIG_APP_ID,
                 version: CONFIG_VERSION,
@@ -4131,15 +5155,7 @@
                 listino: copyListino(frozenListino || activeListino),
                 costs: { hourly: hourlyCost() },
                 // Solo informativo (per l'elenco): alla riapertura il totale viene ricalcolato
-                summary: {
-                    packageName: pkg ? PKG_INFO[pkg].name : null,
-                    total: items.length ? Math.round(getQuoteTotals(items).total * 100) / 100 : 0,
-                    hours: getHours(),
-                    hourlyRate: (function () {
-                        var m = getMarginData();
-                        return m && m.rate !== null ? Math.round(m.rate * 100) / 100 : null;
-                    })()
-                }
+                summary: readSummary()
             };
         }
 
@@ -4151,6 +5167,13 @@
 
         // Ripercorre le scelte come farebbe l'utente, così dipendenze e prezzi restano coerenti
         function applyConfigState(s) {
+            offers = readOffers(s);
+            if (offers) visitOffers();
+            else applyState(s);
+            renderOffers();
+        }
+
+        function applyState(s) {
             restoringConfig = true;
             try {
                 var target = s.package && PKG_INFO[s.package] ? s.package : null;
@@ -4225,13 +5248,17 @@
                 quoteDiscTypeInput.value = qd.type === 'pct' ? 'pct' : 'eur';
                 quoteDiscValueInput.value = Math.max(num(qd.value), 0);
                 quoteDiscLabelInput.value = typeof qd.label === 'string' ? qd.label.slice(0, 60) : '';
-                quoteRoundInput.value = String(num(q.round));
+                quoteStartInput.value = num(q.start) > 0 ? num(q.start) : '';
+                quoteRoundToInput.value = num(q.roundTo) > 0 ? num(q.roundTo) : '';
+                quoteRoundInput.value = q.round === 'manual' ? 'manual' : String(num(q.round));
                 if (quoteRoundInput.selectedIndex < 0) quoteRoundInput.value = '0';
                 quotePriceInput.value = num(q.price) > 0 ? num(q.price) : '';
                 quoteTermsInput.value = typeof q.terms === 'string' ? q.terms : DEFAULT_TERMS;
                 manualHours = roundHours(num(s.projectHours));
                 closeHoursInput();
                 setWorks(readWorks(s));
+                updatePrice();
+                convertOldPrice(q);
                 updatePrice();
             } finally {
                 restoringConfig = false;
@@ -4248,7 +5275,7 @@
 
         function hasUnsavedChanges() {
             if (currentConfigName) return priceDirty || snapshot() !== savedSnapshot;
-            return !!getPackageType();
+            return !!offers || !!getPackageType();
         }
 
         function confirmDiscard() {
@@ -4285,7 +5312,8 @@
         function configBaseName() {
             var s = getConfigState();
             var parts = [s.client.name || 'Senza cliente'];
-            if (s.package) parts.push(PKG_INFO[s.package].name);
+            if (offers) parts.push('Tre offerte');
+            else if (s.package) parts.push(PKG_INFO[s.package].name);
             parts.push(s.quote.date || todayIso());
             return parts.join(' - ').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim();
         }
@@ -4410,10 +5438,27 @@
 
         /* --- Azioni --- */
 
-        function askSave() {
+        function getLinkedQuote() {
+            var host = window.__CRM_HOST;
+            if (!host || !host.getLinkedQuote || clientChangedSinceSave()) return null;
+            var linked = host.getLinkedQuote(crmLink, currentConfigName);
+            if (!linked) return null;
+            var total = mainTotal();
+            return Math.abs(total - linked.total) < 0.01 && JSON.stringify(linked.state) === snapshot() ? null : linked;
+        }
+
+        function askSave(linked) {
             var dialog = document.getElementById('saveDialog');
+            var button = function (name) { return dialog.querySelector('[data-save=' + name + ']'); };
+            button('update').hidden = !linked;
+            button('replace').hidden = !!linked;
+            button('new').classList.toggle('primary', !linked);
             var before = savedClientName() || 'senza cliente';
-            document.getElementById('saveAsk').textContent = clientChangedSinceSave()
+            document.getElementById('saveAsk').textContent = linked
+                ? 'Questo preventivo è nella scheda di «' + linked.name + '»' + (Math.abs(linked.total - mainTotal()) < 0.01 ? ' e l’hai modificato.' : ': ' + fmtEuro(linked.total) + ' → ' + fmtEuro(mainTotal()) + '.')
+                    + (linked.accepted ? ' Attenzione: il cliente l’ha già accettato.' : '')
+                    + (linked.hasFile ? ' Aggiornandolo si crea anche il PDF nuovo; quello di prima resta in Pagamenti.' : '')
+                : clientChangedSinceSave()
                 ? 'Il cliente è cambiato: prima era «' + before + '». Se sostituisci, quel preventivo va perso.'
                 : 'Hai modificato «' + currentConfigName.replace(/\.json$/i, '') + '». Vuoi tenere anche la versione di prima?';
             return new Promise(function (resolve) {
@@ -4434,8 +5479,8 @@
                 configStatusEl.textContent = 'Il salvataggio in cartella richiede Chrome o Edge: ho scaricato il file JSON.';
                 return;
             }
-            if (!getPackageType()) {
-                configStatusEl.textContent = 'Scegli prima un pacchetto.';
+            if (!quoteReady()) {
+                configStatusEl.textContent = offers ? 'Scegli un pacchetto in ogni offerta.' : 'Scegli prima un pacchetto.';
                 return;
             }
             if (!configDirHandle && !window.__CRM_HOST) configStatusEl.textContent = 'Scegli la cartella CALCOLATORE/configurazioni-salvate…';
@@ -4447,10 +5492,13 @@
                     }
                     var mine = !!currentConfigName && savedHere && !clientChangedSinceSave();
                     var same = !!currentConfigName && !hasUnsavedChanges();
-                    var choice = mode === 'new' || !currentConfigName ? 'new' : mine || same ? 'replace' : mode === 'auto' ? 'new' : askSave();
+                    var linked = mode ? null : getLinkedQuote();
+                    var update = false;
+                    var choice = linked ? askSave(linked) : mode === 'new' || !currentConfigName ? 'new' : mode === 'replace' || mine || same ? 'replace' : mode === 'auto' ? 'new' : askSave();
                     return Promise.resolve(choice).then(function (answer) {
                         if (!answer) return null;
-                        return answer === 'replace' ? currentConfigName : uniqueFileName(dir, configBaseName());
+                        update = answer === 'update';
+                        return (answer === 'replace' || update) && currentConfigName ? currentConfigName : uniqueFileName(dir, configBaseName());
                     }).then(function (name) {
                         if (!name) {
                             refreshConfigStatus();
@@ -4458,6 +5506,8 @@
                         }
                         var data = buildConfigFile();
                         return writeJson(dir, name, data).then(function () {
+                            if (update) crmLink = linked.link;
+                            else if (name !== currentConfigName) crmLink = null;
                             currentConfigName = name;
                             savedHere = true;
                             savedSnapshot = JSON.stringify(data.state);
@@ -4467,6 +5517,14 @@
                             openNotice = '';
                             refreshConfigStatus();
                             if (!localSettingsMissing) backupSettings(false);
+                            if (!update) return null;
+                            configStatusEl.textContent = 'Aggiorno la scheda di ' + linked.name + '…';
+                            return window.__CRM_HOST.updateLinkedQuote(linked.link).then(function () {
+                                refreshConfigStatus();
+                                configStatusEl.textContent = 'Salvato e aggiornato nella scheda di ' + linked.name;
+                            }, function (err) {
+                                configStatusEl.textContent = 'Salvato, ma la scheda di ' + linked.name + ' non è aggiornata: ' + err.message;
+                            });
                         });
                     });
                 })
@@ -4507,10 +5565,13 @@
             if (frozenListino && !frozenCosts) rebuildOldCosts(data);
             // Lavoro in corso ricaricato dopo un cambio nelle Impostazioni: segue i valori di oggi
             if (!frozenListino && Array.isArray(data.state.works)) {
-                setWorks(currentWorks(activeWorks()));
-                updatePrice();
+                eachOffer(function () {
+                    setWorks(currentWorks(activeWorks()));
+                    updatePrice();
+                });
             }
             currentConfigName = name;
+            crmLink = null;
             savedHere = false;
             savedSnapshot = name ? snapshot() : null;
             // Senza prezzi salvati il totale ricalcolato può differire da quello salvato, e va detto
@@ -4553,6 +5614,7 @@
         function updateToActiveListino() {
             var state = getConfigState();
             state.works = currentWorks(state.works);
+            if (state.offers) state.offers.states.forEach(function (x) { if (x) x.works = currentWorks(x.works); });
             frozenListino = null;
             frozenCosts = null;
             priceDirty = true;
@@ -4567,8 +5629,9 @@
             frozenCosts = null;
             priceDirty = false;
             usePrices(activeListino.prezzi);
-            applyConfigState({ package: null, quote: { date: todayIso(), terms: DEFAULT_TERMS, round: defaultRound() } });
+            applyConfigState({ package: null, quote: { date: todayIso(), terms: DEFAULT_TERMS, round: defaultRound(), steps: 1 } });
             currentConfigName = null;
+            crmLink = null;
             savedSnapshot = null;
             openNotice = '';
             refreshConfigStatus();
@@ -4938,8 +6001,11 @@
             xlsx: { folder: 'documenti', lib: 'exceljs', name: function (q) { return quoteFileName(q, 'xlsx'); }, build: buildXlsx },
             txt: {
                 folder: 'config',
-                name: function () { return buildInternalTxt().filename; },
-                build: function () { return new Blob([buildInternalTxt().text], { type: 'text/plain;charset=utf-8' }); }
+                name: function () { return onMain(buildInternalTxt).filename; },
+                build: function () {
+                    var texts = eachOffer(function (i) { return (offers ? 'OFFERTA: ' + offers.names[i] + '\n\n' : '') + buildInternalTxt().text; });
+                    return new Blob([texts.join('\n\n\n')], { type: 'text/plain;charset=utf-8' });
+                }
             },
             json: {
                 folder: 'config',
@@ -4955,7 +6021,7 @@
         }
 
         function renderBundlePreview() {
-            var q = getQuoteData();
+            var q = getDocument();
             var keys = getBundleSelection();
             var preview = document.getElementById('bundlePreview');
             var warning = document.getElementById('bundleWarning');
@@ -5000,7 +6066,7 @@
 
         function createBundle() {
             var keys = getBundleSelection();
-            var q = getQuoteData();
+            var q = getDocument();
             if (!q) {
                 bundleStatus.textContent = 'Seleziona prima un pacchetto nel calcolatore.';
                 return;
@@ -5112,12 +6178,22 @@
 
         // Tutto quello che serve al CRM per mostrare la configurazione nella scheda cliente
         function buildCrmPayload() {
+            var payload = Object.assign({
+                config: buildConfigFile(),
+                configName: currentConfigName,
+                link: crmLink,
+                unsaved: hasUnsavedChanges()
+            }, onMain(readCrmQuote));
+            if (offers) {
+                payload.offers = eachOffer(function (i) { return Object.assign({ name: offers.names[i], summary: readSummary() }, readCrmQuote()); });
+            }
+            return payload;
+        }
+
+        function readCrmQuote() {
             var q = getQuoteData();
             var m = getMarginData();
             return {
-                config: buildConfigFile(),
-                configName: currentConfigName,
-                unsaved: hasUnsavedChanges(),
                 quote: {
                     client: q.client, contact: q.contact, date: q.dateIso, terms: q.terms,
                     items: q.items.map(function (i) { return { key: i.key, desc: i.desc, qty: i.qty, amount: i.amount }; }),
@@ -5140,13 +6216,13 @@
 
         // kind: pdf | docx | xlsx | txt | json → { name, blob }
         function makeCrmFile(kind) {
-            var q = getQuoteData();
+            var q = getDocument();
             if (!q || !BUNDLE_ITEMS[kind]) return Promise.reject(new Error('Niente da generare'));
             return buildBundleFile(kind, q).then(function (f) { return { name: f.name, blob: f.blob }; });
         }
 
         window.UpersiteCalc = {
-            getPayload: function () { return getQuoteData() ? buildCrmPayload() : null; },
+            getPayload: function () { return quoteReady() ? buildCrmPayload() : null; },
             makeFile: makeCrmFile,
             // Preventivo con la data di oggi, senza toccare la pagina a mano: { package, discount } oppure { config }, più client e contact
             quickQuote: function (o) {
@@ -5161,10 +6237,10 @@
                     resetCalculator();
                     applyConfigState({
                         package: o.package, client: { name: o.client, contact: o.contact },
-                        quote: { date: todayIso(), terms: DEFAULT_TERMS, discount: { type: 'eur', value: o.discount || 0, label: '' }, round: defaultRound() }
+                        quote: { date: todayIso(), terms: DEFAULT_TERMS, discount: { type: 'eur', value: o.discount || 0, label: '' }, round: defaultRound(), steps: 1 }
                     });
                 }
-                if (!getQuoteData()) throw new Error('Scegli un pacchetto');
+                if (!quoteReady()) throw new Error('Scegli un pacchetto');
                 return buildCrmPayload();
             },
             saveConfig: function (mode) { return saveConfig(mode) || Promise.resolve(); },
@@ -5182,18 +6258,21 @@
                 var config = buildConfigFile();
                 if (!frozenListino) { delete config.listino; delete config.costs; }
                 if (!getPackageType() && !currentConfigName) delete config.state.works; // ancora da iniziare: voci «sempre» di oggi
-                return { config: config, name: currentConfigName, unsaved: hasUnsavedChanges(), always: defaultWorks().map(function (w) { return w.id; }) };
+                return { config: config, name: currentConfigName, link: crmLink, unsaved: hasUnsavedChanges(), always: defaultWorks().map(function (w) { return w.id; }) };
             },
             openDraft: function (draft) {
                 var before = draft.config.summary.total;
                 openConfigData(draft.config, draft.name);
+                crmLink = draft.link || null;
                 if (draft.name && draft.unsaved) savedSnapshot = ''; // restava da salvare: resta da salvare
                 // Voci diventate «sempre» nel frattempo: un preventivo non salvato le prende, come uno nuovo
                 var added = frozenListino ? [] : defaultWorks().filter(function (w) { return draft.always.indexOf(w.id) < 0; });
                 if (added.length) {
                     var ids = added.map(function (w) { return w.id; });
-                    setWorks(activeWorks().filter(function (w) { return ids.indexOf(w.id) < 0; }).concat(added));
-                    updatePrice();
+                    eachOffer(function () {
+                        setWorks(activeWorks().filter(function (w) { return ids.indexOf(w.id) < 0; }).concat(added));
+                        updatePrice();
+                    });
                 }
                 var items = getQuoteItems();
                 var now = items.length ? getQuoteTotals(items).total : 0;
@@ -5201,10 +6280,12 @@
                 refreshConfigStatus();
             },
             // Apre una configurazione arrivata dal CRM (es. dalla scheda cliente)
-            openConfig: function (data, name, label) {
+            setLink: function (link) { crmLink = link || null; },
+            openConfig: function (data, name, label, link) {
                 if (!isValidConfig(data)) return false;
                 if (!confirmDiscard()) return false;
                 openConfigData(data, name || null);
+                crmLink = link || null;
                 if (!name) configStatusEl.textContent = 'Aperto dal CRM' + (label ? ': ' + label : '') + ' (non ancora salvato nella cartella)'
                     + (openNotice ? '\n' + openNotice : '');
                 return true;
@@ -5214,8 +6295,8 @@
         if (window.__CRM_HOST) {
             var crmAttachBtn = document.getElementById('crmAttach');
             crmAttachBtn.addEventListener('click', function () {
-                if (!getQuoteData()) {
-                    configStatusEl.textContent = 'Scegli prima un pacchetto.';
+                if (!quoteReady()) {
+                    configStatusEl.textContent = offers ? 'Scegli un pacchetto in ogni offerta.' : 'Scegli prima un pacchetto.';
                     return;
                 }
                 window.__CRM_HOST.attachToCustomer(buildCrmPayload());

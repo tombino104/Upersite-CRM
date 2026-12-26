@@ -292,6 +292,10 @@ const MAIL_CSS = `
   .ml-list .btn { margin-top: 0; }
 }
 .mt-accept { display: inline-block; margin: 2px 0; padding: 8px 16px; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 600; font-size: .86rem; }
+.mb-cc { margin: 0 0 6px; font-size: .78rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.cm-add-cc { justify-self: start; align-self: flex-start; margin-top: 4px; }
+.cm-cc-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cm-cc-problem { margin: 4px 0 0; font-size: .78rem; color: var(--danger); }
 .mb-accepted { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--success); font-weight: 600; font-size: .86rem; }
 .mb-accepted .btn { margin-left: auto; }
 .qq > b { font-size: .95rem; }

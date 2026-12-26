@@ -60,10 +60,21 @@ function multipart(kind, parts) {
 }
 
 // Il pulsante apre al cliente una risposta già scritta: accept = { to, subject, body }
-function acceptButton({ to, subject, body }) {
-  const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
-  return `<a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px;border-radius:8px;background:#1f6b4f;color:#ffffff;font-weight:bold;text-decoration:none">${ACCEPT_LABEL}</a><br><span style="font-size:13px;color:#666666">Poi premi Invia. Se il pulsante non si apre, rispondi &laquo;Accetto&raquo; a questa email.</span>`
+function acceptButton({ to, subject, body, offers = [] }) {
+  if (offers.length) return `${offers.map(o => buttonLink(to, o, `Accetto ${oneLine(o.name)}`)).join(' ')}<br>${acceptHint(`Accetto l'offerta ${oneLine(offers[0].name)}`)}`
+  return `${buttonLink(to, { subject, body }, ACCEPT_LABEL)}<br>${acceptHint('Accetto')}`
 }
+
+function buttonLink(to, { subject, body }, label) {
+  const href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  return `<a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px;border-radius:8px;background:#1f6b4f;color:#ffffff;font-weight:bold;text-decoration:none;margin:0 6px 8px 0">${escapeHtml(label)}</a>`
+}
+
+const acceptHint = (words) => `<span style="font-size:13px;color:#666666">Poi premi Invia. Se il pulsante non si apre, rispondi &laquo;${escapeHtml(words)}&raquo; a questa email.</span>`
+
+const plainHint = ({ offers = [] }) => (offers.length
+  ? `Per accettare rispondi a questa email scrivendo quale: ${offers.map(o => `«Accetto l'offerta ${oneLine(o.name)}»`).join(', ')}.`
+  : 'Per accettarlo rispondi «Accetto» a questa email.')
 
 // Versione con foto e pulsante al loro posto. Senza, l'email resta di solo testo.
 function htmlBody(pieces, cids, accept) {
@@ -80,10 +91,11 @@ function htmlBody(pieces, cids, accept) {
 
 // attachments: [{ name, type, content: Buffer, photo?, width? }] · photo: numero usato nel testo come [foto 1]
 // references: email precedenti della conversazione, dalla più vecchia
-export function buildMessage({ from, to, subject, text, attachments = [], messageId, inReplyTo, references = [], accept, date = new Date() }) {
+export function buildMessage({ from, to, cc = [], subject, text, attachments = [], messageId, inReplyTo, references = [], accept, date = new Date() }) {
   const headers = [
     `From: ${mailbox(from.name, from.address)}`,
     `To: <${to}>`,
+    ...(cc.length ? [`Cc: ${cc.map(a => `<${a}>`).join(',\r\n ')}`] : []),
     `Subject: ${encodeHeader(subject)}`,
     `Date: ${date.toUTCString().replace('GMT', '+0000')}`,
     `Message-ID: ${messageId}`,
@@ -94,7 +106,7 @@ export function buildMessage({ from, to, subject, text, attachments = [], messag
   const photos = [...new Set(pieces.map(p => p.photo).filter(Boolean))]
   const plain = pieces.map(p => (p.photo ? `[foto: ${oneLine(p.photo.name)}]` : p.text)).join('')
   const button = accept && plain.search(ACCEPT_TOKEN) >= 0
-  let body = textPart('text/plain', plain.replace(ACCEPT_TOKEN, match => (accept ? 'Per accettarlo rispondi «Accetto» a questa email.' : match)).replace(/\r?\n/g, '\r\n'))
+  let body = textPart('text/plain', plain.replace(ACCEPT_TOKEN, match => (accept ? plainHint(accept) : match)).replace(/\r?\n/g, '\r\n'))
   if (button && !photos.length) body = multipart('alternative', [body, textPart('text/html', htmlBody(pieces, null, accept))])
   if (photos.length) {
     const domain = String(from.address).split('@')[1] || 'localhost'

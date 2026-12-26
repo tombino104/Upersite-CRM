@@ -18,11 +18,11 @@
 import crypto from 'crypto'
 import { buildMessage, newMessageId } from './mailMessage.js'
 import { createInbox } from './mailInbox.js'
-import { acceptedQuoteUpdates } from '../src/utils/calcQuotes.js'
-import { acceptReply, acceptedQuote, quoteIn, quoteToAccept } from './mailQuotes.js'
+import { acceptedQuoteUpdates, chooseOffer } from '../src/utils/calcQuotes.js'
+import { acceptReply, acceptedQuote, offerNames, quoteIn, quoteToAccept } from './mailQuotes.js'
 import { createSequences, laterTry } from './mailSequences.js'
 import { isInPipeline, stageOf, stageProbability } from '../src/utils/leads.js'
-import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields, withQuote } from '../src/utils/mailTemplates.js'
+import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, mailAddresses, MAX_CC, missingPhotos, unfilledFields, withQuote } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
 const UNDO_MS = 10 * 1000 // "Invia" aspetta qualche secondo: c'è il tempo di annullare
@@ -109,9 +109,11 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   // Il cliente accetta: il suo preventivo risulta accettato, con l'email che lo dice
   function quoteAccepted(customerId, message) {
     const customer = findCustomer(customerId)
-    const file = acceptedQuote(message, customer, load().items)
-    if (!file) return false
-    changeCard(customer.id, { ...acceptedQuoteUpdates(customer, file.id), files: customer.files.map(f => (f === file ? { ...f, quoteStatus: 'accepted', acceptedAt: message.date, acceptedMail: message.id } : f)) })
+    const accepted = acceptedQuote(message, customer, load().items)
+    if (!accepted) return false
+    const { file, offer, quoteId } = accepted
+    const chosen = offer >= 0 ? { ...customer, ...chooseOffer(customer, quoteId, offer) } : customer
+    changeCard(customer.id, { ...(offer >= 0 ? chooseOffer(customer, quoteId, offer) : {}), ...acceptedQuoteUpdates(chosen, file.id), files: customer.files.map(f => (f === file ? { ...f, quoteStatus: 'accepted', acceptedAt: message.date, acceptedMail: message.id } : f)) })
     return true
   }
 
@@ -404,6 +406,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   function cleanFields(input) {
     return {
       to: String(input.to ?? '').trim().slice(0, 254),
+      cc: String(input.cc ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, 3000),
       subject: String(input.subject ?? '').replace(/[\r\n]+/g, ' ').slice(0, 300),
       body: String(input.body ?? '').replace(/\r\n/g, '\n').slice(0, MAX_TEXT),
       attachments: cleanAttachments(input.attachments),
@@ -424,6 +427,10 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
 
   function checkContent(item) {
     if (!isMailAddress(item.to)) throw fail('L\'indirizzo del destinatario non è valido')
+    const cc = mailAddresses(item.cc)
+    const wrong = cc.find(a => !isMailAddress(a))
+    if (wrong) throw fail(`L'indirizzo in CC non è valido: ${wrong}`)
+    if (cc.length > MAX_CC) throw fail(`Al massimo ${MAX_CC} indirizzi in CC`)
     if (!item.subject.trim()) throw fail('Scrivi l\'oggetto')
     if (!item.body.trim()) throw fail('Scrivi il testo')
     const missing = unfilledFields(fillDates(item.subject), fillDates(item.body))
@@ -590,9 +597,9 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       : previous?.to === item.to ? { id: previous.threadId, inReplyTo: previous.rfcId || previous.messageId, references: [] } : {}
     const quote = quoteToAccept(item, findCustomer(item.customerId))
     const message = buildMessage({
-      ...(quote ? { accept: { to: account.email, ...acceptReply(quote) } } : {}),
+      ...(quote ? { accept: { to: account.email, ...acceptReply(quote, offerNames(findCustomer(item.customerId), quote)) } } : {}),
       from: { name: account.fromName, address: account.email },
-      to: item.to, subject: item.subject, text: item.body, attachments: files, messageId,
+      to: item.to, cc: mailAddresses(item.cc).filter(a => a.toLowerCase() !== item.to.toLowerCase()), subject: item.subject, text: item.body, attachments: files, messageId,
       inReplyTo: thread.inReplyTo, references: thread.references,
     })
     // Segnata PRIMA di contattare Gmail: se il CRM si ferma qui, non verrà rimandata da sola

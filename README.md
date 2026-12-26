@@ -9,7 +9,7 @@
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.19.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.20.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -53,7 +53,7 @@
 - **Logo** di ogni cliente; foto e documenti si aprono sopra al CRM
 - **Credenziali** dei clienti cifrate con la password master
 - Accesso anche con **Touch ID o Face ID**, dal CRM aperto in https
-- **Calcolatore preventivi** integrato: pacchetto, funzioni, lavoro e spese in più, con prezzo, ore e guadagno all'ora sempre in vista; prezzo finale a mano, sconti, arrotondamento, effetto esca per scegliere i prezzi e più preventivi per cliente; export PDF, Word ed Excel
+- **Calcolatore preventivi** integrato: pacchetto, funzioni, lavoro e spese in più, con prezzo, ore e guadagno all'ora sempre in vista; prezzo di partenza, arrotondamento, sconto e prezzo definitivo in passaggi separati, tre offerte con effetto esca create da un solo prezzo e più preventivi per cliente; export PDF, Word ed Excel
 - **Calcolatore ROI**: quanto ti rende ogni lavoro, da importi, ore lavorate e spese
 - **Monitoraggio siti** con UptimeRobot e **cassetta degli attrezzi** con link e guide
 - **Automazioni**: editor a nodi per workflow (eventi, condizioni, azioni); quelle a orario girano sul server, anche con il CRM chiuso
@@ -226,8 +226,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.19.0-stable
-git push origin v2.19.0-stable
+git tag v2.20.0-stable
+git push origin v2.20.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.19.0-stable`, `2.19.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.20.0-stable`, `2.20.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

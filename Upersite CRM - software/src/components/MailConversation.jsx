@@ -23,6 +23,9 @@ function Bubble({ entry, tz, email, customer, run, onEdit, onAddAddress, onWon }
     const bad = entry.failed || entry.bounced || ['held', 'failed', 'uncertain'].includes(entry.status);
     const when = received ? mailDate(entry.date, tz) : waiting || entry.bounced ? statusText(entry, tz) : mailDate(entry.sentAt, tz);
     const accepted = incoming && (customer.files || []).some(f => f.acceptedMail === entry.id && f.quoteStatus === 'accepted');
+    const mine = String(email || '').toLowerCase();
+    const alsoTo = incoming ? (entry.to || []).filter(a => a !== mine) : [];
+    const others = received ? alsoTo.length > 0 && `Anche a ${alsoTo.join(', ')}` : entry.cc && `CC ${entry.cc}`;
     const stranger = incoming && !entry.address && !entry.failed;
     return (
         <article className={`mb-mail ${incoming ? 'in' : 'out'}${waiting ? ' waiting' : ''}${bad ? ' bad' : ''}`}>
@@ -33,6 +36,7 @@ function Bubble({ entry, tz, email, customer, run, onEdit, onAddAddress, onWon }
                 <time>{when}</time>
             </header>
             {entry.showSubject && entry.subject && <h5>{entry.subject}</h5>}
+            {others && <p className="mb-cc">{others}</p>}
             <MailText text={received ? entry.text : entry.body} quoted={entry.quoted} files={received ? entry.files : entry.attachments} gmail={{ email, threadId: entry.threadId }} />
             {accepted && (
                 <p className="mb-accepted"><CircleCheck size={15} aria-hidden="true" /> Preventivo accettato{isInPipeline(customer) && <button type="button" className="btn btn-primary btn-sm" onClick={onWon}>Segna come vinto</button>}</p>
@@ -222,6 +226,7 @@ export default function MailConversation({ customer, settings, embedded = false,
                         <MailComposer
                             key={current.id} item={current} form={customer} templates={templates} account={state.account} tz={state.tz} now={state.now}
                             baseDate={previous?.sentAt || previous?.sendAt || ''} initialAt={open?.sendAt || ''}
+                            people={lastIn ? [lastIn.from.address, ...(lastIn.to || [])] : []}
                             onDone={() => { setOpen(null); reload(); notifyMailChanged(); }}
                             onClose={() => { setOpen({ id: '' }); reload(); }}
                             onOpenMail={onOpenAccount}
