@@ -1,5 +1,5 @@
 import {
-  IconAutomations, IconMonitor, IconAnalytics, IconCalculator, IconLeads, IconArchive, IconToolbox, IconMap, IconRoi, IconMail,
+  IconAutomations, IconMonitor, IconAnalytics, IconCalculator, IconLeads, IconArchive, IconToolbox, IconMap, IconRoi, IconMail, IconStats,
 } from './dockIcons';
 
 // Barra degli strumenti in basso: elenco, icone e disposizione scelta nelle Impostazioni (settings.dock).
@@ -25,6 +25,10 @@ export const DOCK_ITEMS = [
   {
     id: 'roi', title: 'Calcolatore ROI', colors: ['#5B8DB8', '#2F6FA8'], glow: '47, 111, 168', tilt: -4,
     Icon: IconRoi,
+  },
+  {
+    id: 'stats', title: 'Statistiche', colors: ['#3E8E7E', '#1F6B4F'], glow: '31, 107, 79', tilt: 5,
+    Icon: IconStats,
   },
   {
     id: 'leads', title: 'Pipeline prospect', colors: ['#2F8F8A', '#0F766E'], glow: '20, 184, 166', tilt: 5,

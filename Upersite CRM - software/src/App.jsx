@@ -32,6 +32,7 @@ import { startSequence } from './utils/mailClient';
 // La mappa (Leaflet) si carica solo quando la si apre
 const MapModal = lazy(() => import('./components/MapModal'));
 const RoiModal = lazy(() => import('./components/RoiModal'));
+const WorkStatsModal = lazy(() => import('./components/WorkStatsModal'));
 const MailModal = lazy(() => import('./components/MailModal'));
 // Valori vuoti stabili: evitano di ridisegnare la mappa a ogni salvataggio
 const EMPTY_OBJECT = {};
@@ -308,6 +309,7 @@ export default function App() {
   const [showToolbox, setShowToolbox] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [showRoi, setShowRoi] = useState(false);
+  const [showStats, setShowStats] = useState(false);
   const [mailTab, setMailTab] = useState(null); // finestra Email: scheda aperta, null = chiusa
   const [mailCustomer, setMailCustomer] = useState(null); // conversazione da aprire per prima
   const [detailTab, setDetailTab] = useState(null); // scheda del cliente da aprire per prima
@@ -317,6 +319,7 @@ export default function App() {
   const mailAlerts = useMailAlerts(isLoggedIn, openMailOf);
   const closeMail = useCallback(() => { setMailTab(null); setMailCustomer(null); setMailAction(''); }, []);
   const closeRoi = useCallback(() => setShowRoi(false), []);
+  const closeStats = useCallback(() => setShowStats(false), []);
   const [mapFocusId, setMapFocusId] = useState(null);
   // Configurazione da aprire nel calcolatore ("Apri nel calcolatore" dalla scheda cliente)
   const [calcRequest, setCalcRequest] = useState(null);
@@ -1322,6 +1325,17 @@ export default function App() {
 
       {mailWindow}
 
+      {showStats && (
+        <Suspense fallback={null}>
+          <WorkStatsModal
+            customers={allCustomers}
+            prefs={settings.roi || EMPTY_OBJECT}
+            onOpenCustomer={c => { setShowStats(false); setSelectedCustomer(c); }}
+            onClose={closeStats}
+          />
+        </Suspense>
+      )}
+
       {showRoi && (
         <Suspense fallback={null}>
           <RoiModal
@@ -1403,6 +1417,7 @@ export default function App() {
           archive: () => setShowArchive(true),
           toolbox: () => setShowToolbox(true),
           roi: () => setShowRoi(true),
+          stats: () => setShowStats(true),
           mail: () => setMailTab('inbox'),
           map: () => { setMapFocusId(null); setShowMap(true); },
         }}

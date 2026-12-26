@@ -27,7 +27,25 @@ export function makeMainQuote(customer, id) {
     return { ...mainUpdates(picked), otherQuotes: customer.calcConfig ? [...rest, withId(customer.calcConfig)] : rest };
 }
 
-export const removeCalcQuote = (customer, id) => ({ otherQuotes: others(customer).filter(q => calcQuoteId(q) !== id) });
+export function nextMainQuote(customer) {
+    const accepted = (quote) => (customer.files || []).some(f => hasFile(quote, f.id) && f.quoteStatus === 'accepted');
+    const rest = calcQuotes({ otherQuotes: others(customer) });
+    return rest.find(accepted) || rest[0] || null;
+}
+
+export const followsQuoteAmount = (customer, quote) => Math.abs((parseFloat(customer.quoteAmount) || 0) - calcQuoteTotal(quote)) < 0.01;
+
+export function removeCalcQuote(customer, id) {
+    const main = customer.calcConfig;
+    if (!main || calcQuoteId(main) !== id) return { otherQuotes: others(customer).filter(q => calcQuoteId(q) !== id) };
+    const next = nextMainQuote(customer);
+    if (next) return makeMainQuote({ ...customer, calcConfig: null }, next.id);
+    return {
+        calcConfig: null,
+        ...(followsQuoteAmount(customer, main) ? { quoteAmount: '' } : {}),
+        ...(main.config?.state?.package && main.config.state.package === customer.packageType ? { packageType: '' } : {}),
+    };
+}
 
 export function linkQuoteFiles(customer, id, files) {
     const pdf = files.find(f => /\.pdf$/i.test(f.name)) || files[0];
@@ -64,13 +82,41 @@ export const offerIndex = (quote) => quote?.config?.state?.offers?.main ?? -1;
 
 export const quoteOfFile = (customer, fileId) => calcQuotes(customer).find(q => hasFile(q, fileId)) || null;
 
-export function chooseOffer(customer, id, index) {
-    const pick = (quote) => {
-        const offer = quote.offers?.[index];
-        if (!offer || !quote.config?.state?.offers) return quote;
-        const { quote: detail, hours, margin, summary } = offer;
-        return { ...quote, quote: detail, hours, margin, config: { ...quote.config, summary, state: stateOfOffer(quote.config.state, index) } };
+const filesLeft = (customer, quote, fileId) => (customer.files || []).filter(f => f.id !== fileId && hasFile(quote, f.id));
+
+export function quoteRemovedWithFile(customer, fileId) {
+    const quote = quoteOfFile(customer, fileId);
+    return quote && !filesLeft(customer, quote, fileId).length ? quote : null;
+}
+
+export function removeQuoteFile(customer, fileId) {
+    const files = (customer.files || []).filter(f => f.id !== fileId);
+    const quote = quoteOfFile(customer, fileId);
+    if (!quote) return { files };
+    const left = filesLeft(customer, quote, fileId);
+    if (!left.length) return { files, ...removeCalcQuote(customer, quote.id) };
+    const link = (q) => {
+        const main = left.find(f => f.id === q.quoteFileId) || left.filter(f => /\.pdf$/i.test(f.name)).pop() || left[left.length - 1];
+        return { ...q, quoteFileId: main.id, quoteFileIds: left.map(f => f.id) };
     };
+    if (quote.main) return { files, calcConfig: link(customer.calcConfig) };
+    return { files, otherQuotes: others(customer).map(q => (calcQuoteId(q) === quote.id ? link(q) : q)) };
+}
+
+export function offerView(quote, index) {
+    const offer = quote.offers?.[index];
+    if (!offer || !quote.config?.state?.offers) return quote;
+    const { quote: detail, hours, margin, summary } = offer;
+    return { ...quote, quote: detail, hours, margin, config: { ...quote.config, summary, state: stateOfOffer(quote.config.state, index) } };
+}
+
+export function makeMainOffer(customer, id, index) {
+    const chosen = index >= 0 ? chooseOffer(customer, id, index) : {};
+    return { ...chosen, ...makeMainQuote({ ...customer, ...chosen }, id) };
+}
+
+export function chooseOffer(customer, id, index) {
+    const pick = (quote) => offerView(quote, index);
     if (customer.calcConfig && calcQuoteId(customer.calcConfig) === id) return mainUpdates(pick(customer.calcConfig));
     return { otherQuotes: others(customer).map(q => (calcQuoteId(q) === id ? pick(q) : q)) };
 }

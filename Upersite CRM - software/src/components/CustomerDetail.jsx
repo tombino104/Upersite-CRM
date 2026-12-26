@@ -18,7 +18,7 @@ import { formatHours } from '../utils/timesheet';
 import MonitorStatusBadge from './MonitorStatusBadge';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
 
-import { acceptedQuoteUpdates, calcQuotes, calcQuoteTotal, chooseOffer, makeMainQuote, offerIndex, removeCalcQuote } from '../utils/calcQuotes';
+import { acceptedQuoteUpdates, calcQuotes, calcQuoteTotal, followsQuoteAmount, makeMainOffer, nextMainQuote, offerIndex, offerView, quoteRemovedWithFile, removeCalcQuote, removeQuoteFile } from '../utils/calcQuotes';
 import { SAVE_STATUS_EVENT, SERVER_CHANGES_EVENT } from '../utils/storage';
 import { applyOpsToCustomer, mergeValue, sameValue } from '../utils/engineMerge';
 import { CALC_PACKAGE_NAMES } from '../utils/calcListino';
@@ -3687,6 +3687,12 @@ const GeneralSection = React.memo(({ form, update, updateWith, formatPhone, onCo
 const ccMoney = (n) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(Number(n) || 0);
 const ccHours = (h) => `${String(Math.round((Number(h) || 0) * 100) / 100).replace('.', ',')} h`;
 const CC_BASE_PAGES = { base: 3, pro: 5, premium: 10 };
+const ccAfterDrop = (form, quote) => {
+    if (!quote?.main) return '';
+    const next = nextMainQuote(form);
+    if (next) return ` Il principale diventa quello da ${ccMoney(calcQuoteTotal(next))}, e l'importo del cliente lo segue.`;
+    return followsQuoteAmount(form, quote) ? ` L'importo del cliente (${ccMoney(calcQuoteTotal(quote))}) torna vuoto.` : '';
+};
 
 const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalculator }) => {
 
@@ -3696,7 +3702,16 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
 
     const [confirmDrop, setConfirmDrop] = useState(false);
 
-    const cc = all.find(q => q.id === openId) || all.find(q => q.main);
+    const [openOffer, setOpenOffer] = useState(-1);
+    const own = all.find(q => q.id === openId) || all.find(q => q.main);
+    const ownOffer = own ? offerIndex(own) : -1;
+    const seenOffer = own?.id === openId && own.offers?.[openOffer] ? openOffer : ownOffer;
+    const cc = own && seenOffer !== ownOffer ? offerView(own, seenOffer) : own;
+    const isMain = !!own?.main && seenOffer === ownOffer;
+    const boxes = all.flatMap(quote => (quote.offers || [null]).map((offer, index) => ({
+        quote, index: offer ? index : -1, total: offer ? offer.quote?.totals?.total : calcQuoteTotal(quote),
+        label: offer?.name || CALC_PACKAGE_NAMES[quote.config?.state?.package] || 'Preventivo', main: !!quote.main && (!offer || index === offerIndex(quote)),
+    })));
 
 
     const apply = (updates) => {
@@ -3707,7 +3722,7 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
 
     };
 
-    const show = (id) => { setOpenId(id); setConfirmDrop(false); };
+    const show = (id, index = -1) => { setOpenId(id); setOpenOffer(index); setConfirmDrop(false); };
 
     const statusOf = (quote) => (form.files || []).find(f => f.id === quote.quoteFileId)?.quoteStatus;
 
@@ -3756,10 +3771,10 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
     const level = !margin || margin.rate == null ? '' : margin.rate >= margin.target ? 'good' : margin.rate >= margin.target * 0.8 ? 'warn' : 'bad';
     const quoteFile = (form.files || []).find(f => f.id === cc.quoteFileId);
     const amount = parseFloat(form.quoteAmount);
-    const amountDiffers = cc.main && !isNaN(amount) && Math.abs(amount - (totals.total || 0)) > 0.009;
+    const amountDiffers = isMain && !isNaN(amount) && Math.abs(amount - (totals.total || 0)) > 0.009;
 
     const downloadJson = () => {
-        const blob = new Blob([JSON.stringify(cc.config, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify(own.config, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -3774,65 +3789,39 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
 
             <div className="cc-quotes">
 
-                {all.map(quote => {
-
+                {boxes.map(({ quote, index, total, label, main }) => {
                     const status = QUOTE_STATUSES[statusOf(quote)];
-
+                    const on = quote.id === own.id && index === seenOffer;
                     return (
-
-                        <button key={quote.id} type="button" className={`cc-quote${quote.id === cc.id ? ' on' : ''}`} aria-pressed={quote.id === cc.id} onClick={() => show(quote.id)}>
-
-                            <b>{ccMoney(calcQuoteTotal(quote))}</b>
-
-                            <span>{quote.offers ? 'Tre offerte' : CALC_PACKAGE_NAMES[quote.config?.state?.package] || 'Preventivo'}{quote.attachedAt && ` · ${new Date(quote.attachedAt).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}`}</span>
-
-                            {all.length > 1 && quote.main && <em>Principale</em>}
-
-                            {status && <em style={{ color: status.color }}>{status.label}</em>}
-
+                        <button key={`${quote.id}-${index}`} type="button" className={`cc-quote${on ? ' on' : ''}`} aria-pressed={on} onClick={() => show(quote.id, index)}>
+                            <b>{ccMoney(total)}</b>
+                            <span>{label}{quote.attachedAt && ` · ${new Date(quote.attachedAt).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}`}</span>
+                            {boxes.length > 1 && main && <em>Principale</em>}
+                            {status && (index < 0 || index === offerIndex(quote)) && <em style={{ color: status.color }}>{status.label}</em>}
                         </button>
-
                     );
-
                 })}
-
                 {onOpenInCalculator && <button type="button" className="cc-quote cc-new" onClick={openBlank}>+ Aggiungi preventivo</button>}
 
             </div>
 
-            {!cc.main && (
-
+            {!isMain && (
                 <div className="cc-other">
-
-                    <span>Importo, pacchetto e ore del cliente seguono il preventivo principale.</span>
-
-                    <button type="button" className="btn btn-primary btn-sm" onClick={() => apply(makeMainQuote(form, cc.id))}>Usa come principale</button>
-
-                    {confirmDrop
-
-                        ? <><button type="button" className="btn btn-danger btn-sm" onClick={() => { apply(removeCalcQuote(form, cc.id)); show(null); }}>Sì, elimina</button><button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmDrop(false)}>Annulla</button></>
-
-                        : <button type="button" className="btn btn-ghost btn-sm" title="Toglie questo preventivo dalla configurazione. Il PDF resta in Pagamenti" onClick={() => setConfirmDrop(true)}>Elimina</button>}
-
+                    <span>{own.offers ? 'Se il cliente sceglie questa, usala come principale: importo, pacchetto e ore la seguono.' : 'Importo, pacchetto e ore del cliente seguono il preventivo principale.'}</span>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => apply(makeMainOffer(form, own.id, seenOffer))}>Usa come principale</button>
                 </div>
-
             )}
-
-            {cc.offers && (
-                <div className="cc-offers" role="radiogroup" aria-label="Offerta scelta dal cliente">
-                    <span>Quale ha scelto il cliente? {cc.main && 'Importo e pacchetto seguono questa.'}</span>
-                    {cc.offers.map((offer, i) => (
-                        <button key={i} type="button" role="radio" aria-checked={i === offerIndex(cc)} className={`cc-quote${i === offerIndex(cc) ? ' on' : ''}`} onClick={() => { if (i !== offerIndex(cc)) apply(chooseOffer(form, cc.id, i)); }}>
-                            <b>{ccMoney(offer.quote?.totals?.total)}</b>
-                            <span>{offer.name}</span>
-                        </button>
-                    ))}
+            {confirmDrop && (
+                <div className="cc-other" role="alert">
+                    <span>{own.offers ? 'Eliminare tutte e tre le offerte?' : <>Eliminare il preventivo da <b>{ccMoney(calcQuoteTotal(own))}</b>?</>}{ccAfterDrop(form, own)}{quoteFile && ' Il PDF resta in Pagamenti.'}</span>
+                    <button type="button" className="btn btn-danger btn-sm" onClick={() => { apply(removeCalcQuote(form, cc.id)); show(null); }}>Sì, elimina</button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmDrop(false)}>Annulla</button>
                 </div>
             )}
 
             <div className="cc-head">
                 <div>
-                    <div className="cc-pkg">{pkg ? `Pacchetto ${CALC_PACKAGE_NAMES[pkg]}` : 'Nessun pacchetto'}{pages ? ` · ${pages} pagine` : ''}</div>
+                    <div className="cc-pkg">{own.offers && `${own.offers[seenOffer]?.name} · `}{pkg ? `Pacchetto ${CALC_PACKAGE_NAMES[pkg]}` : 'Nessun pacchetto'}{pages ? ` · ${pages} pagine` : ''}</div>
                     <div className="cc-meta">
                         Dal calcolatore il {new Date(cc.attachedAt).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}
                         {cc.configName ? ` · ${cc.configName}` : ' · configurazione non salvata in cartella'}
@@ -3840,8 +3829,9 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
                     </div>
                 </div>
                 <div className="cc-actions">
-                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: cc })} title="Apre questo preventivo nel calcolatore: se lo modifichi e lo salvi, ti chiede se aggiornare anche la scheda">🧮 Apri nel calcolatore</button>}
+                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: own })} title="Apre questo preventivo nel calcolatore: se lo modifichi e lo salvi, ti chiede se aggiornare anche la scheda">🧮 Apri nel calcolatore</button>}
                     <button className="btn btn-secondary btn-sm" onClick={downloadJson}>⬇ JSON</button>
+                    <button type="button" className="btn btn-ghost btn-sm" aria-expanded={confirmDrop} onClick={() => setConfirmDrop(true)}>Elimina</button>
                 </div>
             </div>
 
@@ -3932,12 +3922,9 @@ const CC_CSS = `
 .cc-quote span { font-size: 0.75rem; color: var(--text-secondary); }
 .cc-quote em { font-size: 0.7rem; font-style: normal; font-weight: 700; color: var(--primary); }
 .cc-new { justify-content: center; border-style: dashed; color: var(--primary); font-weight: 600; font-size: 0.85rem; }
-@media (max-width: 600px) { .cc-new { order: -1; } }
+@media (max-width: 600px) { .cc-quotes { flex-wrap: wrap; gap: 6px; } .cc-quote { flex: 1 1 28%; min-width: 0; padding: 7px 9px; } .cc-new { flex-basis: 100%; align-items: center; } }
 .cc-other { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-input); font-size: 0.82rem; }
 .cc-other > span { flex: 1 1 200px; color: var(--text-secondary); }
-.cc-offers { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.cc-offers > span { flex: 1 0 100%; font-size: 0.82rem; color: var(--text-secondary); }
-.cc-offers .cc-quote { flex: 1 1 90px; min-width: 0; }
 .cc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .cc-pkg { font-size: 1.1rem; font-weight: 800; color: var(--text-primary); }
 .cc-meta { font-size: 0.8rem; color: var(--text-tertiary); margin-top: 2px; }
@@ -6728,6 +6715,7 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
     const [busy, setBusy] = useState(false);
 
     const [confirmId, setConfirmId] = useState(null);
+    const dropped = confirmId && quoteRemovedWithFile(form, confirmId);
 
     // I file dei preventivi esistono già su disco: il collegamento al cliente viene salvato subito,
     // senza aspettare "Salva", così file e dati restano sempre allineati
@@ -6823,7 +6811,8 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
 
             if (file.storedPath) await deleteQuote(file.storedPath);
 
-            applyFiles((form.files || []).filter(f => f.id !== file.id));
+            const { files, ...more } = removeQuoteFile(form, file.id);
+            applyFiles(files, more);
 
         } catch (err) {
 
@@ -6928,6 +6917,7 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
                                 Eliminare definitivamente <strong>{quoteFile.name}</strong>?
 
                                 {quoteFile.storedPath && <> Il file verrà cancellato dalla cartella Preventivi (le copie nei backup restano).</>}
+                                {dropped && <> Si toglie anche da <strong>Configurazione</strong>.{ccAfterDrop(form, dropped)}</>}
 
                             </div>
 

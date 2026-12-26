@@ -822,6 +822,14 @@
         font-variant-numeric: tabular-nums;
     }
 
+    #priceBefore summary > :last-child {
+        font-size: 13px;
+    }
+
+    #priceBefore small {
+        padding-left: 0;
+    }
+
     .step-control {
         grid-column: 2;
         grid-row: 1 / span 2;
@@ -2106,12 +2114,45 @@
                 <input type="checkbox" class="option-checkbox" id="projectCostPrice" data-price="0" data-market-price="0" hidden>
                 <div class="price-steps">
                     <div class="price-step">
-                        <label for="quoteStart"><i>1</i> Prezzo di partenza</label>
+                        <label for="quoteDiscValue"><i>1</i> Sconto</label>
+                        <div class="step-control">
+                            <input type="number" id="quoteDiscValue" value="0" min="0" step="any" inputmode="decimal">
+                            <select id="quoteDiscType" aria-label="Tipo di sconto">
+                                <option value="eur">€</option>
+                                <option value="pct">%</option>
+                            </select>
+                        </div>
+                        <small id="stepDiscount"></small>
+                        <div class="step-wide" id="discLabelField" hidden><input type="text" id="quoteDiscLabel" aria-label="Motivo dello sconto" placeholder="Motivo, es. Sconto fedeltà" maxlength="60"></div>
+                    </div>
+                    <div class="price-step">
+                        <label for="quotePrice"><i>2</i> Prezzo definitivo</label>
+                        <div class="step-control"><input type="number" id="quotePrice" min="0" step="any" inputmode="decimal"><button type="button" class="step-clear" data-clear="quotePrice" aria-label="Togli il prezzo definitivo" hidden>✕</button></div>
+                        <small id="stepFinal"></small>
+                    </div>
+                    <div class="price-step">
+                        <label for="quoteEnd"><i>3</i> Arrotonda il totale</label>
+                        <div class="step-control"><select id="quoteEnd">
+                            <option value="0">No</option>
+                            <option value="1">All’euro</option>
+                            <option value="5">Ai 5 €</option>
+                            <option value="10">Ai 10 €</option>
+                            <option value="50">Ai 50 €</option>
+                            <option value="100">Ai 100 €</option>
+                        </select></div>
+                        <small id="stepEnd"></small>
+                    </div>
+                </div>
+                <div class="price-client" id="priceClient" hidden></div>
+                <details class="side-details" id="priceBefore">
+                    <summary><span>Prima dello sconto</span><span id="priceBeforeValue"></span></summary>
+                    <div class="price-step">
+                        <label for="quoteStart">Prezzo di partenza</label>
                         <div class="step-control"><input type="number" id="quoteStart" min="0" step="any" inputmode="decimal"><button type="button" class="step-clear" data-clear="quoteStart" aria-label="Togli il prezzo di partenza" hidden>✕</button></div>
                         <small id="stepStart"></small>
                     </div>
                     <div class="price-step">
-                        <label for="quoteRound"><i>2</i> Arrotonda</label>
+                        <label for="quoteRound">Arrotonda</label>
                         <div class="step-control"><select id="quoteRound">
                             <option value="0">No</option>
                             <option value="1">All’euro</option>
@@ -2124,25 +2165,7 @@
                         <small id="stepRound"></small>
                         <div class="step-control step-more" id="roundToBox" hidden><input type="number" id="quoteRoundTo" min="0" step="any" inputmode="decimal" aria-label="Prezzo arrotondato scelto da te"></div>
                     </div>
-                    <div class="price-step">
-                        <label for="quoteDiscValue"><i>3</i> Sconto</label>
-                        <div class="step-control">
-                            <input type="number" id="quoteDiscValue" value="0" min="0" step="any" inputmode="decimal">
-                            <select id="quoteDiscType" aria-label="Tipo di sconto">
-                                <option value="eur">€</option>
-                                <option value="pct">%</option>
-                            </select>
-                        </div>
-                        <small id="stepDiscount"></small>
-                        <div class="step-wide" id="discLabelField" hidden><input type="text" id="quoteDiscLabel" aria-label="Motivo dello sconto" placeholder="Motivo, es. Sconto fedeltà" maxlength="60"></div>
-                    </div>
-                    <div class="price-step">
-                        <label for="quotePrice"><i>4</i> Prezzo definitivo</label>
-                        <div class="step-control"><input type="number" id="quotePrice" min="0" step="any" inputmode="decimal"><button type="button" class="step-clear" data-clear="quotePrice" aria-label="Togli il prezzo definitivo" hidden>✕</button></div>
-                        <small id="stepFinal"></small>
-                    </div>
-                </div>
-                <div class="price-client" id="priceClient" hidden></div>
+                </details>
             </div>
 
             <div class="card decoy-card" id="decoyCard">
@@ -2552,16 +2575,22 @@
         var quotePriceInput = document.getElementById('quotePrice');
         var quoteStartInput = document.getElementById('quoteStart');
         var quoteRoundToInput = document.getElementById('quoteRoundTo');
+        var quoteEndInput = document.getElementById('quoteEnd');
         var quoteTermsInput = document.getElementById('quoteTerms');
         var exportStatus = document.getElementById('exportStatus');
-        [quoteDiscValueInput, quoteDiscTypeInput, quoteDiscLabelInput, quoteVatInput, quoteRoundInput, quotePriceInput, quoteStartInput, quoteRoundToInput].forEach(function (el) {
+        quotePriceInput.addEventListener('input', function () {
+            if (manualOf(quotePriceInput) > 0) quoteEndInput.value = '0';
+        });
+        [quoteDiscValueInput, quoteDiscTypeInput, quoteDiscLabelInput, quoteVatInput, quoteRoundInput, quotePriceInput, quoteStartInput, quoteRoundToInput, quoteEndInput].forEach(function (el) {
             el.addEventListener('input', function () { if (!restoringConfig) updatePrice(); });
             el.addEventListener('change', function () { if (!restoringConfig) updatePrice(); });
         });
 
         quoteRoundInput.addEventListener('change', function () {
             if (quoteRoundInput.value === 'manual') quoteRoundToInput.focus();
-            else window.__CRM_HOST.saveCalcSettings('round', num(quoteRoundInput.value));
+        });
+        quoteEndInput.addEventListener('change', function () {
+            window.__CRM_HOST.saveCalcSettings('round', num(quoteEndInput.value));
         });
 
         document.querySelectorAll('.step-clear').forEach(function (button) {
@@ -3103,6 +3132,7 @@
             document.getElementById('projectCostOutput').textContent = fmtEuro(internal);
 
             var listTotal = pkgType ? total : 0;
+            followChoices(listTotal);
             var quoteItems = pkgType ? getQuoteItems() : [];
             var price = getQuoteTotals(quoteItems);
             var steps = priceWith(listTotal);
@@ -3114,7 +3144,7 @@
             var vat = getVat();
             document.getElementById('vatRow').hidden = !(vat > 0);
             document.getElementById('vatLabel').textContent = 'Con IVA ' + String(vat).replace('.', ',') + '%';
-            document.getElementById('vatTotal').textContent = fmtEuro(total * (1 + vat / 100));
+            document.getElementById('vatTotal').textContent = fmtEuro(price.total);
 
             animateValue('total', currentVals.total, total, 300, totalPriceEl);
             animateValue('market', currentVals.market, marketTotal, 300, marketPriceEl);
@@ -3149,7 +3179,10 @@
             document.getElementById('stepStart').textContent = start ? 'calcolato ' + fmtEuro(steps.calculated) : 'quello calcolato';
             document.getElementById('stepRound').textContent = '= ' + fmtEuro(steps.rounded);
             document.getElementById('stepDiscount').textContent = (steps.custom > 0 ? '−' + fmtEuro(steps.custom) + ' ' : '') + '= ' + fmtEuro(steps.discounted);
-            document.getElementById('stepFinal').textContent = '= ' + fmtEuro(steps.net) + (getVat() > 0 ? ' senza IVA' : '');
+            document.getElementById('stepFinal').textContent = '= ' + fmtEuro(steps.price) + (getVat() > 0 ? ' senza IVA' : '');
+            document.getElementById('stepEnd').textContent = '= ' + fmtEuro(steps.net + steps.taxes) + (getVat() > 0 ? ' con IVA' : '');
+            document.getElementById('priceBeforeValue').textContent = fmtEuro(steps.rounded);
+            if (restoringConfig) document.getElementById('priceBefore').open = start || manualRound || num(quoteRoundInput.value) > 0;
             var client = document.getElementById('priceClient');
             client.hidden = !(price.discount > 0 || adjustment);
             client.textContent = 'Il cliente vede ' + (price.discount > 0 ? fmtEuro(price.subtotal) + ', sconto ' + fmtEuro(price.discount) + ', totale ' : '') + fmtEuro(total) + '.'
@@ -3643,11 +3676,54 @@
             else if (step > 0 && start > 0) rounded = Math.max(Math.round(start / step), 1) * step;
             var custom = getCustomDiscount(rounded);
             var discounted = round2(rounded - custom);
-            var net = (any && manualOf(quotePriceInput)) || discounted;
+            var price = (any && manualOf(quotePriceInput)) || discounted;
+            var end = num(quoteEndInput.value), vat = getVat() / 100;
+            var total = any && end > 0 && price > 0 ? Math.max(Math.round(round2(price * (1 + vat)) / end), 1) * end : null;
+            var net = total === null ? price : round2(total / (1 + vat));
+            var setting = getCustomDiscountSetting(), shown = custom;
+            if (setting.type === 'pct' && setting.value > 0 && setting.value < 100 && Math.abs(net - discounted) > 0.004) shown = round2(net / (1 - setting.value / 100) - net);
             return {
-                bundle: bundle, calculated: calculated, start: start, rounded: rounded, custom: custom, discounted: discounted, net: net,
-                round: round2(net + custom - calculated)
+                bundle: bundle, calculated: calculated, start: start, rounded: rounded, custom: custom, discounted: discounted, price: price, net: net,
+                taxes: total === null ? net * vat : round2(total - net), round: round2(net + shown - calculated)
             };
+        }
+
+        var priceBase = null;
+
+        function choicesKey() {
+            var s = readState();
+            return JSON.stringify([s.package, s.options, s.emailAutomations, s.languages, s.totalPages, s.animCustom, s.revisionsExtra, s.works.map(function (w) { return [w.id, w.hours, w.cost]; })]);
+        }
+
+        function movedPrice(value, from, to) {
+            if (!(value > 0) || !(from > 0) || Math.abs(to - from) < 0.01) return value;
+            var moved = value + to - from;
+            if (!(moved > 0)) moved = value * to / from;
+            return value % 1 ? round2(moved) : Math.max(Math.round(moved), 1);
+        }
+
+        function followChoices(listTotal) {
+            var key = choicesKey(), steps = priceWith(listTotal);
+            var typed = { start: manualOf(quoteStartInput), roundTo: manualOf(quoteRoundToInput), price: manualOf(quotePriceInput) };
+            var setup = function () { return JSON.stringify([steps.calculated, manualOf(quoteStartInput), quoteRoundInput.value, manualOf(quoteRoundToInput), getCustomDiscountSetting(), manualOf(quotePriceInput)]); };
+            if (priceBase && priceBase.key === key && priceBase.setup === setup()) return;
+            var choicesChanged = priceBase && priceBase.key !== key;
+            if (restoringConfig || quiet || !choicesChanged || !(priceBase.from.calculated > 0) || !(listTotal > 0)) {
+                priceBase = { key: key, setup: setup(), typed: typed, from: steps };
+                return;
+            }
+            var base = priceBase.typed, from = priceBase.from;
+            var write = function (input, value) { if (value > 0) input.value = value; };
+            write(quoteStartInput, movedPrice(base.start, from.calculated, steps.calculated));
+            write(quoteRoundToInput, movedPrice(base.roundTo, from.start, priceWith(listTotal).start));
+            write(quotePriceInput, movedPrice(base.price, from.discounted, priceWith(listTotal).discounted));
+            priceBase.key = key;
+            priceBase.setup = setup();
+        }
+
+        function taxCell(totals, formula) {
+            var exact = (totals.subtotal - totals.discount) * totals.vat / 100;
+            return round2(exact) === round2(totals.taxes) ? { formula: formula, result: totals.taxes } : totals.taxes;
         }
 
         function convertOldPrice(q) {
@@ -3672,7 +3748,7 @@
             var price = priceWith(subtotal);
             price.custom = round2(subtotal - price.bundle - price.net);
             var vat = getVat();
-            var taxes = price.net * vat / 100;
+            var taxes = price.taxes;
             return {
                 subtotal: subtotal, discount: round2(price.bundle + price.custom), bundle: price.bundle, custom: price.custom,
                 customLabel: getCustomDiscountSetting().label,
@@ -3721,7 +3797,7 @@
             var smallHours = worksSum('hours') + (LISTINO['hrs_pkg_' + small] || 0);
             if (manualHours > 0 && fullHours > 0) smallHours = manualHours * smallHours / fullHours;
             var ratio = net / totals.subtotal;
-            var step = num(quoteRoundInput.value) || 10;
+            var step = num(quoteEndInput.value) || num(quoteRoundInput.value) || 10;
             var smallNet = roundBelow((PKG_INFO[small].price + smallHours * hourlyCost() + worksSum('cost')) * ratio, net, step);
             var decoyNet = roundBelow(Math.max(net * (1 - DECOY_GAP), net - removed * ratio), net, step);
             if (!smallNet || smallNet >= decoyNet) return null;
@@ -3817,7 +3893,7 @@
         }
 
         function eachOffer(fn) {
-            if (!offers) return [fn(0)];
+            if (!offers) return [quietly(function () { return fn(0); })];
             captureOffer();
             return visitOffers(fn);
         }
@@ -3902,7 +3978,7 @@
             var bare = copyOf(s);
             delete bare.offers;
             bare.projectHours = 0;
-            bare.quote = Object.assign({}, bare.quote, { discount: { type: 'eur', value: 0, label: '' }, steps: 1, start: 0, round: 0, roundTo: 0, price: 0 });
+            bare.quote = Object.assign({}, bare.quote, { discount: { type: 'eur', value: 0, label: '' }, steps: 1, start: 0, round: 0, roundTo: 0, price: 0, end: 0 });
             return bare;
         }
 
@@ -3994,7 +4070,8 @@
         function withPrice(s, price, discount) {
             var d = discount || { type: 'eur', value: 0, label: '' };
             var start = !(d.value > 0) ? 0 : d.type === 'pct' ? (d.value < 100 ? round2(price / (1 - d.value / 100)) : 0) : round2(price + d.value);
-            s.quote = Object.assign({}, s.quote, { discount: copyOf(d), steps: 1, start: start, round: 0, roundTo: 0, price: price });
+            var step = num(quoteEndInput.value), end = step > 0 && !getVat() && price % step === 0 ? step : 0;
+            s.quote = Object.assign({}, s.quote, { discount: copyOf(d), steps: 1, start: start, round: 0, roundTo: 0, price: price, end: end });
             return s;
         }
 
@@ -4037,7 +4114,7 @@
                 base = starterOf(base, ['base', 'pro', 'premium'][place]);
             }
             var ratio = made ? 0 : manualHours > 0 && getAutoHours() > 0 ? manualHours / getAutoHours() : 0;
-            var step = num(quoteRoundInput.value) || 10;
+            var step = num(quoteEndInput.value) || num(quoteRoundInput.value) || 10;
             var near = function (n) { return Math.max(Math.round(n / step), 1) * step; };
             var own = measure(base, ratio);
             var price = wanted || now || near(own.price);
@@ -4227,7 +4304,7 @@
         });
         document.getElementById('offerPrice').addEventListener('input', function () {
             quotePriceInput.value = this.value;
-            updatePrice();
+            quotePriceInput.dispatchEvent(new Event('input', { bubbles: true }));
         });
         ['offerName', 'offerPrice'].forEach(function (id) { document.getElementById(id).addEventListener('blur', function () { setTimeout(renderOffers, 0); }); });
 
@@ -4934,7 +5011,7 @@
             if (vat > 0) {
                 put(['IVA ' + String(vat).replace('.', ',') + '%'].concat(list.map(function (o, i) {
                     var col = 'BCD'[i];
-                    return { formula: 'SUM(' + col + first + ':' + col + last + ')*' + vat / 100, result: o.totals.taxes };
+                    return taxCell(o.totals, 'SUM(' + col + first + ':' + col + last + ')*' + vat / 100);
                 })), null, null, { label: true });
             }
             var end = r - 1;
@@ -5026,7 +5103,7 @@
             totLabel(rVat, '(IVA)');
             set('D' + rVat, q.totals.vat / 100, GREY_FONT, { numFmt: '0%' });
             totLabel(rTax, 'TASSE');
-            set('D' + rTax, { formula: '(D' + rSub + '-D' + rDisc + ')*D' + rVat, result: q.totals.taxes }, GREY_FONT, { numFmt: EURO });
+            set('D' + rTax, taxCell(q.totals, '(D' + rSub + '-D' + rDisc + ')*D' + rVat), GREY_FONT, { numFmt: EURO });
             ws.getCell('C' + (rTot - 1)).border = { bottom: { style: 'thin', color: { argb: 'FF787878' } } };
             ws.getCell('D' + (rTot - 1)).border = { bottom: { style: 'thin', color: { argb: 'FF787878' } } };
             totLabel(rTot, 'IMPORTO TOTALE');
@@ -5110,7 +5187,7 @@
             return {
                 package: getPackageType(),
                 client: { name: clientNameInput.value.trim(), contact: clientContactInput.value.trim() },
-                quote: { date: quoteDateInput.value, vat: getVat(), terms: quoteTermsInput.value, discount: getCustomDiscountSetting(), steps: 1, start: manualOf(quoteStartInput), round: quoteRoundInput.value === 'manual' ? 'manual' : num(quoteRoundInput.value), roundTo: manualOf(quoteRoundToInput), price: manualOf(quotePriceInput) },
+                quote: { date: quoteDateInput.value, vat: getVat(), terms: quoteTermsInput.value, discount: getCustomDiscountSetting(), steps: 1, start: manualOf(quoteStartInput), round: quoteRoundInput.value === 'manual' ? 'manual' : num(quoteRoundInput.value), roundTo: manualOf(quoteRoundToInput), price: manualOf(quotePriceInput), end: num(quoteEndInput.value) },
                 options: {
                     seo: seoCheck.checked, social: socialCheck.checked, uiux: animToggle.checked,
                     userArea: userAreaToggle.checked, blog: blogToggle.checked, forum: forumToggle.checked,
@@ -5253,6 +5330,8 @@
                 quoteRoundInput.value = q.round === 'manual' ? 'manual' : String(num(q.round));
                 if (quoteRoundInput.selectedIndex < 0) quoteRoundInput.value = '0';
                 quotePriceInput.value = num(q.price) > 0 ? num(q.price) : '';
+                quoteEndInput.value = String(num(q.end));
+                if (quoteEndInput.selectedIndex < 0) quoteEndInput.value = '0';
                 quoteTermsInput.value = typeof q.terms === 'string' ? q.terms : DEFAULT_TERMS;
                 manualHours = roundHours(num(s.projectHours));
                 closeHoursInput();
@@ -5562,7 +5641,7 @@
             priceDirty = false;
             usePrices((frozenListino || activeListino).prezzi);
             applyConfigState(data.state);
-            if (frozenListino && !frozenCosts) rebuildOldCosts(data);
+            if (frozenListino && !frozenCosts) quietly(function () { rebuildOldCosts(data); });
             // Lavoro in corso ricaricato dopo un cambio nelle Impostazioni: segue i valori di oggi
             if (!frozenListino && Array.isArray(data.state.works)) {
                 eachOffer(function () {
@@ -5629,7 +5708,7 @@
             frozenCosts = null;
             priceDirty = false;
             usePrices(activeListino.prezzi);
-            applyConfigState({ package: null, quote: { date: todayIso(), terms: DEFAULT_TERMS, round: defaultRound(), steps: 1 } });
+            applyConfigState({ package: null, quote: { date: todayIso(), terms: DEFAULT_TERMS, end: defaultRound(), steps: 1 } });
             currentConfigName = null;
             crmLink = null;
             savedSnapshot = null;
@@ -6237,7 +6316,7 @@
                     resetCalculator();
                     applyConfigState({
                         package: o.package, client: { name: o.client, contact: o.contact },
-                        quote: { date: todayIso(), terms: DEFAULT_TERMS, discount: { type: 'eur', value: o.discount || 0, label: '' }, round: defaultRound(), steps: 1 }
+                        quote: { date: todayIso(), terms: DEFAULT_TERMS, discount: { type: 'eur', value: o.discount || 0, label: '' }, end: defaultRound(), steps: 1 }
                     });
                 }
                 if (!quoteReady()) throw new Error('Scegli un pacchetto');

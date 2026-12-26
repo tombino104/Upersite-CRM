@@ -513,7 +513,9 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                 {step === 'quote' && (
                     <>
                         <div className="ca-body">
-                            <div className="ca-note ok">✓ Preventivo {updated ? 'aggiornato nella scheda di' : 'aggiunto a'} <strong>{customer?.name}</strong>: lo trovi nella tab Configurazione.</div>
+                            <div className="ca-note ok">{payload.offers
+                                ? <>✓ Tutte e tre le offerte sono nella scheda di <strong>{customer?.name}</strong>: le trovi nella tab Configurazione, una casella per una.</>
+                                : <>✓ Preventivo {updated ? 'aggiornato nella scheda di' : 'aggiunto a'} <strong>{customer?.name}</strong>: lo trovi nella tab Configurazione.</>}</div>
                             <div className="ca-question">Vuoi allegare anche il preventivo al cliente?</div>
                             <div className="ca-docs">
                                 <button className={`ca-doc ${withPdf ? 'on' : ''}`} onClick={() => setWithPdf(v => !v)}>

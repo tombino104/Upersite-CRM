@@ -49,6 +49,7 @@ Su computer è la barra in basso a sinistra; sul telefono è la barra di navigaz
 - **Panoramica business** (liquidità, crediti aperti, produzione, qualità dei dati)
 - **Calcolatore preventivi**
 - **Calcolatore ROI** (quanto ti rende ogni lavoro)
+- **Statistiche** (come stai lavorando: ore, progetti, quanto vale la tua ora)
 - **Pipeline prospect** (trattative in corso)
 - **Email** (la posta con i clienti, a tutto schermo; il numero rosso indica quelle da leggere o da controllare)
 - **Mappa attività** (chi contattare nella tua zona)
@@ -100,15 +101,14 @@ Il pulsante arancione apre il calcolatore a tutto schermo. A sinistra scegli, a 
 - Le ore per il costo orario dello studio, più le spese, sono i **costi interni**: si aggiungono al prezzo e il cliente non li vede.
 - «Ti resta» è il guadagno per ora, tolti costi e tasse. È rosso quando è sotto il tuo minimo.
 
-### Il prezzo in quattro passaggi
-Ogni passaggio parte dal risultato di quello prima. Quelli che non ti servono li lasci vuoti.
+### Il prezzo in tre passaggi
+1. **Sconto**: in € o in %. Si vede nel preventivo, con il motivo se lo scrivi.
+2. **Prezzo definitivo**: la cifra che vuoi tu. Se poi aggiungi o togli funzioni, il prezzo sale o scende della differenza.
+3. **Arrotonda il totale**: all'euro, ai 5, 10, 50 o 100 €, dopo lo sconto e IVA compresa. Lo sconto in % si ricalcola, così i conti del preventivo tornano. La scelta resta per i prossimi preventivi.
 
-1. **Prezzo di partenza**: vuoto è quello calcolato, oppure scrivi il tuo.
-2. **Arrotonda**: all'euro, ai 5, 10, 50 o 100 €. Con **Scelgo io…** scrivi tu la cifra.
-3. **Sconto**: in € o in %, sul prezzo arrotondato. Si vede nel preventivo, con il motivo se lo scrivi.
-4. **Prezzo definitivo**: l'ultima parola. Se lo scrivi, vale questo.
+In **Prima dello sconto** puoi cambiare il prezzo di partenza e arrotondarlo prima di scontare.
 
-- La **✕** toglie il prezzo scritto da te. Con l'IVA, i prezzi sono senza IVA.
+- La **✕** toglie il prezzo scritto da te. I primi due passaggi sono senza IVA.
 - I ritocchi il cliente non li vede: finiscono nella voce del pacchetto. Sotto i passaggi leggi cosa vede lui. Se il prezzo è così basso che il pacchetto andrebbe sotto zero, la differenza esce come sconto.
 
 ### Tre offerte con effetto esca
@@ -122,7 +122,7 @@ Come i popcorn al cinema: la seconda costa poco meno della terza ma ha molto men
 - **Differenza 2ª e 3ª %**: quanto costa meno la seconda. Più è piccola, più spinge verso la terza.
 - **Rifai le offerte…** le ricrea, dalla casella aperta o solo da un prezzo. **Tieni solo questa** torna a un preventivo unico.
 - PDF, Word ed Excel sono un documento solo, con le tre offerte affiancate: funzioni e prezzi, nessuna frase.
-- Nella scheda del cliente, **Configurazione**, indichi quale ha scelto: importo, pacchetto e ore seguono quella. Fino ad allora vale la terza.
+- Nella scheda del cliente, **Configurazione**, trovi tutte e tre le offerte, una casella per una: le apri per vederle e con **Usa come principale** indichi quella scelta dal cliente. Importo, pacchetto e ore seguono quella; fino ad allora vale la terza.
 - Se mandi il preventivo per email, il cliente trova un pulsante per ogni offerta e il CRM segna quella accettata.
 
 Nei preventivi normali il riquadro **Effetto esca** è solo un suggerimento per te e non aggiunge niente al documento.
@@ -138,6 +138,7 @@ Nei preventivi normali il riquadro **Effetto esca** è solo un suggerimento per 
 - La scheda **Configurazione** li mostra tutti: clicca una casella per vedere voci, totale, ore stimate e redditività.
 - Importo, pacchetto e ore del cliente seguono il **principale**. Per cambiarlo: **Usa come principale**.
 - Quando un preventivo viene accettato, diventa lui il principale.
+- **Eliminare:** se elimini il file in Pagamenti, il preventivo sparisce anche da Configurazione. Con **Elimina** in Configurazione, invece, il PDF resta in Pagamenti.
 - **🧮 Apri nel calcolatore** lo riapre. Se lo modifichi e premi **Salva**, il CRM chiede se **aggiornare anche la scheda** o salvarlo come nuovo. Aggiornando si crea anche il PDF nuovo; quello di prima resta in Pagamenti.
 - Anche **Aggiungi al cliente** lo riconosce e chiede se aggiornare quello che c'è o aggiungerne uno.
 
@@ -157,6 +158,17 @@ Mostra quanto rende ogni lavoro, prospect esclusi. Il valore è il preventivo (o
 - Imposta quanto vale una tua ora e la percentuale di tasse e contributi. In **Spese** scrivi i costi del progetto (dominio, foto, plugin).
 - **0%** vuol dire che hai guadagnato esattamente il valore delle tue ore; sotto zero, meno.
 - Senza ore il ROI non si calcola.
+`,
+    },
+    {
+        id: 'statistiche', group: 'lavoro', icon: '🪞', title: 'Statistiche',
+        text: `
+Uno specchio di come lavori, solo per te. Si apre dal pulsante **Statistiche** in basso e usa le ore segnate in «Ore lavorate».
+- **La tua ora vale:** valore dei progetti finiti diviso le ore. Finché non ce ne sono di finiti conta quelli in corso.
+- **Ore per progetto:** passa a **€ all'ora** per vedere quali rendono di più; la linea tratteggiata è la tua media. Tocca un progetto per aprire la scheda.
+- **Ore al mese** e **per giorno della settimana**.
+- **Ore previste e ore vere:** quanto sbagli nei preventivi, sui progetti finiti.
+- Un progetto è finito quando il cliente è «Completato» o archiviato come concluso. Tasse, spese e valore minimo dell'ora sono quelli del Calcolatore ROI.
 `,
     },
     {
@@ -284,7 +296,7 @@ Serve a sapere **quanto guadagni all'ora** con un cliente. Ogni volta che lavori
 - **Ore previste:** se hai collegato un preventivo del calcolatore, la barra mostra quante ne hai usate e quante ne restano. Diventa gialla dall'80% e rossa quando le superi.
 - **Correggere:** tocca una riga per cambiarla o eliminarla.
 - **Grafico, PDF ed Excel** sono in fondo, anche per un periodo solo.
-- Le stesse ore servono al Calcolatore ROI.
+- Le stesse ore servono al Calcolatore ROI e alle Statistiche.
 `,
     },
     {
