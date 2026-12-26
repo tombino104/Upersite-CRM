@@ -115,7 +115,7 @@ function TemplatesTab({ templates, onChange }) {
                     <label className="cm-label" htmlFor="ml-subject">Oggetto</label>
                     <FieldText id="ml-subject" key={`s-${selected.id}`} single textRef={subjectInput} value={selected.subject} onFocus={() => { target.current = 'subject'; }} onChange={subject => set({ subject })} />
                     <label className="cm-label" htmlFor="ml-body">Testo</label>
-                    <MailEditor key={selected.id} id="ml-body" textRef={bodyInput} body={selected.body} files={selected.attachments || []} onFocus={() => { target.current = 'body'; }} onChange={set} />
+                    <MailEditor key={selected.id} id="ml-body" textRef={bodyInput} body={selected.body} files={selected.attachments || []} onFocus={() => { target.current = 'body'; }} onChange={set} ai={{ subject: selected.subject, about: `modello «${selected.name}», da mandare a più clienti` }} />
                     <span className="cm-label">Dati che si riempiono da soli: scrivi <b className="ft-sample">[</b> nel testo, oppure tocca</span>
                     <FieldButtons onPick={insert} />
                     <div className="ml-actions">

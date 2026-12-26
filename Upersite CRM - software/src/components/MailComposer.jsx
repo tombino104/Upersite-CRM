@@ -36,7 +36,7 @@ function useAutosave(draft) {
 // ── Preparazione di un'email ──
 
 // Destinatario e oggetto stanno in una riga sola finché vanno bene
-export default function MailComposer({ item, form, templates, account, tz, now, baseDate, initialAt, people = [], onDone, onClose, onOpenMail, onNeedQuote }) {
+export default function MailComposer({ item, form, templates, account, tz, now, baseDate, initialAt, people = [], previous = null, onDone, onClose, onOpenMail, onNeedQuote }) {
     const [fields, setFields] = useState(() => ({
         to: item.to, cc: item.cc || '', subject: item.subject, body: item.body, attachments: item.attachments || [],
         templateId: item.templateId, templateName: item.templateName, kind: item.kind, packageId: item.packageId, stopOnReply: !!item.stopOnReply,
@@ -167,6 +167,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
             <MailEditor
                 id={`body-${item.id}`} body={body} files={attachments} customerFiles={customerFiles}
                 className="short" placeholder="Scrivi… ( [ per inserire un dato )" onChange={change} actualValue={f => fieldValue(f, data)}
+                ai={{ data, subject, reply: !!item.replyTo, previous: isFollowup ? previous?.body : '', about: isFollowup ? 'sollecito, il cliente non ha risposto a <precedente>' : fields.templateName }}
             />
 
             {missing.length > 0 && (

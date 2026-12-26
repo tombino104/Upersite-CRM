@@ -9,7 +9,7 @@
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.22.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.23.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -40,6 +40,7 @@
 - **Pipeline prospect** con fasi, valore pesato e prossime azioni, più l'archivio dei clienti
 - **Posta con i clienti** a tutto schermo, dal tuo Gmail (accesso con Google): una conversazione per cliente, risposte, foto e allegati, modelli con i dati della scheda (suggeriti mentre scrivi), brief per pacchetto, invio programmato con l'ora del server e solleciti che si fermano se il cliente risponde. In Gmail le email dei clienti finiscono sotto l'etichetta "CRM"
 - **Preventivo in pochi clic**: scegli il pacchetto, il PDF nasce dal calcolatore e l'email è pronta con l'allegato; si può mettere anche in modelli e sequenze, che non partono se manca; il cliente lo accetta con un pulsante e la trattativa si aggiorna da sola
+- **Assistente AI per le email** (facoltativo): scrive, risponde e corregge usando i campi tra parentesi quadre al posto dei dati della scheda, senza ricevere le email dei clienti, con poche centinaia di token a richiesta
 - **Sequenze di email**: più email già pronte che partono da sole a distanza di giorni, su uno o più clienti, e si fermano se il cliente risponde
 - **Avvisi di posta**: il server controlla ogni quanto vuoi tu e manda una notifica con il numero di email da leggere, solo per i clienti nel CRM
 - **Mappa attività**: le attività di una zona o di un intero comune (da OpenStreetMap) con stato, etichette, tabella, export Excel e collegamento ai clienti; zone e comuni da conquistare. Sito, Google Maps e Street View si aprono dentro il CRM
@@ -58,7 +59,7 @@
 - **Statistiche** personali: ore, progetti, quanto vale in media la tua ora, ore previste e vere
 - **Monitoraggio siti** con UptimeRobot e **cassetta degli attrezzi** con link e guide
 - **Automazioni**: editor a nodi per workflow (eventi, condizioni, azioni); quelle a orario girano sul server, anche con il CRM chiuso
-- **AI** (facoltativa): chat, report sui clienti, riassunti delle note. Servizi locali (LM Studio, Unsloth Studio) o cloud (Ollama Cloud, Google Gemini)
+- **AI** (facoltativa): chat, report sui clienti, riassunti delle note, email. Servizi locali (LM Studio, Unsloth Studio) o cloud (Ollama Cloud, Google Gemini)
 - **Backup** con percorso reale verificato e ripristino, anche di soli alcuni clienti o da una cartella del tuo computer (non serve zipparla)
 
 ## Installazione con Docker
@@ -227,8 +228,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.22.0-stable
-git push origin v2.22.0-stable
+git tag v2.23.0-stable
+git push origin v2.23.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.22.0-stable`, `2.22.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.23.0-stable`, `2.23.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

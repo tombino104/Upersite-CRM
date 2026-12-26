@@ -31,6 +31,14 @@ const MAIL_CSS = `
 .cm-saved { margin-left: auto; font-size: .76rem; color: var(--text-tertiary); }
 .cm-tool { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; font-size: .8rem; }
 .cm-tool:disabled { opacity: .5; cursor: default; }
+.cm-text.writing { opacity: .55; }
+.ma-box { display: grid; gap: 8px; margin-top: 8px; padding: 10px; border-radius: 12px; background: var(--bg-input); }
+.ma-ask { display: flex; gap: 8px; }
+.ma-ask .cm-field { flex: 1; min-width: 0; background: var(--bg-card); }
+.ma-ask .btn { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.ma-box .cm-error, .ma-box .cm-missing { margin-top: 0; }
+.ma-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: .76rem; color: var(--text-tertiary); }
+.ma-note .cm-link { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; }
 .cm-text.over { border-color: var(--primary); background: var(--primary-ghost); }
 .cm-preview { height: auto; min-height: 84px; max-height: 60vh; padding: 10px 12px; overflow-y: auto; line-height: 1.55; }
 .cm-photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

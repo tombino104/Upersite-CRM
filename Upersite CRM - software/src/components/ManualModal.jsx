@@ -205,6 +205,16 @@ Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti sc
 - **Orari:** valgono quelli del server, e le email partono anche con il CRM chiuso. Se il server era spento e sono passate più di 3 ore, l'email resta ferma e ti chiede conferma.
 - **Da controllare:** Gmail non ha confermato l'invio. Guarda in Posta inviata e premi **È partita** o **Non è partita**: il CRM non la rimanda da solo, per non mandarla due volte.
 
+### Scrivere con l'AI
+Il pulsante **AI** sotto il testo c'è nelle email, nei modelli e nelle sequenze.
+1. Scrivi in poche parole cosa vuoi dire e premi **Scrivi**.
+2. Rileggi. Con **Più breve**, **Più cordiale**, **Più formale** e **Correggi** la sistemi, oppure scrivi cosa cambiare. **Torna a prima** rimette il testo di prima.
+
+- **Dati del cliente:** l'AI riceve i nomi dei campi, come **[nome]** e **[prezzo]**, e li riempie il CRM. Nome, contatti, importi e firma presenti nella scheda vengono sostituiti dai campi anche nel testo che le mandi.
+- **Cosa legge:** le tue indicazioni e il testo che stai scrivendo; nei solleciti e nelle sequenze anche l'inizio della tua email precedente. Le email dei clienti non le riceve mai: se rispondi, scrivi tu cosa dire. Con un servizio cloud questi testi escono dal tuo PC.
+- **Se le manca un'informazione** la lascia tra parentesi in arancione, e l'email non parte finché non la completi.
+- **Token:** dopo ogni risposta vedi quanti ne ha usati. Il modello si sceglie in **Impostazioni → Intelligenza artificiale → Assistente email**.
+
 ### Preventivo in pochi clic
 1. Nella conversazione con il cliente premi **Preventivo**.
 2. Scegli il pacchetto, con lo sconto se serve, e premi **Crea e prepara l'email**.
@@ -335,9 +345,10 @@ Il pulsante verde mostra lo stato dei siti seguiti con **UptimeRobot**: online/o
     {
         id: 'ia-intro', group: 'ia', icon: '🤖', title: 'Come funziona l\'IA nel CRM',
         text: `
-Le funzioni AI sono quattro e per ognuna scegli quale IA usare in **Impostazioni → Intelligenza artificiale → Quale IA per cosa**:
+Le funzioni AI sono cinque e per ognuna scegli quale IA usare in **Impostazioni → Intelligenza artificiale → Quale IA per cosa**:
 - **Strumenti dell'editor**: Riscrivi, Migliora, Espandi, Traduci, Idee, Correggi grammatica sul testo selezionato (pulsante **AI** o **Ctrl+Maiusc+A**).
 - **Riassunto della nota**: pulsante **AI** senza testo selezionato, poi «Riassumi» (agisce su tutta la nota).
+- **Assistente email**: il pulsante **AI** mentre scrivi un'email, un modello o una sequenza.
 - **Chat Upersite AI**: il pulsante ✨ in basso a destra. Riceve i dati del CRM scelti in «Dati inviati alla chat».
 - **SmartReport**: analisi del singolo cliente (scheda SmartReport). Il servizio si può cambiare anche per il singolo report.
 

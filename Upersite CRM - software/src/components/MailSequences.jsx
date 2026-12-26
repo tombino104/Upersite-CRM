@@ -20,7 +20,7 @@ const people = n => `${n} client${n === 1 ? 'e' : 'i'}`;
 
 const DAY_CHOICES = [1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30, 45, 60, 90];
 
-function StepCard({ step, index, last, open, templates, onOpen, onChange, onMove, onRemove }) {
+function StepCard({ step, before, index, last, open, templates, onOpen, onChange, onMove, onRemove }) {
     const set = changes => onChange({ ...step, ...changes });
     const days = [...new Set([...(index ? [] : [0]), ...DAY_CHOICES, step.days])].sort((a, b) => a - b);
     const line = step.body.replace(/\s+/g, ' ').trim();
@@ -49,7 +49,8 @@ function StepCard({ step, index, last, open, templates, onOpen, onChange, onMove
                         <label className="cm-label" htmlFor={`sq-s-${step.id}`}>Oggetto</label>
                         <FieldText id={`sq-s-${step.id}`} single value={step.subject} placeholder={index ? 'Vuoto = risponde all\'email prima' : ''} onChange={subject => set({ subject })} />
                         <label className="cm-label" htmlFor={`sq-b-${step.id}`}>Testo</label>
-                        <MailEditor id={`sq-b-${step.id}`} body={step.body} files={step.attachments || []} placeholder="Scrivi… ( [ per inserire un dato del cliente )" onChange={set} />
+                        <MailEditor id={`sq-b-${step.id}`} body={step.body} files={step.attachments || []} placeholder="Scrivi… ( [ per inserire un dato del cliente )" onChange={set}
+                            ai={{ subject: step.subject, askSubject: !index, previous: before?.body, about: index ? `${index + 1}ª email di una sequenza, ${step.days} giorni dopo <precedente> senza risposta` : 'prima email di una sequenza' }} />
                         <select className="cm-field cm-pick sq-from" value="" aria-label="Copia da un modello" onChange={e => { const t = templates.find(x => x.id === e.target.value); set({ subject: t.subject, body: t.body, attachments: t.attachments || [] }); }}>
                             <option value="" disabled>Copia da un modello…</option>
                             {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -82,7 +83,7 @@ function Editor({ sequence, templates, running, onChange, onStart, onCopy, onDel
                 <button type="button" className="btn btn-primary" disabled={!!problem} title={problem} onClick={onStart}><Send size={15} /> Avvia</button>
             </div>
             {steps.map((s, i) => (
-                <StepCard key={s.id} step={s} index={i} last={i === steps.length - 1} open={openId === s.id} templates={templates} onOpen={() => setOpenId(openId === s.id ? '' : s.id)}
+                <StepCard key={s.id} step={s} before={steps[i - 1]} index={i} last={i === steps.length - 1} open={openId === s.id} templates={templates} onOpen={() => setOpenId(openId === s.id ? '' : s.id)}
                     onChange={next => set({ steps: steps.map(x => (x.id === s.id ? next : x)) })} onMove={by => move(i, by)} onRemove={() => remove(i)} />
             ))}
             <button type="button" className="btn btn-secondary btn-sm sq-add" onClick={add}><Plus size={15} /> Aggiungi un&apos;email</button>

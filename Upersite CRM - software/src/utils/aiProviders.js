@@ -80,6 +80,7 @@ export const GEMINI_MODELS = [
 export const AI_PURPOSES = [
   { id: 'editor', label: 'Strumenti dell\'editor', description: 'Riscrivi, migliora, traduci, correggi... sul testo selezionato' },
   { id: 'summary', label: 'Riassunto della nota', description: 'Pulsante "Riassumi" dell\'editor e strumento Riassumi' },
+  { id: 'mail', label: 'Assistente email', description: 'Pulsante "AI" mentre scrivi un\'email, un modello o una sequenza' },
   { id: 'chat', label: 'Chat Upersite AI', description: 'Riceve come contesto tutti i dati del CRM, note comprese' },
   { id: 'report', label: 'SmartReport', description: 'Analisi del singolo cliente' }
 ];

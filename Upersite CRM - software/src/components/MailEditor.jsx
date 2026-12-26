@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye, FileText, ImagePlus, Paperclip, Pencil, X } from 'lucide-react';
+import { Eye, FileText, ImagePlus, Paperclip, Pencil, Sparkles, X } from 'lucide-react';
 import FieldText from './FieldText';
 import MailText from './MailText';
+import MailAssistant from './MailAssistant';
 import { mailFileUrl, preparePhoto, uploadMailFile, viewMailFiles } from '../utils/mailClient';
 import { QUOTE_SLOT, asksQuote, photoToken } from '../utils/mailTemplates';
 
@@ -13,7 +14,7 @@ const FILE_TYPES = '.pdf,.docx,.xlsx,.pptx,.odt,.ods,.txt,.csv,.zip,.jpg,.jpeg,.
 // Toglie il segno di una foto, con la riga che occupava
 const withoutToken = (body, n) => body.replace(new RegExp(`\\n?\\[foto ${n}\\]`, 'gi'), '');
 
-export default function MailEditor({ id, body, files, onChange, customerFiles = [], placeholder, className = '', textRef, onFocus, actualValue }) {
+export default function MailEditor({ id, body, files, onChange, customerFiles = [], placeholder, className = '', textRef, onFocus, actualValue, ai }) {
     const own = useRef(null);
     const area = textRef || own;
     const photoInput = useRef(null);
@@ -22,6 +23,8 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
     const [error, setError] = useState('');
     const [preview, setPreview] = useState(false);
     const [over, setOver] = useState(false);
+    const [assistant, setAssistant] = useState(false);
+    const [writing, setWriting] = useState(false);
     // Il caricamento dura: intanto il testo può essere cambiato
     const latest = useRef({ body, files });
     useEffect(() => { latest.current = { body, files }; });
@@ -77,13 +80,14 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
         <>
             {showPreview ? <div className={`cm-field cm-preview ${className}`}><MailText text={body} files={files} /></div> : (
                 <FieldText
-                    id={id} textRef={area} className={`cm-text ${className}${over ? ' over' : ''}`} value={body} placeholder={placeholder} onFocus={onFocus} actualValue={actualValue}
+                    id={id} textRef={area} className={`cm-text ${className}${over ? ' over' : ''}${writing ? ' writing' : ''}`} value={body} placeholder={placeholder} onFocus={onFocus} actualValue={actualValue} readOnly={writing} aria-busy={writing}
                     onChange={text => onChange({ body: text })}
                     onPaste={e => { const images = imagesOf(e.clipboardData); if (images.length) { e.preventDefault(); add(images, true); } }}
                     onDragOver={e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); setOver(true); } }}
                     onDragLeave={() => setOver(false)} onDrop={drop}
                 />
             )}
+            {ai && assistant && <MailAssistant id={id} body={body} context={ai} busy={writing} onBusy={setWriting} onChange={onChange} />}
             {photos.length > 0 && (
                 <div className="cm-photos">
                     {photos.map(f => (
@@ -103,6 +107,7 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
                         <button type="button" aria-label={`Togli ${a.name}`} onClick={() => onChange({ attachments: files.filter(x => x !== a) })}><X size={14} /></button>
                     </span>
                 ))}
+                {ai && <button type="button" className={`cm-chip cm-tool${assistant ? ' on' : ''}`} aria-expanded={assistant} title="Scrivi o correggi con l'AI" onClick={() => { setAssistant(a => !a); setWriting(false); }}><Sparkles size={15} /> AI</button>}
                 <button type="button" className="cm-chip cm-tool" disabled={busy || showPreview} onClick={() => photoInput.current?.click()}><ImagePlus size={15} /> Foto</button>
                 <button type="button" className="cm-chip cm-tool" disabled={busy} onClick={() => fileInput.current?.click()}><Paperclip size={15} /> Allegato</button>
                 {!files.some(f => f.quote) && <button type="button" className="cm-chip cm-tool" disabled={busy} title="Allega l'ultimo preventivo del cliente" onClick={() => onChange({ attachments: [...files, QUOTE_SLOT] })}><FileText size={15} /> Preventivo</button>}

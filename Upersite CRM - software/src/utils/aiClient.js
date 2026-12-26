@@ -55,6 +55,7 @@ export function normalizeAISettings(settings) {
 
   const editor = normalizeChoice(purposes.editor, geminiChoice(settings?.aiWritingModel || readLocal(LEGACY_WRITING_KEY)));
   const summary = normalizeChoice(purposes.summary, settings?.aiSummaryModel ? geminiChoice(settings.aiSummaryModel) : editor);
+  const mail = normalizeChoice(purposes.mail, editor);
   const chat = normalizeChoice(purposes.chat, geminiChoice(readLocal(LEGACY_CHAT_KEY)));
   const report = normalizeChoice(purposes.report, editor);
 
@@ -86,7 +87,7 @@ export function normalizeAISettings(settings) {
   }
 
   return {
-    purposes: { editor, summary, chat, report },
+    purposes: { editor, summary, mail, chat, report },
     urls,
     models,
     subscriptions,

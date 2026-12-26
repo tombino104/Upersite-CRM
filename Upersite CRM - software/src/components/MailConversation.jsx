@@ -226,6 +226,7 @@ export default function MailConversation({ customer, settings, embedded = false,
                         <MailComposer
                             key={current.id} item={current} form={customer} templates={templates} account={state.account} tz={state.tz} now={state.now}
                             baseDate={previous?.sentAt || previous?.sendAt || ''} initialAt={open?.sendAt || ''}
+                            previous={previous}
                             people={lastIn ? [lastIn.from.address, ...(lastIn.to || [])] : []}
                             onDone={() => { setOpen(null); reload(); notifyMailChanged(); }}
                             onClose={() => { setOpen({ id: '' }); reload(); }}
