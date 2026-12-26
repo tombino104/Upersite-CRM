@@ -139,6 +139,17 @@ Come i popcorn al cinema: la seconda costa poco meno della terza ma ha molto men
 
 Nei preventivi normali il riquadro **Effetto esca** è solo un suggerimento per te e non aggiunge niente al documento.
 
+### Il documento per il cliente
+Il **PDF** si compila da solo con quello che hai scelto: servizi senza il prezzo di ognuno, un solo prezzo finale, pagamento, tempi e firma. Per cambiarlo premi **Modifica documento**.
+- **A sinistra** ci sono tutti i testi e i blocchi: scrivi, accendi, spegni e sposta. **A destra** vedi il foglio.
+- **Aa**, accanto a un testo, ne cambia dimensione, spessore e colore.
+- **Si salva da solo** nel preventivo. Se poi cambi prezzo o funzioni, i tuoi testi restano e si aggiorna solo il resto. Se il preventivo è già in una scheda, premi **Aggiorna la scheda**.
+- **Prezzo, sconto e IVA** si cambiano solo nel calcolatore.
+- **Dalla scheda cliente:** premi **Modifica documento** in Configurazione, o **Modifica** accanto al file in Pagamenti. Alla fine **Salva nella scheda** mette il PDF nuovo al posto di quello di prima.
+- **Usa per i prossimi** tiene testi e stile anche per i preventivi nuovi, senza i dati del cliente. **Togli modifiche** torna al documento di partenza.
+- **Sul telefono** il documento si guarda soltanto (**Vedi documento**): si modifica dal computer.
+- Le modifiche valgono per il PDF. Word ed Excel restano quelli di sempre.
+
 ### Dal preventivo al cliente
 1. Prepara il preventivo e compila «Cliente».
 2. Premi **Aggiungi al cliente** e scegli il cliente (quello con lo stesso nome è già proposto).
@@ -446,7 +457,7 @@ Unsloth Studio esegue modelli sul tuo PC e li espone con un'API compatibile con 
 1. Avvia Unsloth Studio e **carica un modello**.
 2. In **Settings → API** crea una chiave (inizia con \`sk-unsloth-\`): viene mostrata una sola volta, copiala subito.
 3. Nel CRM: **Servizi e chiavi** → incolla la chiave in Unsloth Studio e premi **Salva**.
-4. Controlla l'indirizzo: di base \`http://127.0.0.1:8000\`; alcune installazioni usano un'altra porta (es. 8888), quella mostrata da Unsloth all'avvio. Poi **Prova connessione**.
+4. Controlla l'indirizzo: se il CRM gira **sullo stesso computer** di Unsloth è \`http://127.0.0.1:8888\`. Se il CRM gira **su Umbrel**, in Unsloth apri **Settings → API → Remote & LAN**, premi **Start** su **LAN access** e copia nel CRM l'indirizzo che compare (es. \`http://192.168.1.20:8888\`). Poi **Prova connessione**.
 5. In **Quale IA per cosa** scegli «Unsloth Studio» e il modello.
 
 > Unsloth Studio non permette di caricare o scaricare i modelli dall'esterno: si gestiscono dalla sua app, e lì si sceglie anche il contesto.

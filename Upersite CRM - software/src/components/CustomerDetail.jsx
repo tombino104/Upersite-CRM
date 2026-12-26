@@ -20,7 +20,7 @@ import { formatHours } from '../utils/timesheet';
 import MonitorStatusBadge from './MonitorStatusBadge';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
 
-import { acceptedQuoteUpdates, calcQuotes, calcQuoteTotal, followsQuoteAmount, linkQuoteFiles, makeMainOffer, nextMainQuote, offerIndex, offerView, quoteRemovedWithFile, removeCalcQuote, removeQuoteFile } from '../utils/calcQuotes';
+import { acceptedQuoteUpdates, calcQuotes, calcQuoteTotal, followsQuoteAmount, linkQuoteFiles, makeMainOffer, nextMainQuote, offerIndex, offerView, quoteOfFile, quoteRemovedWithFile, removeCalcQuote, removeQuoteFile } from '../utils/calcQuotes';
 import { makeCompareFile } from '../utils/quickQuote';
 import { SAVE_STATUS_EVENT, SERVER_CHANGES_EVENT } from '../utils/storage';
 import { applyOpsToCustomer, mergeValue, sameValue } from '../utils/engineMerge';
@@ -3877,7 +3877,8 @@ const ConfigSection = React.memo(({ form, update, updateCustomer, onOpenInCalcul
                     </div>
                 </div>
                 <div className="cc-actions">
-                    {onOpenInCalculator && <button className="btn btn-primary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: own, openOffer: seenOffer })} title="Apre questo preventivo nel calcolatore: dopo le modifiche premi «Aggiorna la scheda»">🧮 Apri nel calcolatore</button>}
+                    {onOpenInCalculator && <button type="button" className="btn btn-primary btn-sm doc-edit" onClick={() => onOpenInCalculator({ ...form, calcConfig: own, openOffer: seenOffer, editDocument: true })} title="Testi, blocchi e stile del PDF">Modifica documento</button>}
+                    {onOpenInCalculator && <button className="btn btn-secondary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: own, openOffer: seenOffer })} title="Apre questo preventivo nel calcolatore: dopo le modifiche premi «Aggiorna la scheda»">🧮 Apri nel calcolatore</button>}
                     <button className="btn btn-secondary btn-sm" onClick={downloadJson}>⬇ JSON</button>
                     <button type="button" className="btn btn-ghost btn-sm" aria-expanded={confirmDrop} onClick={() => setConfirmDrop(true)}>Elimina</button>
                 </div>
@@ -3984,7 +3985,7 @@ const CC_CSS = `
 .cc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .cc-pkg { font-size: 1.1rem; font-weight: 800; color: var(--text-primary); }
 .cc-meta { font-size: 0.8rem; color: var(--text-tertiary); margin-top: 2px; }
-.cc-actions { display: flex; gap: 6px; }
+.cc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .cc-warn { background: var(--warning-bg); color: var(--warning); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.85rem; margin-bottom: 12px; }
 .cc-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 14px; }
 .cc-table th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); padding: 6px 8px; border-bottom: 1px solid var(--border); }
@@ -4117,7 +4118,7 @@ const FinanceSection = React.memo(({ form, update, updateCustomer, onOpenInCalcu
                     {onOpenInCalculator && <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenInCalculator({ ...form, calcConfig: null })}>+ Aggiungi preventivo</button>}
                 </div>
 
-                <QuoteFileUpload form={form} update={update} updateCustomer={updateCustomer} />
+                <QuoteFileUpload form={form} update={update} updateCustomer={updateCustomer} onOpenInCalculator={onOpenInCalculator} />
 
             </div>
 
@@ -6762,7 +6763,7 @@ const QUOTE_STATUSES = {
     rejected: { label: 'Rifiutato', color: 'var(--danger)', bg: 'var(--danger-bg)' }
 };
 
-function QuoteFileUpload({ form, update, updateCustomer }) {
+function QuoteFileUpload({ form, update, updateCustomer, onOpenInCalculator }) {
 
     const fileRef = useRef(null);
 
@@ -6955,6 +6956,10 @@ function QuoteFileUpload({ form, update, updateCustomer }) {
                                 </select>
                             );
                         })()}
+
+                        {onOpenInCalculator && quoteOfFile(form, quoteFile.id)?.config && (
+                            <button type="button" className="btn btn-secondary btn-sm doc-edit" onClick={() => onOpenInCalculator({ ...form, calcConfig: quoteOfFile(form, quoteFile.id), editDocument: true })} title="Testi, blocchi e stile del PDF">Modifica</button>
+                        )}
 
                         <button className="btn btn-ghost btn-icon-sm" onClick={() => downloadFile(quoteFile)} title="Scarica">⬇</button>
 

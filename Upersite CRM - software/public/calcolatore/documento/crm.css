@@ -1,0 +1,30 @@
+@font-face { font-family: "Documento Inter"; font-weight: 400; src: url(font/Inter-400.ttf); }
+@font-face { font-family: "Documento Inter"; font-weight: 500; src: url(font/Inter-500.ttf); }
+@font-face { font-family: "Documento Inter"; font-weight: 700; src: url(font/Inter-700.ttf); }
+:root { --font: "Documento Inter", Helvetica, Arial, sans-serif; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.pagina { font-family: "Documento Inter", Helvetica, Arial, sans-serif; letter-spacing: -.008em; word-spacing: .03em; }
+.pagina, .pagina * { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; font-variant-numeric: normal !important; font-synthesis: none; }
+.pagina h2, .pagina .progetto, .pagina .parola, .pagina .base strong, .pagina .nomi { letter-spacing: -.028em; word-spacing: .07em; }
+.pagina h3, .pagina strong { word-spacing: .09em; }
+.pagina .titolo { letter-spacing: -.04em; word-spacing: .05em; }
+.pagina .totale .cifra { letter-spacing: -.035em; }
+.pagina .fila.prezzi b { letter-spacing: -.03em; }
+.pagina .fascia .cifra { letter-spacing: -.045em; }
+.pagina .rata i { letter-spacing: -.01em; }
+#cambia-vista { display: none; }
+.nel-calcolatore { color: var(--grigio); margin: 0 0 14px; }
+.azioni .tasto:disabled { opacity: .4; cursor: default; }
+@media (max-width: 900px) {
+  #pannello { padding: 16px 14px 24px; }
+  #pannello { padding-bottom: 90px; }
+  #foglio { position: absolute; left: -10000px; top: 0; width: 100%; padding-bottom: 90px; }
+  .vede-foglio #foglio { left: 0; }
+  .vede-foglio #pannello { visibility: hidden; height: 100vh; overflow: hidden; }
+  #cambia-vista { display: block; position: fixed; z-index: 4; left: 14px; right: 14px; bottom: 14px; padding: 13px; border: 0; background: #000; color: #fff; font-weight: 500; font-size: 15px; box-shadow: 0 0 0 4px #fff; }
+  .campo input, .campo textarea, .campo select, .aggiungi { font-size: 16px; }
+}
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+  #pannello, #cambia-vista { display: none; }
+  #foglio { position: static; padding-bottom: 24px; }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, FileText, Mail, Search, UserPlus, X } from 'lucide-react';
+import { ExternalLink, FileText, Mail, Pencil, Search, UserPlus, X } from 'lucide-react';
 import { CUSTOMER_EXTERNAL_UPDATE } from './CalculatorModal';
 import FRAME_CSS from './roiModalCss';
 import MAIL_CSS from './mailCss';
@@ -43,7 +43,7 @@ function PickCustomer({ customers, onPick }) {
     );
 }
 
-export default function QuickQuoteModal({ customers, initialCustomer = null, settings, hasOpenWork, startsHere, onStartsHere, onAddCustomer, onUpdateCustomer, onCustomize, onResume, onSendQuote, onOpenCustomer, onClose }) {
+export default function QuickQuoteModal({ customers, initialCustomer = null, settings, hasOpenWork, startsHere, onStartsHere, onAddCustomer, onUpdateCustomer, onCustomize, onEditDocument, onResume, onSendQuote, onOpenCustomer, onClose }) {
     const frame = useRef(null);
     const [picked, setPicked] = useState(initialCustomer);
     const [api, setApi] = useState(null);
@@ -133,6 +133,7 @@ export default function QuickQuoteModal({ customers, initialCustomer = null, set
                         <p className="qm-done"><b>{money(done.total)}</b> per {done.customer.name}. {done.isNew ? 'Ho creato la scheda e ci ho messo il PDF.' : 'Il PDF è nella sua scheda.'}{done.second && ' Resta principale il preventivo già accettato.'}</p>
                         <div className="qm-after">
                             <button type="button" className="btn btn-primary" onClick={openFile}><FileText size={16} /> Apri il PDF</button>
+                            <button type="button" className="btn btn-secondary doc-edit" onClick={() => onEditDocument(done.customer, done.file.id)}><Pencil size={16} /> Modifica documento</button>
                             <button type="button" className="btn btn-secondary" onClick={() => onSendQuote(done.customer)}><Mail size={16} /> Scrivi l&apos;email</button>
                             <button type="button" className="btn btn-secondary" onClick={() => onOpenCustomer(done.customer)}><ExternalLink size={16} /> Apri la scheda</button>
                         </div>

@@ -21,7 +21,7 @@ import CRMAnalyticsModal from './components/CRMAnalyticsModal';
 import MonitorModal from './components/MonitorModal';
 import FileViewer from './components/FileViewer';
 import { quoteClient } from './utils/quickQuote';
-import { calcQuoteId } from './utils/calcQuotes';
+import { calcQuoteId, quoteOfFile } from './utils/calcQuotes';
 import CalculatorModal, { CUSTOMER_EXTERNAL_UPDATE } from './components/CalculatorModal';
 import LeadsModal from './components/LeadsModal';
 import ArchiveModal from './components/ArchiveModal';
@@ -497,7 +497,7 @@ export default function App() {
   const openInCalculator = useCallback((customer, full = false, three = false) => {
     const cc = customer?.calcConfig;
     if (!full && !cc?.config && quoteStartsQuick && customers.some(c => c.id === customer?.id)) { setQuickQuote({ customer }); return; }
-    if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name, link: cc.id || cc.attachedAt ? { customerId: customer.id, quoteId: calcQuoteId(cc) } : null, offer: customer.openOffer, three });
+    if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name, link: cc.id || cc.attachedAt ? { customerId: customer.id, quoteId: calcQuoteId(cc) } : null, offer: customer.openOffer, edit: customer.editDocument, three });
     else if (customer || three) setCalcRequest({ client: customer ? quoteClient(customer) : { client: '', contact: '' }, three });
     setShowCalculator(true);
   }, [customers, quoteStartsQuick]);
@@ -1458,6 +1458,7 @@ export default function App() {
             onAddCustomer={addCustomer}
             onUpdateCustomer={updateCustomer}
             onCustomize={(c, three) => { setQuickQuote(null); openInCalculator(c.id || c.name || c.calcConfig ? c : null, true, three); }}
+            onEditDocument={(c, fileId) => { setQuickQuote(null); openCustomerFromCalculator(c); openInCalculator({ ...c, calcConfig: quoteOfFile(c, fileId), editDocument: true }, true); }}
             onResume={() => { setQuickQuote(null); setShowCalculator(true); }}
             onSendQuote={c => { setQuickQuote(null); openMailOf(c.id, 'quote'); }}
             onOpenCustomer={c => { setQuickQuote(null); openCustomerFromCalculator(c); }}

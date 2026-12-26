@@ -75,9 +75,9 @@ export function updateCalcQuote(customer, id, quote) {
 }
 
 function stateOfOffer(state, index) {
-    const { offers, ...base } = state;
+    const { offers, document, ...base } = state;
     const states = offers.states.map((s, i) => (i === offers.main ? base : s));
-    return { ...states[index], offers: { ...offers, main: index, states: states.map((s, i) => (i === index ? null : s)) } };
+    return { ...states[index], ...(document ? { document } : {}), offers: { ...offers, main: index, states: states.map((s, i) => (i === index ? null : s)) } };
 }
 
 export const offerIndex = (quote) => quote?.config?.state?.offers?.main ?? -1;

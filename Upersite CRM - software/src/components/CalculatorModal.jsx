@@ -30,6 +30,8 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
     useLayoutEffect(() => { settingsRef.current = settings; }, [settings]);
     const customersRef = useRef(customers);
     useLayoutEffect(() => { customersRef.current = customers; }, [customers]);
+    const onCloseRef = useRef(onClose);
+    useLayoutEffect(() => { onCloseRef.current = onClose; }, [onClose]);
     const pendingCalcRef = useRef(null);
     const calcTimerRef = useRef(null);
 
@@ -62,6 +64,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
             getCosts: () => getCalcCosts(settingsRef.current.calc),
             getWorks: () => getWorks({ ...(settingsRef.current.calc || {}), ...(pendingCalcRef.current || {}) }),
             getRound: () => settingsRef.current.calc?.round || 0,
+            getDocument: () => pendingCalcRef.current?.document || settingsRef.current.calc?.document || null,
             saveCalcSettings: (key, value) => {
                 const current = { ...(settingsRef.current.calc || {}), ...(pendingCalcRef.current || {}) };
                 if (JSON.stringify(current[key] ?? null) === JSON.stringify(value ?? null)) return;
@@ -86,7 +89,8 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                     state: quote.config?.state, accepted: file?.quoteStatus === 'accepted', hasFile: !!file,
                 };
             },
-            updateLinkedQuote: async (link) => {
+            backToCustomer: () => onCloseRef.current(),
+            updateLinkedQuote: async (link, withPdf = false) => {
                 const api = apiRef.current;
                 const found = findCalcQuote(customersRef.current, link);
                 const payload = api?.getPayload();
@@ -94,7 +98,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                 const old = filesOfQuote(found.customer, found.quote);
                 const added = [];
                 for (const kind of ['pdf', 'docx']) {
-                    if (old.some(f => f.name.toLowerCase().endsWith(`.${kind}`))) added.push(await saveQuoteFile(api, kind, found.customer.name));
+                    if (old.some(f => f.name.toLowerCase().endsWith(`.${kind}`)) || (withPdf && kind === 'pdf')) added.push(await saveQuoteFile(api, kind, found.customer.name));
                 }
                 const latest = customersRef.current.find(c => c.id === link.customerId) || found.customer;
                 const updates = { ...updateCalcQuote(latest, link.quoteId, calcConfigFrom(payload)), files: [...await filesWithoutQuote(latest, found.quote), ...added] };
@@ -130,6 +134,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
             if (!apiRef.current) { setTimeout(tryOpen, 150); return; }
             const opened = request.config ? apiRef.current.openConfig(request.config, request.configName, request.label, request.link, request.offer) : apiRef.current.openBlank(request.client);
             if (request.three && opened !== false) apiRef.current.openOffers();
+            if (request.edit && opened !== false) apiRef.current.editDocument();
             onRequestDone();
         };
         tryOpen();

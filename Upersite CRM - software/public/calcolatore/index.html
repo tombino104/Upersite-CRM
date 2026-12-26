@@ -1294,6 +1294,59 @@
         padding: 8px 6px;
     }
 
+    .actions .wide {
+        grid-column: 1 / -1;
+    }
+
+    .doc-box {
+        position: fixed;
+        left: -10000px;
+        top: 0;
+        width: 1200px;
+        height: 900px;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+    }
+
+    .doc-box.open {
+        left: 0;
+        width: 100%;
+        height: 100%;
+    }
+
+    .doc-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        border-bottom: 1px solid #E2E0D8;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #17201C;
+    }
+
+    .doc-head span {
+        flex: 1;
+        font-size: 12px;
+        color: #5E665F;
+    }
+
+    .doc-head .btn {
+        min-height: 36px;
+        padding: 6px 18px;
+    }
+
+    .doc-head .btn[hidden] {
+        display: none;
+    }
+
+    .doc-box iframe {
+        flex: 1;
+        width: 100%;
+        border: 0;
+    }
+
     .more-actions {
         position: relative;
     }
@@ -2272,6 +2325,7 @@
             <div class="actions">
                 <button type="button" class="btn primary" id="crmAttach">Aggiungi al cliente</button>
                 <button type="button" class="btn primary" id="crmUpdate" hidden>Aggiorna la scheda</button>
+                <button type="button" class="btn wide" id="docEdit">Modifica documento</button>
                 <button type="button" class="btn" id="configSave">Salva</button>
                 <button type="button" class="btn" id="exportPdf">PDF</button>
                 <details class="more-actions" id="moreActions">
@@ -2298,6 +2352,16 @@
         <span><b id="phoneTotal">€0</b><br><span id="phoneInfo"></span></span>
         <span>Riepilogo ↓</span>
     </button>
+
+    <div class="doc-box" id="docBox" role="dialog" aria-label="Modifica documento" inert>
+        <div class="doc-head">
+            <b id="docTitle">Modifica documento</b>
+            <span id="docNote"></span>
+            <button type="button" class="btn primary" id="docClose">Fatto</button>
+            <button type="button" class="btn primary" id="docToCard" hidden>Salva nella scheda</button>
+        </div>
+        <iframe id="docFrame" title="Documento"></iframe>
+    </div>
 
     <dialog class="config-dialog bundle-dialog" id="bundleDialog">
 
@@ -3969,6 +4033,7 @@
             var main = OFFER_NAMES[o.main] ? o.main : OFFER_NAMES.length - 1;
             var base = copyOf(s);
             delete base.offers;
+            delete base.document;
             var states = o.states.map(function (x, i) { return i === main ? base : x && typeof x === 'object' ? shareWith(copyOf(x), base) : null; });
             if (states.some(function (x) { return !x; })) return null;
             var names = OFFER_NAMES.map(function (name, i) { return cleanOfferName(o.names && o.names[i]).trim() || name; });
@@ -4308,6 +4373,7 @@
             if (!quoteReady()) return null;
             var q = onMain(getQuoteData);
             if (offers) {
+                q.config = buildConfigFile();
                 q.offers = eachOffer(function (i) {
                     var items = getQuoteItems();
                     return { name: offers.names[i], pages: pagesOf(items), items: items, totals: getQuoteTotals(items) };
@@ -4316,6 +4382,7 @@
             return q;
         }
 
+        var quoteDocument = null;
         var offersDialog = document.getElementById('offersDialog');
         var offersPlace = 2, offersFrom = 'price', offersPlan = null, offersTimer = null;
 
@@ -4682,7 +4749,9 @@
                 date: isoToIt(dateIso),
                 terms: quoteTermsInput.value.trim(),
                 items: items,
-                totals: getQuoteTotals(items)
+                totals: getQuoteTotals(items),
+                config: { app: CONFIG_APP_ID, state: readState(), listino: copyListino(frozenListino || activeListino), summary: readSummary() },
+                document: quoteDocument
             };
         }
 
@@ -4709,203 +4778,134 @@
             setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
         }
 
-        // Layout ricalcato sul preventivo MyProtection (A4, misure in mm)
+        var docBox = document.getElementById('docBox'), docFrame = document.getElementById('docFrame');
+        var docReady = null, docQueue = Promise.resolve(), docIsOpen = false, docFromCard = false;
+        var docClose = document.getElementById('docClose'), docToCard = document.getElementById('docToCard');
+
+        function documentTemplate() {
+            var host = window.__CRM_HOST;
+            return host && host.getDocument ? host.getDocument() : null;
+        }
+
+        function loadDocument() {
+            if (!docReady) {
+                docReady = new Promise(function (resolve, reject) {
+                    docFrame.onload = function () {
+                        var api = docFrame.contentWindow.documentoCrm;
+                        if (api) resolve(api); else reject(new Error('Il documento non si apre: ricarica la pagina.'));
+                    };
+                    docFrame.onerror = function () { reject(new Error('Il documento non si apre: ricarica la pagina.')); };
+                    docFrame.src = 'documento/index.html';
+                });
+                docReady.catch(function () { docReady = null; });
+            }
+            return docReady;
+        }
+
+        function documentInput(q) {
+            var totals = Object.assign({}, q.totals);
+            if (q.offers) {
+                var states = q.config.state.offers.states.map(function (x) { return x || q.config.state; });
+                var first = states[0].quote.discount || {};
+                totals.diversi = q.offers.some(function (o, i) {
+                    var d = states[i].quote.discount || {};
+                    return o.totals.bundle > 0 || d.type !== 'pct' || !(d.value > 0) || d.value !== first.value || d.label !== first.label;
+                });
+            }
+            return { config: q.config, totali: totals, documento: q.document, modello: documentTemplate() };
+        }
+
         function buildPdf(q) {
-            if (q.offers) return buildOffersPdf(q);
-            var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-            var L = 29.5, R = 182, TBL_L = 65, QTY_X = 154, AMT_X = 172.5, PAGE_BOTTOM = 280;
-
-            function label(text, x, y, align) {
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(8.5);
-                doc.setTextColor(108, 122, 137);
-                doc.text(text, x, y, align ? { align: align } : undefined);
-            }
-
-            function body(text, x, y, align, color) {
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(9.5);
-                doc.setTextColor(color === undefined ? 0 : color);
-                doc.text(text, x, y, align ? { align: align } : undefined);
-            }
-
-            function tableHeader(y) {
-                doc.setFillColor(102, 102, 102);
-                doc.rect(TBL_L, y, R - TBL_L, 7.5, 'F');
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(9);
-                doc.setTextColor(255);
-                doc.text('DESCRIZIONE', TBL_L + 2, y + 5);
-                doc.text("QTA'", QTY_X, y + 5, { align: 'center' });
-                doc.text('IMPORTO', AMT_X, y + 5, { align: 'center' });
-                return y + 8.1;
-            }
-
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(20);
-            doc.setTextColor(0);
-            doc.text(STUDIO.name, L, 38);
-            doc.addImage('data:image/png;base64,' + LOGO_PNG_B64, 'PNG', R - 24, 29, 24, 24 * LOGO_RATIO);
-            body(STUDIO.lines[0], L, 51.5);
-            body(STUDIO.lines[1], L, 56);
-
-            label('ALLA C.A. DI', L, 73);
-            var y = 77.5;
-            [q.client, q.contact].forEach(function (line) {
-                if (!line) return;
-                doc.splitTextToSize(line, 90).forEach(function (part) {
-                    body(part, L, y);
-                    y += 4.5;
-                });
+            if (docIsOpen) return loadDocument().then(function (api) { return api.pdf(window.jspdf.jsPDF); });
+            var input = documentInput(q);
+            var job = docQueue.then(loadDocument).then(function (api) {
+                return api.apri(input).then(function () { return api.pdf(window.jspdf.jsPDF); });
             });
-
-            // Con un contatto lungo (più righe) la tabella scende, invece di sovrapporsi al testo
-            var tableTop = Math.max(98.5, y + 6);
-            label('DATA DI EMISSIONE', 58, tableTop + 26.5, 'right');
-            body(q.date, 58, tableTop + 31.5, 'right');
-
-            y = tableHeader(tableTop);
-            q.items.forEach(function (item) {
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(9.5);
-                var lines = doc.splitTextToSize(item.desc, QTY_X - TBL_L - 12);
-                var h = Math.max(6.2, lines.length * 4 + 2.2);
-                if (y + h > PAGE_BOTTOM) {
-                    doc.addPage();
-                    y = tableHeader(25);
-                }
-                doc.setFillColor(239, 239, 239);
-                doc.rect(TBL_L, y, R - TBL_L, h, 'F');
-                body(lines, TBL_L + 2, y + 4.3);
-                body(String(item.qty), QTY_X, y + 4.3, 'center');
-                body(fmtAmount(item.amount), AMT_X, y + 4.3, 'center');
-                y += h + 0.6;
-            });
-
-            y += 12;
-            if (y + 48 > PAGE_BOTTOM) {
-                doc.addPage();
-                y = 30;
-            }
-            var totalsRows = [
-                ['SUBTOTALE', fmtEuro(q.totals.subtotal)],
-                [discountRowLabel(q.totals), fmtEuro(q.totals.discount)],
-                ['(IVA)', String(q.totals.vat).replace('.', ',') + '%'],
-                ['TASSE', fmtEuro(q.totals.taxes)]
-            ];
-            totalsRows.forEach(function (row) {
-                label(row[0], 158.5, y, 'right');
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(8.5);
-                doc.setTextColor(140);
-                doc.text(row[1], R - 1, y, { align: 'right' });
-                y += 4.9;
-            });
-
-            y += 1.5;
-            doc.setDrawColor(120);
-            doc.setLineWidth(0.3);
-            doc.line(143, y, R, y);
-            y += 6;
-            label('IMPORTO TOTALE', R - 1, y, 'right');
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(20);
-            doc.setTextColor(60);
-            doc.text(fmtEuro(q.totals.total), R - 1, y + 7.5, { align: 'right' });
-
-            if (q.terms) {
-                y += 25;
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(8.5);
-                var termLines = doc.splitTextToSize(q.terms, R - L);
-                if (y + 4 + termLines.length * 4 > PAGE_BOTTOM + 10) {
-                    doc.addPage();
-                    y = 30;
-                }
-                label('TERMINI E CONDIZIONI', L, y);
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(8.5);
-                doc.setTextColor(108, 122, 137);
-                doc.text(termLines, L, y + 4);
-            }
-
-            return doc.output('blob');
+            docQueue = job.catch(function () { });
+            return job;
         }
 
-        function pdfPage(q) {
-            var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-            var L = 29.5, R = 182;
-            var write = function (text, x, y, size, color, bold, align) {
-                doc.setFont('helvetica', bold ? 'bold' : 'normal');
-                doc.setFontSize(size);
-                if (Array.isArray(color)) doc.setTextColor(color[0], color[1], color[2]); else doc.setTextColor(color);
-                doc.text(text, x, y, align ? { align: align } : undefined);
-            };
-            write(STUDIO.name, L, 38, 20, 0, true);
-            doc.addImage('data:image/png;base64,' + LOGO_PNG_B64, 'PNG', R - 24, 29, 24, 24 * LOGO_RATIO);
-            write(STUDIO.lines[0], L, 51.5, 9.5, 0);
-            write(STUDIO.lines[1], L, 56, 9.5, 0);
-            write('ALLA C.A. DI', L, 73, 8.5, [108, 122, 137], true);
-            write('DATA DI EMISSIONE', R, 73, 8.5, [108, 122, 137], true, 'right');
-            write(q.date, R, 77.5, 9.5, 0, false, 'right');
-            var y = 77.5;
-            [q.client, q.contact].filter(Boolean).forEach(function (line) {
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(9.5);
-                doc.splitTextToSize(line, 90).forEach(function (part) {
-                    write(part, L, y, 9.5, 0);
-                    y += 4.5;
-                });
-            });
-            return { doc: doc, write: write, L: L, R: R, y: Math.max(92, y + 8) };
+        var docViewOnly = window.matchMedia('(max-width: 600px), (max-height: 500px) and (pointer: coarse)');
+
+        function nameDocButton() {
+            document.getElementById('docEdit').textContent = docViewOnly.matches ? 'Vedi documento' : 'Modifica documento';
         }
 
-        function buildOffersPdf(q) {
-            var page = pdfPage(q), doc = page.doc, write = page.write, L = page.L, R = page.R, y = page.y;
-            var FIRST = 58, BOTTOM = 280;
-            var wide = (R - L - FIRST) / q.offers.length;
-            var middle = function (i) { return L + FIRST + wide * (i + 0.5); };
-            var wrap = function (text, width, size, bold) {
-                doc.setFont('helvetica', bold ? 'bold' : 'normal');
-                doc.setFontSize(size);
-                return doc.splitTextToSize(text, width);
-            };
-            var row = function (cells, o) {
-                var lines = cells.map(function (c, i) { return wrap(c, (i ? wide : FIRST) - 4, i ? o.size : o.first || o.size, o.bold); });
-                var most = Math.max.apply(null, lines.map(function (l) { return l.length; }));
-                var h = most * o.size * 0.42 + o.pad;
-                if (y + h > BOTTOM) {
-                    doc.addPage();
-                    y = 25;
-                    if (!o.head) heading();
-                }
-                doc.setFillColor(o.fill);
-                doc.rect(L, y, R - L, h, 'F');
-                lines.forEach(function (l, i) {
-                    var size = i ? o.size : o.first || o.size;
-                    var top = y + (h - (l.length - 1) * size * 0.41) / 2 + size * 0.12;
-                    write(l, i ? middle(i - 1) : L + 2, top, size, i || !o.label ? o.color : o.label, o.bold, i ? 'center' : undefined);
-                });
-                y += h + 0.6;
-            };
-            var heading = function () { row(['Scheda confronto'].concat(q.offers.map(function (x) { return x.name; })), { size: 10, pad: 4, fill: 102, color: 255, bold: true, head: true }); };
-            heading();
-            offerRows(q.offers).forEach(function (cells) { row(cells, { size: 9.5, pad: 2.4, fill: 239, color: 0 }); });
-            y += 5;
-            offerTotals(q.offers).forEach(function (cells) { row(cells, { size: 9.5, pad: 2.4, fill: 255, color: 110, label: [108, 122, 137] }); });
-            row(['TOTALE'].concat(q.offers.map(function (x) { return fmtEuro(x.totals.total); })), { size: 13, first: 9, pad: 5, fill: 239, color: 40, bold: true, label: [108, 122, 137] });
-            if (q.terms) {
-                y += 14;
-                var lines = wrap(q.terms, R - L, 8.5);
-                if (y + 4 + lines.length * 4 > BOTTOM + 10) {
-                    doc.addPage();
-                    y = 30;
-                }
-                write('TERMINI E CONDIZIONI', L, y, 8.5, [108, 122, 137], true);
-                write(lines, L, y + 4, 8.5, [108, 122, 137]);
+        function openDocument(fromCard) {
+            var viewOnly = docViewOnly.matches;
+            docFromCard = fromCard === true && !viewOnly;
+            document.getElementById('docTitle').textContent = viewOnly ? 'Documento' : 'Modifica documento';
+            docToCard.hidden = !docFromCard;
+            docToCard.disabled = docClose.disabled = false;
+            docToCard.textContent = 'Salva nella scheda';
+            docClose.textContent = viewOnly ? 'Chiudi' : docFromCard ? 'Nel calcolatore' : 'Fatto';
+            docClose.classList.toggle('primary', !docFromCard);
+            document.getElementById('docNote').textContent = docFromCard || viewOnly ? '' : 'Si salva da solo nel preventivo';
+            var q = getDocument();
+            if (!q) {
+                exportStatus.textContent = offers ? 'Scegli un pacchetto in ogni offerta.' : 'Seleziona prima un pacchetto.';
+                return;
             }
-            return doc.output('blob');
+            exportStatus.textContent = 'Apro il documento…';
+            docQueue.then(loadDocument).then(function (api) {
+                docIsOpen = true;
+                docBox.classList.add('open');
+                docBox.inert = false;
+                document.body.style.overflow = 'hidden';
+                api.scarica = function () {
+                    var now = getDocument();
+                    return loadLib('jspdf').then(function () { return api.pdf(window.jspdf.jsPDF); })
+                        .then(function (blob) { downloadBlob(blob, quoteFileName(now, 'pdf')); });
+                };
+                api.usaSempre = function (template) {
+                    if (window.__CRM_HOST) window.__CRM_HOST.saveCalcSettings('document', template);
+                };
+                return api.apri(Object.assign(documentInput(q), viewOnly ? {} : { cambiato: function (changes) { quoteDocument = changes; refreshConfigStatus(); } }));
+            }).then(function () {
+                exportStatus.textContent = '';
+                (docFromCard ? docToCard : docClose).focus();
+            }).catch(function (err) {
+                console.error(err);
+                closeDocument();
+                exportStatus.textContent = 'Errore: ' + (err && err.message ? err.message : err);
+            });
         }
+
+        function closeDocument() {
+            if (docIsOpen && docFrame.contentWindow.documentoCrm) docFrame.contentWindow.documentoCrm.consegna();
+            docIsOpen = false;
+            docBox.classList.remove('open');
+            docBox.inert = true;
+            document.body.style.overflow = '';
+        }
+
+        function saveDocumentToCard() {
+            docFrame.contentWindow.documentoCrm.consegna();
+            var linked = quoteInCard();
+            if (!linked) {
+                closeDocument();
+                return;
+            }
+            if (JSON.stringify(linked.state) === snapshot() && linked.hasFile) {
+                closeDocument();
+                window.__CRM_HOST.backToCustomer();
+                return;
+            }
+            if (!canReplaceInCard(linked)) return;
+            docToCard.disabled = docClose.disabled = true;
+            docToCard.textContent = 'Aggiorno la scheda…';
+            saveConfig('update').then(function (updated) {
+                closeDocument();
+                if (updated) window.__CRM_HOST.backToCustomer();
+            });
+        }
+
+        nameDocButton();
+        docViewOnly.addEventListener('change', nameDocButton);
+        document.getElementById('docEdit').addEventListener('click', openDocument);
+        docClose.addEventListener('click', closeDocument);
+        docToCard.addEventListener('click', saveDocumentToCard);
+
 
         function buildDocx(q) {
             var d = window.docx;
@@ -5292,7 +5292,9 @@
 
         // Stato del calcolatore, senza metadati: serve sia per il file sia per capire se ci sono modifiche
         function getConfigState() {
-            return offers ? offersState(offers.main) : readState();
+            var s = offers ? offersState(offers.main) : readState();
+            if (quoteDocument) s.document = quoteDocument;
+            return s;
         }
 
         function readState() {
@@ -5358,6 +5360,7 @@
 
         // Ripercorre le scelte come farebbe l'utente, così dipendenze e prezzi restano coerenti
         function applyConfigState(s) {
+            quoteDocument = s.document && s.document.modifiche ? copyOf(s.document) : null;
             offers = readOffers(s);
             if (offers) visitOffers();
             else applyState(s);
@@ -5642,6 +5645,10 @@
             return host.getLinkedQuote(crmLink, currentConfigName);
         }
 
+        function canReplaceInCard(linked) {
+            return !linked.accepted || confirm(linked.name + ' ha già accettato questo preventivo. Se lo aggiorno, il PDF accettato viene eliminato e sostituito da quello nuovo. Continuo?');
+        }
+
         function renderCardLink() {
             var linked = quoteInCard();
             var changed = !!linked && JSON.stringify(linked.state) !== snapshot();
@@ -5740,9 +5747,10 @@
                             if (!localSettingsMissing) backupSettings(false);
                             if (!update) return null;
                             configStatusEl.textContent = 'Aggiorno la scheda di ' + linked.name + '…';
-                            return window.__CRM_HOST.updateLinkedQuote(linked.link).then(function () {
+                            return window.__CRM_HOST.updateLinkedQuote(linked.link, docIsOpen && docFromCard).then(function () {
                                 refreshConfigStatus();
                                 configStatusEl.textContent = 'Salvato e aggiornato nella scheda di ' + linked.name;
+                                return true;
                             }, function (err) {
                                 configStatusEl.textContent = 'Salvato, ma la scheda di ' + linked.name + ' non è aggiornata: ' + err.message;
                             });
@@ -6555,6 +6563,7 @@
             // Apre una configurazione arrivata dal CRM (es. dalla scheda cliente)
             setLink: function (link) { crmLink = link || null; renderCardLink(); },
             refreshLink: renderCardLink,
+            editDocument: function () { openDocument(true); },
             openConfig: function (data, name, label, link, offer) {
                 if (!isValidConfig(data)) return false;
                 if (!confirmDiscard()) return false;
@@ -6584,8 +6593,7 @@
             document.getElementById('crmAttachNew').addEventListener('click', sendToCustomer);
             document.getElementById('crmUpdate').addEventListener('click', function () {
                 var linked = quoteInCard();
-                if (!linked || linked.accepted && !confirm(linked.name + ' ha già accettato questo preventivo. Se lo aggiorno, il PDF accettato viene eliminato e sostituito da quello nuovo. Continuo?')) return;
-                saveConfig('update');
+                if (linked && canReplaceInCard(linked)) saveConfig('update');
             });
             document.getElementById('openCosts').addEventListener('click', function () { window.__CRM_HOST.openSettings(); });
             document.getElementById('bundleCreate').textContent = 'Crea nella cartella del CRM';

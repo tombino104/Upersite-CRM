@@ -19,7 +19,7 @@ export const AI_PROVIDERS = [
     label: 'Unsloth Studio',
     kind: 'local',
     protocol: 'openai',
-    defaultUrl: 'http://127.0.0.1:8000',
+    defaultUrl: 'http://127.0.0.1:8888',
     keyEnv: 'UNSLOTH_API_KEY',
     keyRequired: true,
     hint: 'In Unsloth Studio: carica un modello e crea la chiave in Settings → API.'

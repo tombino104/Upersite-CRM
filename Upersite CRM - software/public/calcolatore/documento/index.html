@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preventivo Upersite Studio</title>
+<style>
+:root {
+  --nero: #000;
+  --grigio: #6b6b6b;
+  --chiaro: #dcdcdc;
+  --nebbia: #f1f1f1;
+  --modulo: 42mm;
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { font-family: var(--font); color: var(--nero); background: #c9c9c9; display: grid; grid-template-columns: 400px minmax(0, 1fr); -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; color: inherit; }
+
+#pannello { background: #fff; height: 100vh; overflow-y: auto; padding: 24px; font-size: 14px; line-height: 1.4; }
+#pannello h1 { font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
+#pannello h2 { font-size: 17px; font-weight: 500; letter-spacing: -.01em; margin: 32px 0 12px; }
+.azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 12px; }
+.azioni .primario { grid-column: 1 / -1; }
+.tasto { border: 2px solid var(--nero); background: #fff; padding: 9px 12px; cursor: pointer; font-weight: 500; text-align: center; }
+.tasto:hover { background: var(--nebbia); }
+.tasto.primario { background: var(--nero); color: #fff; padding: 13px; }
+.tasto.primario:hover { background: #333; }
+.tasto.largo { width: 100%; margin-top: 8px; }
+:focus-visible { outline: 3px solid #7a7a7a; outline-offset: 2px; }
+#stato { color: var(--grigio); }
+#mancanti { background: var(--nebbia); padding: 10px 12px; margin-top: 12px; height: 62px; overflow: hidden; }
+#mancanti span { color: var(--grigio); }
+#mancanti button { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; background: none; border: 0; padding: 0 0 2px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.campo { display: block; margin-bottom: 12px; }
+.campo > span { display: block; margin-bottom: 4px; color: #444; }
+.campo input, .campo textarea, .campo select, .aggiungi { width: 100%; border: 1px solid #8a8a8a; background: #fff; padding: 8px 10px; border-radius: 0; }
+.campo textarea { resize: vertical; min-height: 72px; }
+.riga { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.spunta { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; cursor: pointer; }
+input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-color: #000; flex: none; margin: 0; }
+.blocco { border-top: 1px solid var(--chiaro); }
+.blocco:last-child { border-bottom: 1px solid var(--chiaro); }
+.testa { display: flex; align-items: center; gap: 10px; }
+.testa .apri { flex: 1; border: 0; background: none; text-align: left; padding: 12px 0; cursor: pointer; font-weight: 500; }
+.blocco.spento .apri { color: #767676; font-weight: 400; }
+.importa { display: block; position: relative; }
+.importa input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.importa:focus-within { outline: 3px solid #7a7a7a; outline-offset: 2px; }
+.mini { border: 0; background: none; cursor: pointer; width: 30px; height: 30px; font-size: 16px; }
+.mini:hover { background: var(--nebbia); }
+.mini:disabled { opacity: .2; cursor: default; }
+.corpo { padding: 4px 0 20px; }
+.voce { background: var(--nebbia); padding: 12px; margin-bottom: 8px; }
+.togli { border: 0; background: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.togli:disabled { opacity: .3; cursor: default; }
+.comandi { display: flex; align-items: center; gap: 4px; }
+.comandi .togli { margin-right: auto; }
+.cima { display: flex; justify-content: space-between; align-items: baseline; }
+.campo input[type=color], .stile input[type=color] { height: 38px; padding: 4px; }
+.campo { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: end; }
+.campo > label, .stile label { display: block; margin-bottom: 4px; color: #444; }
+.campo > input, .campo > textarea, .campo > select, .campo > span { grid-column: 1 / -1; }
+.aa { border: 0; background: none; min-width: 28px; height: 24px; padding: 0 4px; margin-bottom: 2px; font-size: 13px; color: #595959; cursor: pointer; }
+.aa:hover, .aa[aria-expanded=true] { background: var(--chiaro); color: #000; }
+.aa.mio { background: #000; color: #fff; }
+.riga { align-items: end; grid-auto-flow: dense; }
+.stile { grid-column: 1 / -1; border: 2px solid #000; background: #fff; padding: 10px; margin-bottom: 12px; display: grid; grid-template-columns: 1.3fr 1.1fr .7fr; gap: 10px; align-items: end; }
+.stile input, .stile select { width: 100%; min-width: 0; height: 38px; border: 1px solid #8a8a8a; background: #fff; padding: 0 8px; border-radius: 0; }
+.stile .togli { grid-column: 1 / -1; justify-self: start; }
+.conta { display: flex; align-items: center; }
+.conta .mini { flex: none; width: 26px; }
+.conta input { text-align: center; padding: 0 2px; }
+.scritte { margin-top: 12px; }
+.scritte > .apri { border: 0; background: none; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.aiuto { margin: 4px 0 12px; }
+
+#foglio { height: 100vh; overflow: auto; padding: 32px; }
+#pagine { width: 210mm; margin: 0 auto; }
+.pagina { width: 210mm; height: 297mm; background: var(--carta); color: var(--t); font-family: var(--carattere); position: relative; overflow: hidden; margin-bottom: 10mm; font-size: var(--corpo); line-height: 1.5; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.pagina p, .pagina li { text-wrap: pretty; }
+.ph { color: #9a9a9a; }
+.segno { display: block; }
+
+.copertina .titolo { position: absolute; left: 13mm; top: 12mm; width: 151mm; font-weight: 500; letter-spacing: -.045em; line-height: 1; overflow-wrap: normal; }
+.copertina .segno { position: absolute; left: 0; bottom: 0; width: 210mm; height: 210mm; }
+.dentro { position: absolute; left: 42mm; top: 171mm; width: 84mm; height: 84mm; padding: 7mm; display: flex; flex-direction: column; justify-content: space-between; }
+.dentro .progetto { font-size: 17pt; line-height: 1.15; letter-spacing: -.02em; font-weight: 500; }
+.dentro dl { display: grid; grid-template-columns: 24mm 1fr; row-gap: 1mm; font-size: 9.5pt; line-height: 1.35; }
+.dentro dt { color: var(--g); }
+.base { position: absolute; left: 14mm; right: 56mm; bottom: 12mm; color: var(--su); display: flex; justify-content: space-between; align-items: flex-end; }
+.base strong { font-size: 22pt; line-height: 1; font-weight: 500; letter-spacing: -.03em; }
+.base > div { font-size: 9.5pt; line-height: 1.45; text-align: right; }
+
+.flusso { position: absolute; left: 0; right: 0; top: 16mm; height: 254mm; padding: 0 14mm; }
+.piede { position: absolute; left: 14mm; right: 14mm; bottom: 11mm; height: 6mm; display: grid; grid-template-columns: 70mm 1fr auto; align-items: end; font-size: 8.5pt; line-height: 1; color: var(--g); }
+.piede .segno { width: 6mm; height: 6mm; }
+.sezione { padding-top: var(--spazio); }
+.sezione:first-child { padding-top: 0; }
+.due { display: grid; grid-template-columns: 70mm 1fr; }
+.sezione h2 { font-size: var(--titoli); line-height: 1.05; letter-spacing: -.035em; font-weight: 500; padding-right: 8mm; margin-top: -1mm; }
+.sezione h3 { font-size: 11.5pt; font-weight: 700; line-height: 1.35; }
+.sezione p + p { margin-top: 3mm; }
+.grande p { font-size: 14pt; line-height: 1.42; letter-spacing: -.01em; }
+
+.passo { display: grid; grid-template-columns: 14mm 1fr auto; column-gap: 7mm; padding-bottom: 8mm; }
+.passo:last-child { padding-bottom: 0; }
+.passo .segno { width: 14mm; height: 14mm; }
+.passo .tempo { color: var(--g); }
+
+.voci { margin-top: 9mm; }
+.servizio { display: grid; grid-template-columns: 66mm 1fr 32mm; column-gap: 4mm; padding: 4mm 0; border-top: .25mm solid var(--l); break-inside: avoid; }
+.servizio.semplice { grid-template-columns: 66mm 1fr auto; }
+.servizio p { color: var(--d); line-height: 1.4; }
+.servizio .importo { text-align: right; font-variant-numeric: tabular-nums; }
+.servizio .importo small { display: block; font-size: 8.5pt; color: var(--g); }
+.conti { margin: 0 0 6mm 70mm; border-top: .25mm solid var(--l); padding-top: 4mm; font-variant-numeric: tabular-nums; }
+.conti div { display: flex; justify-content: space-between; }
+.totale { background: var(--c); color: var(--su); margin: 0 -14mm; min-height: var(--modulo); padding: 9mm 14mm; display: grid; grid-template-columns: 70mm 1fr; align-items: center; }
+.totale .parola { font-size: 23pt; line-height: 1; letter-spacing: -.035em; font-weight: 500; }
+.totale .cifra { font-size: 50pt; line-height: 1; letter-spacing: -.05em; font-weight: 500; }
+.totale small { display: block; font-size: 10.5pt; line-height: 1.3; margin-top: 3mm; }
+.nota { font-size: 8.5pt; line-height: 1.45; color: var(--g); margin: 4mm 0 0 70mm; }
+
+.confronto { margin-top: 9mm; }
+.fila { display: grid; column-gap: 4mm; border-top: .25mm solid var(--l); padding: 3.4mm 0; align-items: center; }
+.fila.nomi { border: 0; font-size: 17pt; letter-spacing: -.025em; font-weight: 500; line-height: 1.1; align-items: end; }
+.fila.prezzi { background: var(--c); color: var(--su); margin: 3mm -14mm 0; padding: 9mm 14mm; min-height: var(--modulo); }
+.fila.prezzi b { font-size: 25pt; line-height: 1; letter-spacing: -.045em; font-weight: 500; }
+.fila.prezzi .parola { font-size: 17pt; letter-spacing: -.025em; font-weight: 500; }
+.quadro { display: inline-block; width: 3.4mm; height: 3.4mm; background: var(--c); }
+.quadro.vuoto { height: .5mm; background: var(--g); vertical-align: 1.2mm; }
+
+.rate { display: flex; gap: 1.4mm; }
+[hidden] { display: none !important; }
+.rata { min-width: 40mm; }
+.rata i { display: block; height: 14mm; background: var(--c); color: var(--su); font-style: normal; font-size: 15pt; letter-spacing: -.02em; font-weight: 500; padding: 0 3mm; line-height: 14mm; }
+.rata h3 { margin-top: 3mm; }
+.rata p { color: var(--d); padding-right: 3mm; line-height: 1.4; }
+
+.liste { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
+.liste ul { list-style: none; padding: 0; margin-top: 3mm; }
+.liste li { display: grid; grid-template-columns: 3.4mm 1fr; column-gap: 3mm; margin-bottom: 2.6mm; line-height: 1.35; }
+.liste li .quadro { margin-top: .7mm; }
+.liste li .quadro.vuoto { margin-top: 2.2mm; }
+
+.extra { display: grid; grid-template-columns: 6mm 1fr auto; column-gap: 5mm; padding-bottom: 6mm; }
+.casella { width: 6mm; height: 6mm; border: .8mm solid var(--c); display: block; }
+.extra p { color: var(--d); line-height: 1.4; }
+
+.lavori { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4mm; margin-top: 9mm; }
+.lavoro .foto { aspect-ratio: 4 / 3; background: var(--nebbia); overflow: hidden; margin-bottom: 3mm; }
+.lavoro img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.lavoro p { font-size: 9.5pt; color: var(--g); overflow-wrap: anywhere; }
+
+.scelte { display: flex; gap: 9mm; margin-top: 6mm; }
+.scelte > div { display: flex; gap: 3mm; align-items: center; font-weight: 700; }
+.firme { display: grid; grid-template-columns: 38mm 1fr; column-gap: 6mm; margin-top: 14mm; }
+.firme > div { border-top: .4mm solid var(--c); padding-top: 1.6mm; font-size: 9pt; }
+.clausole { margin-top: 9mm; font-size: 9pt; line-height: 1.45; color: var(--d); }
+.contatti { margin-top: 7mm; display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 8mm; }
+
+.offerta .titolo { position: absolute; left: 13mm; top: 12mm; width: 151mm; font-weight: 500; letter-spacing: -.045em; line-height: 1; }
+.offerta > .segno { position: absolute; right: 0; top: 0; width: 42mm; height: 42mm; }
+.comprende { position: absolute; left: 14mm; right: 14mm; bottom: 111mm; height: 98mm; display: flex; flex-direction: column; justify-content: flex-end; }
+.comprende h2 { font-size: 17pt; line-height: 1.15; letter-spacing: -.02em; font-weight: 500; margin-bottom: 7mm; }
+.comprende ul { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 8mm; }
+.comprende li { display: grid; grid-template-columns: 3.4mm 1fr; column-gap: 3mm; line-height: 1.35; }
+.comprende li .quadro { margin-top: .9mm; }
+.comprende li p { color: var(--d); font-size: 9.5pt; }
+.comprende.stretta li p { display: none; }
+.comprende .esclusi { font-size: 8.5pt; line-height: 1.45; color: var(--g); margin-top: 7mm; }
+.fascia { position: absolute; left: 0; right: 0; bottom: 0; height: 105mm; background: var(--c); color: var(--su); padding: 10mm 14mm 12mm; display: flex; flex-direction: column; justify-content: space-between; }
+.fascia .cifra { font-weight: 500; letter-spacing: -.06em; line-height: .95; white-space: nowrap; margin-left: -1.5mm; }
+.fascia .sconto { font-size: 14pt; letter-spacing: -.01em; margin-top: 3mm; }
+.fascia .dati { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 8mm; font-size: 10pt; line-height: 1.4; }
+.fascia .dati strong { display: block; }
+
+@media screen { .scelto { outline: 2px solid #3b7dd8; outline-offset: 1mm; } }
+
+@media (max-width: 900px) {
+  body { display: block; }
+  #pannello, #foglio { height: auto; overflow: visible; }
+  #foglio { padding: 12px; overflow: hidden; }
+}
+@media print {
+  @page { size: 210mm 297mm; margin: 0; }
+  html, body { height: auto; background: #fff; display: block; }
+  #pannello { display: none; }
+  #foglio { height: auto; padding: 0; overflow: visible; }
+  #pagine { zoom: 1 !important; margin: 0; }
+  .pagina { margin: 0; break-after: page; }
+  .pagina:last-child { break-after: auto; }
+  .ph { visibility: hidden; }
+}
+</style>
+<link rel="stylesheet" href="crm.css">
+</head>
+<body>
+<aside id="pannello"></aside>
+<main id="foglio"><div id="pagine"></div></main>
+<script type="application/json" id="dati">null</script>
+<script type="application/json" id="base">
+{
+  "app": "preventivo-upersite",
+  "guida": "Dati del documento. Ogni testo ha il suo campo: cambia solo quello che serve. Un testo fisso vuoto non viene mostrato; le parole tra { } si riempiono da sole. Per lo stile di un solo testo aggiungi al suo oggetto «stile», per esempio \"stile\": { \"nome\": { \"dimensione\": \"14\", \"peso\": \"700\", \"colore\": \"#000000\" } }.",
+  "id": "modello",
+  "tipo": "preventivo",
+  "cliente": "",
+  "referente": "",
+  "progetto": "",
+  "data": "",
+  "validita": "30",
+  "numero": "",
+  "blocchi": [
+    {
+      "tipo": "progetto",
+      "on": true,
+      "onConfronto": false,
+      "nuovaPagina": false,
+      "titolo": "Il progetto",
+      "testo": ""
+    },
+    {
+      "tipo": "prezzo",
+      "on": true,
+      "onConfronto": true,
+      "nuovaPagina": false,
+      "titolo": "Cosa comprende e quanto costa",
+      "dettagli": false,
+      "finale": "",
+      "voci": [],
+      "sconto": "",
+      "nomeSconto": "",
+      "nota": "Prestazione occasionale (art. 2222 del Codice Civile), senza IVA. Se il cliente è un sostituto d’imposta, trattiene e versa la ritenuta d’acconto del 20%.",
+      "offerte": [
+        {
+          "nome": "Base",
+          "prezzo": "320"
+        },
+        {
+          "nome": "Pro",
+          "prezzo": "520"
+        },
+        {
+          "nome": "Premium",
+          "prezzo": "1000"
+        }
+      ],
+      "righe": [
+        {
+          "nome": "Pagine",
+          "valori": [
+            {
+              "testo": "3"
+            },
+            {
+              "testo": "5"
+            },
+            {
+              "testo": "10"
+            }
+          ]
+        },
+        {
+          "nome": "Round di revisioni",
+          "valori": [
+            {
+              "testo": "1"
+            },
+            {
+              "testo": "2"
+            },
+            {
+              "testo": "3"
+            }
+          ]
+        },
+        {
+          "nome": "SEO on-page",
+          "valori": [
+            {
+              "testo": "no"
+            },
+            {
+              "testo": "no"
+            },
+            {
+              "testo": "sì"
+            }
+          ]
+        }
+      ],
+      "iva": ""
+    },
+    {
+      "tipo": "extra",
+      "on": false,
+      "onConfronto": false,
+      "nuovaPagina": false,
+      "titolo": "Extra, se ti servono",
+      "voci": []
+    },
+    {
+      "tipo": "pagamento",
+      "on": true,
+      "onConfronto": true,
+      "nuovaPagina": false,
+      "titolo": "Pagamento",
+      "rate": [
+        {
+          "quota": "50",
+          "nome": "Acconto",
+          "quando": "Quando accetti il preventivo, per iniziare i lavori"
+        },
+        {
+          "quota": "resto",
+          "nome": "Saldo",
+          "quando": "A sito finito, prima della pubblicazione"
+        }
+      ],
+      "testo": ""
+    },
+    {
+      "tipo": "passi",
+      "on": true,
+      "onConfronto": false,
+      "nuovaPagina": false,
+      "titolo": "Come lavoro",
+      "passi": [
+        {
+          "nome": "Materiali",
+          "tempo": "",
+          "testo": "Mi mandi testi, foto e logo. Decidiamo insieme le pagine."
+        },
+        {
+          "nome": "Bozza",
+          "tempo": "",
+          "testo": "Costruisco il sito e te lo faccio vedere su un link privato."
+        },
+        {
+          "nome": "Revisioni",
+          "tempo": "",
+          "testo": "Mi mandi le modifiche in un unico messaggio e le applico."
+        },
+        {
+          "nome": "Pubblicazione",
+          "tempo": "",
+          "testo": "Dopo il tuo via libera e il saldo, il sito va online."
+        }
+      ]
+    },
+    {
+      "tipo": "revisioni",
+      "on": true,
+      "onConfronto": false,
+      "nuovaPagina": false,
+      "titolo": "Revisioni e tempi",
+      "round": "",
+      "extra": "24",
+      "tempi": "I tempi si decidono all’avvio e partono quando ho ricevuto tutti i materiali. Se i materiali arrivano in ritardo, la consegna si sposta di conseguenza."
+    },
+    {
+      "tipo": "compreso",
+      "on": true,
+      "onConfronto": false,
+      "nuovaPagina": false,
+      "titolo": "Compreso e non compreso",
+      "si": [
+        {
+          "testo": "Configurazione della piattaforma Odoo"
+        },
+        {
+          "testo": "Sito adatto a telefono e tablet"
+        },
+        {
+          "testo": "Correzione di errori e malfunzionamenti rispetto a quanto concordato"
+        },
+        {
+          "testo": "Modifiche prima della pubblicazione, nei round indicati"
+        }
+      ],
+      "no": [
+        {
+          "testo": "Scrittura dei testi"
+        },
+        {
+          "testo": "Foto e video professionali"
+        },
+        {
+          "testo": "Privacy, cookie e altri testi legali"
+        },
+        {
+          "testo": "Inserimento di articoli ed eventi"
+        },
+        {
+          "testo": "Modifiche dopo la pubblicazione"
+        }
+      ]
+    },
+    {
+      "tipo": "esterni",
+      "on": true,
+      "onConfronto": true,
+      "nuovaPagina": false,
+      "titolo": "Costi esterni",
+      "voci": [
+        {
+          "nome": "Piattaforma Odoo",
+          "testo": "Il piano gratuito comprende una sola applicazione. Se il sito ne richiede altre, può servire un abbonamento, da pagare direttamente a Odoo."
+        },
+        {
+          "nome": "Dominio",
+          "testo": "L’indirizzo del sito lo acquisti e lo rinnovi tu, così resta intestato a te."
+        }
+      ]
+    },
+    {
+      "tipo": "lavori",
+      "on": false,
+      "onConfronto": false,
+      "nuovaPagina": false,
+      "titolo": "Lavori fatti",
+      "voci": [
+        {
+          "nome": "",
+          "link": "",
+          "foto": ""
+        },
+        {
+          "nome": "",
+          "link": "",
+          "foto": ""
+        }
+      ]
+    },
+    {
+      "tipo": "chi",
+      "on": false,
+      "onConfronto": false,
+      "nuovaPagina": false,
+      "titolo": "Chi sono",
+      "testo": ""
+    },
+    {
+      "tipo": "accettazione",
+      "on": true,
+      "onConfronto": true,
+      "nuovaPagina": false,
+      "titolo": "Accettazione",
+      "testo": "Per accettare rispondi via email oppure rimandami questo documento firmato. Accettando, approvi anche i Termini e Condizioni e la Privacy Policy allegati.",
+      "clausole": true
+    }
+  ],
+  "studio": {
+    "nome": "Lorenzo",
+    "email": "upersitestudio@gmail.com",
+    "telefono": "329 408 4638",
+    "sito": "upersite-studio.odoo.com"
+  },
+  "testi": {
+    "titoloPreventivo": "Preventivo per",
+    "titoloConfronto": "Scheda confronto per",
+    "titoloOfferta": "Offerta per",
+    "per": "Per",
+    "numero": "Numero",
+    "data": "Data",
+    "valido": "Valido fino al",
+    "valida": "Valida fino al",
+    "marchio": "Upersite Studio",
+    "whatsapp": "WhatsApp {telefono}",
+    "piede": "{titolo} {cliente}",
+    "pagina": "{n} di {totale}",
+    "segue": "(segue)",
+    "totale": "Totale",
+    "sconto": "Sconto {nome} {valore} già compreso",
+    "scontoPercento": "del {valore}",
+    "scontoImporto": "di {valore}",
+    "somma": "Somma dei servizi",
+    "scontoRiga": "Sconto {nome}",
+    "iva": "IVA {iva}% compresa.",
+    "extra": "Segna quelli che vuoi: si sommano al totale.",
+    "resto": "Il resto",
+    "revisioniUno": "È compreso {round} round di revisioni.",
+    "revisioniPiu": "Sono compresi {round} round di revisioni.",
+    "revisioniConfronto": "I round di revisioni compresi sono indicati nel confronto.",
+    "revisioniCosa": "Un round è un unico messaggio con tutte le modifiche che vuoi, prima della pubblicazione.",
+    "revisioniExtra": "Ogni round in più costa {prezzo}.",
+    "compreso": "Compreso",
+    "nonCompreso": "Non compreso",
+    "esterni": "Non rientrano nel totale e li paghi direttamente a chi fornisce il servizio.",
+    "scegli": "Segna l’offerta che scegli:",
+    "firmaData": "Data",
+    "firma": "Firma del cliente",
+    "clausole": "Solo per aziende e professionisti: ai sensi degli articoli 1341 e 1342 del Codice Civile approvo specificamente i punti 7, 10, 12 e 15 dei Termini e Condizioni.",
+    "contatto": "{nome}, {marchio}",
+    "offertaEsclusi": "Costi esterni non compresi: {costi}.",
+    "offertaTermini": "Valgono i Termini e Condizioni allegati.",
+    "offertaPagamento": "Pagamento",
+    "offertaAccettare": "Per accettare",
+    "offertaScrivi": "Scrivi a {nome} su WhatsApp"
+  },
+  "aspetto": {
+    "colore": "#000000",
+    "suColore": "#ffffff",
+    "testo": "#000000",
+    "descrizioni": "#3d3d3d",
+    "secondario": "#6b6b6b",
+    "linee": "#dcdcdc",
+    "carta": "#ffffff",
+    "font": "Helvetica Neue",
+    "corpo": "10.5",
+    "titoli": "23",
+    "spazio": "14"
+  },
+  "catalogo": {
+    "sito": {
+      "nome": "Sito di {pagine} pagine",
+      "testo": "Costruito su misura per la tua attività."
+    },
+    "pacchetti": [
+      {
+        "chiave": "base",
+        "pagine": "3",
+        "round": "1"
+      },
+      {
+        "chiave": "pro",
+        "pagine": "5",
+        "round": "2"
+      },
+      {
+        "chiave": "premium",
+        "pagine": "10",
+        "round": "3"
+      }
+    ],
+    "funzioni": [
+      {
+        "chiave": "seo",
+        "nome": "SEO on-page",
+        "singolare": "",
+        "testo": "Titoli, descrizioni e parole chiave di ogni pagina, per farsi trovare su Google."
+      },
+      {
+        "chiave": "social",
+        "nome": "Social e Google Maps",
+        "singolare": "",
+        "testo": "Collegamenti ai profili social e mappa per arrivare da te."
+      },
+      {
+        "chiave": "uiux",
+        "nome": "Cura grafica",
+        "singolare": "",
+        "testo": "Stile coerente, transizioni e dettagli curati su tutte le pagine."
+      },
+      {
+        "chiave": "anim_s",
+        "nome": "Animazioni piccole",
+        "singolare": "Animazione piccola",
+        "testo": "Effetti semplici su singoli elementi."
+      },
+      {
+        "chiave": "anim_m",
+        "nome": "Animazioni medie",
+        "singolare": "Animazione media",
+        "testo": "Animazione di una sezione con effetti combinati."
+      },
+      {
+        "chiave": "anim_l",
+        "nome": "Animazioni grandi",
+        "singolare": "Animazione grande",
+        "testo": "Sequenza legata allo scorrimento della pagina."
+      },
+      {
+        "chiave": "anim_xl",
+        "nome": "Apertura animata",
+        "singolare": "",
+        "testo": "Prima schermata con una sequenza su misura."
+      },
+      {
+        "chiave": "lingue",
+        "nome": "Lingue aggiuntive",
+        "singolare": "Lingua aggiuntiva",
+        "testo": "Traduzione di tutte le pagine del sito."
+      },
+      {
+        "chiave": "userArea",
+        "nome": "Area utente",
+        "singolare": "",
+        "testo": "Accesso riservato per chi si registra al sito."
+      },
+      {
+        "chiave": "blog",
+        "nome": "Blog",
+        "singolare": "",
+        "testo": "Sezione per pubblicare articoli e notizie."
+      },
+      {
+        "chiave": "forum",
+        "nome": "Forum",
+        "singolare": "",
+        "testo": "Spazio di discussione con categorie ed etichette."
+      },
+      {
+        "chiave": "events",
+        "nome": "Gestione eventi",
+        "singolare": "",
+        "testo": "Pagine evento con modulo di iscrizione."
+      },
+      {
+        "chiave": "appointments",
+        "nome": "Prenotazione appuntamenti",
+        "singolare": "",
+        "testo": "Calendario online con giorni e orari disponibili."
+      },
+      {
+        "chiave": "chatbot",
+        "nome": "Chatbot AI",
+        "singolare": "",
+        "testo": "Assistente che risponde alle domande dei visitatori."
+      },
+      {
+        "chiave": "newsletter",
+        "nome": "Newsletter",
+        "singolare": "",
+        "testo": "Modulo di iscrizione, lista contatti e modello di email."
+      },
+      {
+        "chiave": "automazioni",
+        "nome": "Automazioni email",
+        "singolare": "Automazione email",
+        "testo": "Email che partono da sole al momento giusto."
+      }
+    ],
+    "listino": [
+      {
+        "gruppo": "Pacchetti",
+        "nome": "Sito Base",
+        "testo": "Sito di 3 pagine, con 1 round di revisioni.",
+        "prezzo": "320"
+      },
+      {
+        "gruppo": "Pacchetti",
+        "nome": "Sito Pro",
+        "testo": "Sito di 5 pagine, con 2 round di revisioni.",
+        "prezzo": "520"
+      },
+      {
+        "gruppo": "Pacchetti",
+        "nome": "Sito Premium",
+        "testo": "Sito di 10 pagine, con 3 round di revisioni e SEO on-page inclusa.",
+        "prezzo": "1000"
+      },
+      {
+        "gruppo": "Funzioni",
+        "nome": "Blog",
+        "testo": "Sezione per pubblicare articoli e notizie, pronta da usare.",
+        "prezzo": "56"
+      },
+      {
+        "gruppo": "Funzioni",
+        "nome": "Social e mappa",
+        "testo": "Collegamenti ai tuoi social e mappa per raggiungerti.",
+        "prezzo": "24"
+      },
+      {
+        "gruppo": "Funzioni",
+        "nome": "Area utente",
+        "testo": "Accesso riservato per chi si registra al sito.",
+        "prezzo": "48"
+      },
+      {
+        "gruppo": "Funzioni",
+        "nome": "Forum",
+        "testo": "Spazio di discussione con categorie ed etichette.",
+        "prezzo": "52"
+      },
+      {
+        "gruppo": "Funzioni",
+        "nome": "Gestione eventi",
+        "testo": "Pagine evento con modulo di iscrizione.",
+        "prezzo": "72"
+      },
+      {
+        "gruppo": "Funzioni",
+        "nome": "Prenotazione appuntamenti",
+        "testo": "Calendario online con giorni e orari disponibili.",
+        "prezzo": "72"
+      },
+      {
+        "gruppo": "Funzioni",
+        "nome": "Newsletter",
+        "testo": "Modulo di iscrizione, lista contatti e modello di email.",
+        "prezzo": "100"
+      },
+      {
+        "gruppo": "Funzioni",
+        "nome": "Chatbot AI",
+        "testo": "Assistente che risponde alle domande dei visitatori.",
+        "prezzo": "240"
+      },
+      {
+        "gruppo": "Contenuti e SEO",
+        "nome": "SEO on-page, fino a 5 pagine",
+        "testo": "Titoli, descrizioni e parole chiave di ogni pagina.",
+        "prezzo": "112"
+      },
+      {
+        "gruppo": "Contenuti e SEO",
+        "nome": "SEO on-page, da 6 a 10 pagine",
+        "testo": "Titoli, descrizioni e parole chiave di ogni pagina.",
+        "prezzo": "152"
+      },
+      {
+        "gruppo": "Contenuti e SEO",
+        "nome": "SEO per pagina extra",
+        "testo": "Dalla pagina 11 alla 20.",
+        "prezzo": "20"
+      },
+      {
+        "gruppo": "Contenuti e SEO",
+        "nome": "Lingua aggiuntiva, fino a 5 pagine",
+        "testo": "Traduzione del sito in un’altra lingua.",
+        "prezzo": "32"
+      },
+      {
+        "gruppo": "Contenuti e SEO",
+        "nome": "Lingua aggiuntiva, da 6 a 10 pagine",
+        "testo": "Traduzione del sito in un’altra lingua.",
+        "prezzo": "48"
+      },
+      {
+        "gruppo": "Contenuti e SEO",
+        "nome": "Pagina extra, dalla 11 alla 15",
+        "testo": "Costruzione di una pagina in più.",
+        "prezzo": "40"
+      },
+      {
+        "gruppo": "Contenuti e SEO",
+        "nome": "Pagina extra, dalla 16 alla 20",
+        "testo": "Costruzione di una pagina in più.",
+        "prezzo": "56"
+      },
+      {
+        "gruppo": "Grafica e animazioni",
+        "nome": "Cura grafica, fino a 10 pagine",
+        "testo": "Stile coerente su tutte le pagine.",
+        "prezzo": "40"
+      },
+      {
+        "gruppo": "Grafica e animazioni",
+        "nome": "Cura grafica, da 11 a 20 pagine",
+        "testo": "Stile coerente su tutte le pagine.",
+        "prezzo": "80"
+      },
+      {
+        "gruppo": "Grafica e animazioni",
+        "nome": "Elementi generici del sito",
+        "testo": "Animazioni di base, cursore e colori di selezione personalizzati.",
+        "prezzo": "96"
+      },
+      {
+        "gruppo": "Grafica e animazioni",
+        "nome": "Animazione piccola",
+        "testo": "Un effetto semplice su un elemento.",
+        "prezzo": "24"
+      },
+      {
+        "gruppo": "Grafica e animazioni",
+        "nome": "Animazione media",
+        "testo": "Animazione di una sezione con effetti combinati.",
+        "prezzo": "40"
+      },
+      {
+        "gruppo": "Grafica e animazioni",
+        "nome": "Animazione grande",
+        "testo": "Sequenza legata allo scorrimento della pagina.",
+        "prezzo": "72"
+      },
+      {
+        "gruppo": "Grafica e animazioni",
+        "nome": "Apertura animata",
+        "testo": "Prima schermata con una sequenza su misura.",
+        "prezzo": "120"
+      },
+      {
+        "gruppo": "Automazioni email",
+        "nome": "1 automazione email",
+        "testo": "Un’email che parte da sola al momento giusto.",
+        "prezzo": "56"
+      },
+      {
+        "gruppo": "Automazioni email",
+        "nome": "2 automazioni email",
+        "testo": "Due email che partono da sole al momento giusto.",
+        "prezzo": "104"
+      },
+      {
+        "gruppo": "Automazioni email",
+        "nome": "5 automazioni email",
+        "testo": "Cinque email che partono da sole al momento giusto.",
+        "prezzo": "240"
+      }
+    ]
+  }
+}
+</script>
+<script>
+const NOMI = { progetto: 'Il progetto', passi: 'Come lavoro', prezzo: 'Prezzo', extra: 'Extra facoltativi', pagamento: 'Pagamento', revisioni: 'Revisioni e tempi', compreso: 'Compreso e non compreso', esterni: 'Costi esterni', lavori: 'Lavori fatti', chi: 'Chi sono', testo: 'Testo libero', accettazione: 'Accettazione' };
+const TIPI = { preventivo: ['Preventivo', 'un prezzo, documento completo'], confronto: ['Scheda confronto', 'più prezzi a confronto'], offerta: ['Offerta', 'un prezzo, una sola pagina'] };
+const TITOLI = { preventivo: 'titoloPreventivo', confronto: 'titoloConfronto', offerta: 'titoloOfferta' };
+const PIXEL = [[0, 4], [1, 4], [2, 4], [3, 4], [0, 3], [3, 3], [0, 2], [0, 1], [1, 1], [3, 1], [4, 0]];
+const LISTE = { voci: 'nome', passi: 'nome', rate: 'nome', righe: 'nome', offerte: 'nome', si: 'testo', no: 'testo', valori: 'testo' };
+const FORME = {
+  passi: { nome: '', tempo: '', testo: '' }, rate: { quota: '', nome: '', quando: '' }, offerte: { nome: '', prezzo: '' },
+  si: { testo: '' }, no: { testo: '' }, valori: { testo: '' }, listino: { gruppo: '', nome: '', testo: '', prezzo: '' },
+  voci: { nome: '', testo: '', qta: '1', prezzo: '' }, lavori: { nome: '', link: '', foto: '' }, esterni: { nome: '', testo: '' }
+};
+const $ = s => document.querySelector(s);
+const copia = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+const S = v => String(v ?? '').trim();
+const oggi = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const BASE = JSON.parse($('#base').textContent);
+
+function pulisci(v, chiave) {
+  if (Array.isArray(v)) return v.map(x => LISTE[chiave] && (typeof x !== 'object' || x === null) ? { [LISTE[chiave]]: S(x) } : pulisci(x));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, pulisci(x, k)]));
+  if (typeof v === 'number') return String(v).replace('.', ',');
+  return v ?? '';
+}
+function aggiorna(dati) {
+  if (!dati || typeof dati !== 'object' || !Array.isArray(dati.blocchi)) throw new Error('Mancano i blocchi del documento.');
+  const s = pulisci(dati);
+  const prezzo = s.blocchi.find(b => b.tipo === 'prezzo');
+  s.tipo ||= prezzo?.modo === 'tre' ? 'confronto' : 'preventivo';
+  if (!TIPI[s.tipo]) throw new Error(`Il tipo di documento «${s.tipo}» non esiste: usa ${Object.keys(TIPI).join(', ')}.`);
+  if (prezzo && 'modo' in prezzo) { prezzo.dettagli = false; delete prezzo.modo; }
+  s.blocchi.forEach(b => {
+    const base = BASE.blocchi.find(x => x.tipo === b.tipo) || (b.tipo === 'testo' ? { titolo: '', testo: '', on: true, onConfronto: true, nuovaPagina: false } : null);
+    if (!base) throw new Error(`Il blocco «${b.tipo}» non esiste: usa ${Object.keys(NOMI).join(', ')}.`);
+    ['si', 'no'].forEach(k => { if (typeof b[k] === 'string') b[k] = b[k].split('\n').filter(S).map(testo => ({ testo })); });
+    b.righe?.forEach(r => { if (!r.valori) { r.valori = ['a', 'b', 'c'].map(k => ({ testo: S(r[k]) })); delete r.a; delete r.b; delete r.c; } });
+    Object.entries(base).forEach(([k, v]) => { if (b[k] === undefined || (Array.isArray(v) && !Array.isArray(b[k]))) b[k] = copia(v); });
+    b.righe?.forEach(r => { while (r.valori.length < b.offerte.length) r.valori.push({ testo: '' }); r.valori.length = b.offerte.length; });
+  });
+  [['prezzo', { voci: [], righe: [] }], ['pagamento', { rate: [] }], ['esterni', { voci: [] }]].forEach(([t, vuoti]) => {
+    if (!s.blocchi.some(b => b.tipo === t)) s.blocchi.push({ ...copia(BASE.blocchi.find(b => b.tipo === t)), ...vuoti, on: false, onConfronto: false });
+  });
+  ['studio', 'testi', 'aspetto', 'catalogo'].forEach(k => { s[k] = { ...copia(BASE[k]), ...s[k] }; });
+  const ordinato = {};
+  Object.keys(BASE).forEach(k => { ordinato[k] = s[k] ?? copia(BASE[k]); });
+  ordinato.app = BASE.app;
+  ordinato.guida = BASE.guida;
+  ordinato.data = S(ordinato.data) || oggi();
+  return { ...ordinato, ...Object.fromEntries(Object.entries(s).filter(([k]) => !(k in ordinato))) };
+}
+function svuota(da) {
+  const n = copia(da);
+  const pulito = aggiorna(BASE);
+  const stile = n.stile;
+  ['cliente', 'referente', 'progetto', 'numero', 'validita', 'data', 'tipo'].forEach(k => { n[k] = pulito[k]; });
+  if (stile) n.stile = stile;
+  n.blocchi.forEach(b => {
+    const base = pulito.blocchi.find(x => x.tipo === b.tipo);
+    if (b.tipo === 'progetto') b.testo = '';
+    if (b.tipo === 'prezzo') ['finale', 'voci', 'sconto', 'nomeSconto', 'iva', 'offerte', 'righe'].forEach(k => { b[k] = copia(base[k]); });
+    if (b.tipo === 'extra') b.voci = [];
+    if (b.tipo === 'pagamento') { b.rate = copia(base.rate); b.testo = ''; }
+    if (b.tipo === 'revisioni') b.round = '';
+  });
+  return n;
+}
+
+const chiave = id => 'upersite-preventivo:' + id;
+const impronta = t => { let h = 0; for (const c of t) h = (h * 31 + c.codePointAt(0)) | 0; return String(h); };
+const FIRMA = impronta($('#dati').textContent.trim() + $('#base').textContent.trim());
+let avvisoIniziale = '';
+let vecchiaBozza = null;
+function carica() {
+  let daFile = null;
+  try { daFile = JSON.parse($('#dati').textContent); } catch (x) { avvisoIniziale = `I dati scritti nel file hanno un errore e non sono stati letti: ${x.message}`; }
+  let base;
+  try { base = aggiorna(daFile || BASE); } catch (x) { avvisoIniziale = x.message; base = aggiorna(BASE); }
+  try {
+    const bozza = JSON.parse(localStorage.getItem(chiave(base.id)));
+    if (!bozza) return base;
+    const dentro = aggiorna(bozza.stato || bozza);
+    if (bozza.firma === FIRMA || (!bozza.firma && !daFile)) return dentro;
+    if (JSON.stringify(dentro) !== JSON.stringify(base)) vecchiaBozza = dentro;
+  } catch { }
+  return base;
+}
+let stato = carica();
+let aperto = -1;
+let mancanti = [];
+let seguito = '';
+let stileDi = '';
+const scritteAperte = new Set();
+let storia = [];
+let ultimo = JSON.stringify(stato);
+let quando = 0;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const leggi = p => p ? p.split('.').reduce((o, k) => o?.[k], stato) : stato;
+const genitore = p => { const i = p.lastIndexOf('.'); return [i < 0 ? '' : p.slice(0, i), p.slice(i + 1)]; };
+function scrivi(p, v) {
+  const [su, k] = genitore(p);
+  const o = leggi(su);
+  if (!o || typeof o !== 'object') throw new Error(`Il campo «${p}» non esiste.`);
+  o[k] = v;
+}
+function centesimi(v) {
+  let s = String(v ?? '').replace(/[€\s]/g, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(s)) s = s.replace(/\./g, '');
+  const n = parseFloat(s.replace(',', '.'));
+  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+}
+const numero = (v, altrimenti) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : altrimenti; };
+const euro = c => '€\u00a0' + new Intl.NumberFormat('it-IT', { useGrouping: 'always', minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(c / 100);
+const quantita = v => { const n = numero(v || '1', 1); return n > 0 ? n : 1; };
+const giorno = iso => /^\d{4}-\d\d-\d\d$/.test(iso) ? new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')) : '';
+function scadenza() {
+  const n = parseInt(stato.validita, 10);
+  if (!giorno(stato.data) || !n) return '';
+  const d = new Date(stato.data + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+function vestito(p) {
+  const [su, k] = genitore(p);
+  const s = leggi(su)?.stile?.[k];
+  if (!s) return '';
+  const dim = numero(s.dimensione, 0);
+  return [dim > 0 && `font-size:${dim}pt;line-height:1.25`, S(s.peso) && `font-weight:${esc(s.peso)}`, S(s.colore) && `color:${esc(s.colore)}`].filter(Boolean).join(';');
+}
+function T(p, segnaposto = '', o = {}) {
+  const v = S(leggi(p));
+  const pieno = o.mostra !== undefined ? o.mostra : esc(v);
+  if (!pieno && !segnaposto) return '';
+  if (!pieno) mancanti.push([segnaposto, p]);
+  const stile = vestito(p);
+  const attributi = `data-t="${p}"${stile ? ` style="${stile}"` : ''}`;
+  if (!pieno) return `<span class="ph" ${attributi}>${esc(segnaposto)}</span>`;
+  if (o.righe) return `<div ${attributi}>${v.split(/\n+/).map(r => `<p>${esc(r)}</p>`).join('')}</div>`;
+  return `<span ${attributi}>${pieno}</span>`;
+}
+function X(k, valori = {}) {
+  const t = S(stato.testi[k]);
+  if (!t) return '';
+  const html = esc(t).replace(/\{(\w+)\}/g, (tutto, n) => valori[n] ?? tutto).replace(/ {2,}/g, ' ').trim();
+  return T(`testi.${k}`, '', html === esc(t) ? {} : { mostra: html });
+}
+const P = (p, segnaposto) => T(p, segnaposto, { righe: true });
+const soldi = (p, c) => T(p, 'Prezzo', { mostra: euro(c) });
+const segno = (pieni = PIXEL.length) => `<svg class="segno" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true">${PIXEL.map(([x, y], i) => `<rect x="${x}" y="${y}" width="1.004" height="1.004" style="fill:var(${i < pieni ? '--c' : '--l'})"/>`).join('')}</svg>`;
+
+const blocco = (t, s = stato) => s.blocchi.find(b => b.tipo === t);
+const via = t => `blocchi.${stato.blocchi.findIndex(b => b.tipo === t)}`;
+const interruttore = () => stato.tipo === 'confronto' ? 'onConfronto' : 'on';
+const visibile = b => stato.tipo === 'offerta' ? b.tipo === 'prezzo' : b[interruttore()];
+function conti() {
+  const b = blocco('prezzo');
+  const importi = b.voci.map(v => Math.round(centesimi(v.prezzo) * quantita(v.qta)));
+  const somma = importi.reduce((a, c) => a + c, 0);
+  const testo = S(b.sconto);
+  const perc = testo.endsWith('%');
+  const grezzo = perc ? Math.round(somma * numero(testo, 0) / 100) : centesimi(testo);
+  const sconto = Math.min(Math.max(grezzo, 0), somma);
+  const finale = centesimi(b.finale);
+  const frase = testo ? X('sconto', { nome: esc(S(b.nomeSconto)), valore: esc(S(stato.testi[perc ? 'scontoPercento' : 'scontoImporto'])).replace('{valore}', perc ? esc(testo) : euro(centesimi(testo))) }) : '';
+  return { importi, somma, sconto, frase, totale: finale || somma - sconto, dettagli: b.dettagli && !finale, tre: stato.tipo === 'confronto', attivo: visibile(b) };
+}
+const totale = c => T(`${via('prezzo')}.finale`, 'Prezzo finale', c.totale ? { mostra: euro(c.totale) } : {});
+function nota() {
+  const b = blocco('prezzo');
+  return S(b.iva) ? X('iva', { iva: esc(S(b.iva).replace('%', '')) }) : T(`${via('prezzo')}.nota`);
+}
+function rate(b) {
+  if (!b.rate.length) return { errore: '', righe: [] };
+  const c = conti();
+  const quote = b.rate.map(r => {
+    const t = S(r.quota);
+    if (/^resto$/i.test(t)) return { resto: true };
+    if (/€/.test(t)) return { euro: centesimi(t) };
+    return { perc: numero(t, 0) };
+  });
+  const conPrezzo = !c.tre && c.attivo && c.totale > 0;
+  const importi = quote.map(q => q.resto ? 0 : q.euro ?? Math.round(c.totale * q.perc / 100));
+  const versato = importi.reduce((a, n) => a + n, 0);
+  const percento = quote.reduce((a, q) => a + (q.perc || 0), 0);
+  const soloPerc = quote.every(q => q.perc !== undefined);
+  const ultima = quote.findIndex(q => q.resto);
+  let errore = '';
+  if (ultima >= 0) { importi[ultima] = c.totale - versato; if (conPrezzo && importi[ultima] < 0) errore = 'Le rate superano il totale'; }
+  else if (soloPerc) { if (Math.abs(percento - 100) > .001) errore = `Le rate fanno ${String(percento).replace('.', ',')}%, non 100%`; else importi[importi.length - 1] += c.totale - versato; }
+  else if (conPrezzo && versato !== c.totale) errore = 'Le rate non fanno il totale';
+  const restoPerc = quote.some(q => q.euro !== undefined) ? null : 100 - percento;
+  return { errore, righe: b.rate.map((r, k) => {
+    const q = quote[k];
+    const perc = q.perc ?? (q.resto && restoPerc !== null ? restoPerc : null);
+    const parola = q.resto && !conPrezzo && perc === null;
+    return { importo: conPrezzo ? importi[k] : q.euro ?? null, etichetta: perc !== null ? String(perc).replace('.', ',') + '%' : parola ? esc(S(stato.testi.resto)) || '—' : euro(importi[k]), perc: perc !== null, peso: Math.max(perc ?? (conPrezzo ? importi[k] / c.totale * 100 : q.resto ? 60 : 40), 1) };
+  }) };
+}
+
+const titolo = i => `<h2>${T(`blocchi.${i}.titolo`)}</h2>`;
+const due = (i, dentro, classe = '') => `<div class="due">${titolo(i)}<div data-dividi class="${classe}">${dentro}</div></div>`;
+
+const DISEGNA = {
+  progetto: (b, i) => due(i, P(`blocchi.${i}.testo`, 'Cosa vuole il cliente e a cosa serve il sito'), 'grande'),
+  chi: (b, i) => due(i, P(`blocchi.${i}.testo`, 'Due righe su di te')),
+  testo: (b, i) => due(i, P(`blocchi.${i}.testo`, 'Testo libero')),
+  passi: (b, i) => due(i, b.passi.map((_, k) => { const q = `blocchi.${i}.passi.${k}`; return `<div class="passo">${segno(Math.round(PIXEL.length * (k + 1) / b.passi.length))}<div><h3>${T(`${q}.nome`, 'Nome del passo')}</h3><p>${T(`${q}.testo`)}</p></div><span class="tempo">${T(`${q}.tempo`)}</span></div>`; }).join('')),
+  prezzo(b, i) {
+    const q = `blocchi.${i}`;
+    const coda = nota() ? `<p class="nota" data-coda>${nota()}</p>` : '';
+    const c = conti();
+    if (c.tre) {
+      const col = `style="grid-template-columns:52mm repeat(${b.offerte.length},1fr)"`;
+      const valore = p => { const v = S(leggi(p)); return /^s[iì]$/i.test(v) ? T(p, '', { mostra: '<span class="quadro" role="img" aria-label="Sì"></span>' }) : /^(no|)$/i.test(v) ? T(p, '', { mostra: '<span class="quadro vuoto" role="img" aria-label="No"></span>' }) : T(p); };
+      return `${titolo(i)}<div class="confronto"><div class="fila nomi" ${col}><span></span>${b.offerte.map((_, k) => `<span>${T(`${q}.offerte.${k}.nome`, 'Nome offerta')}</span>`).join('')}</div><div data-dividi>${b.righe.map((r, k) => `<div class="fila" ${col}><span>${T(`${q}.righe.${k}.nome`, 'Funzione')}</span>${r.valori.map((_, j) => `<span>${valore(`${q}.righe.${k}.valori.${j}.testo`)}</span>`).join('')}</div>`).join('')}</div><div class="fila prezzi" data-coda ${col}><span class="parola">${X('totale')}</span>${b.offerte.map((o, k) => `<b>${S(o.prezzo) ? soldi(`${q}.offerte.${k}.prezzo`, centesimi(o.prezzo)) : T(`${q}.offerte.${k}.prezzo`, 'Prezzo')}</b>`).join('')}</div></div>${c.frase ? `<p class="nota" data-coda>${c.frase}</p>` : ''}${coda}`;
+    }
+    if (!b.voci.length) mancanti.push(['Almeno un servizio nel prezzo', `${q}.aggiungi`]);
+    const righe = b.voci.length ? b.voci.map((v, k) => {
+      const n = quantita(v.qta), vp = `${q}.voci.${k}`;
+      const quante = T(`${vp}.qta`, '', { mostra: `× ${esc(S(v.qta))}` });
+      const destra = c.dettagli ? `${S(v.prezzo) ? soldi(`${vp}.prezzo`, c.importi[k]) : T(`${vp}.prezzo`, 'Prezzo')}${n !== 1 ? `<small>${euro(centesimi(v.prezzo))} ${quante}</small>` : ''}` : n !== 1 ? quante : '';
+      return `<div class="servizio ${c.dettagli ? '' : 'semplice'}"><h3>${T(`${vp}.nome`, 'Nome del servizio')}</h3><p>${T(`${vp}.testo`)}</p><span class="importo">${destra}</span></div>`;
+    }).join('') : '<div class="servizio"><h3 class="ph">Servizio</h3><p class="ph">Aggiungilo dal pannello</p><span></span></div>';
+    const riepilogo = c.dettagli && c.sconto ? `<div class="conti" data-coda><div>${X('somma')}<span>${euro(c.somma)}</span></div><div>${X('scontoRiga', { nome: esc(S(b.nomeSconto)) })}<span>− ${euro(c.sconto)}</span></div></div>` : '';
+    return `${titolo(i)}<div class="voci" data-dividi>${righe}</div>${riepilogo}<div class="totale" data-coda><span class="parola">${X('totale')}</span><div><span class="cifra">${totale(c)}</span>${c.frase && !riepilogo ? `<small>${c.frase}</small>` : ''}</div></div>${coda}`;
+  },
+  extra(b, i) {
+    if (!b.voci.length) mancanti.push(['Almeno un extra', `blocchi.${i}.aggiungi`]);
+    const voci = b.voci.map((v, k) => { const q = `blocchi.${i}.voci.${k}`; return `<div class="extra"><span class="casella"></span><div><h3>${T(`${q}.nome`, 'Nome dell’extra')}</h3><p>${T(`${q}.testo`)}</p></div><span>+ ${S(v.prezzo) ? soldi(`${q}.prezzo`, Math.round(centesimi(v.prezzo) * quantita(v.qta))) : T(`${q}.prezzo`, 'Prezzo')}</span></div>`; }).join('');
+    return due(i, (voci || '<p class="ph">Aggiungi un extra dal pannello</p>') + `<p>${X('extra')}</p>`);
+  },
+  pagamento(b, i) {
+    const r = rate(b);
+    if (r.errore) mancanti.push([r.errore, `blocchi.${i}.rate.0.quota`]);
+    const testo = P(`blocchi.${i}.testo`);
+    return due(i, `<div class="rate" ${r.righe.length ? '' : 'hidden'}>${r.righe.map((x, k) => { const q = `blocchi.${i}.rate.${k}`; return `<div class="rata" style="flex:${x.peso} 1 0"><i>${T(`${q}.quota`, 'Quota', { mostra: x.etichetta })}</i><h3>${T(`${q}.nome`, 'Nome')}${x.perc && x.importo ? ` ${euro(x.importo)}` : ''}</h3><p>${T(`${q}.quando`)}</p></div>`; }).join('')}</div>${testo ? `<div style="margin-top:5mm">${testo}</div>` : ''}`);
+  },
+  revisioni(b, i) {
+    const n = S(b.round);
+    const quanti = conti().tre ? X('revisioniConfronto') : n ? X(n === '1' ? 'revisioniUno' : 'revisioniPiu', { round: esc(n) }) : T(`blocchi.${i}.round`, 'Numero di round compresi');
+    const tempi = P(`blocchi.${i}.tempi`);
+    return due(i, `<p>${[quanti, X('revisioniCosa'), S(b.extra) ? X('revisioniExtra', { prezzo: euro(centesimi(b.extra)) }) : ''].filter(Boolean).join(' ')}</p>${tempi ? `<div style="margin-top:3mm">${tempi}</div>` : ''}`);
+  },
+  compreso(b, i) {
+    const lista = (k, vuoto) => b[k].map((_, j) => `<li><span class="quadro ${vuoto}"></span>${T(`blocchi.${i}.${k}.${j}.testo`, 'Voce')}</li>`).join('');
+    return due(i, `<div class="liste"><div><h3>${X('compreso')}</h3><ul>${lista('si', '')}</ul></div><div><h3>${X('nonCompreso')}</h3><ul>${lista('no', 'vuoto')}</ul></div></div>`);
+  },
+  esterni: (b, i) => due(i, `<p>${X('esterni')}</p>` + b.voci.map((_, k) => `<div style="margin-top:5mm"><h3>${T(`blocchi.${i}.voci.${k}.nome`, 'Nome del costo')}</h3><p>${T(`blocchi.${i}.voci.${k}.testo`)}</p></div>`).join('')),
+  lavori: (b, i) => `${titolo(i)}<div class="lavori" style="--n:${Math.min(b.voci.length, 3) || 1}" data-dividi>${b.voci.map((v, k) => { const q = `blocchi.${i}.voci.${k}`; if (!v.foto) mancanti.push([`Foto del lavoro ${k + 1}`, `${q}.foto`]); return `<div class="lavoro"><div class="foto">${v.foto ? `<img src="${esc(v.foto)}" alt="">` : ''}</div><h3>${T(`${q}.nome`, `Nome del lavoro ${k + 1}`)}</h3><p>${T(`${q}.link`)}</p></div>`; }).join('')}</div>`,
+  accettazione(b, i) {
+    const offerte = blocco('prezzo').offerte.map((_, k) => `<div><span class="casella"></span>${T(`${via('prezzo')}.offerte.${k}.nome`, 'Nome offerta')}</div>`).join('');
+    const scelte = conti().tre ? `<p style="margin-top:6mm">${X('scegli')}</p><div class="scelte">${offerte}</div>` : '';
+    const firme = `<div class="firme"><div>${X('firmaData')}</div><div>${X('firma')}</div></div>`;
+    const clausole = b.clausole ? `<div><p class="clausole">${X('clausole')}</p>${firme}</div>` : '';
+    return due(i, `${P(`blocchi.${i}.testo`, 'Come si accetta')}${scelte}${firme}${clausole}<div class="contatti"><strong>${contatto()}</strong><div>${telefono()}</div><div>${T('studio.email')}</div><div>${T('studio.sito')}</div></div>`);
+  }
+};
+const telefono = () => S(stato.studio.telefono) ? X('whatsapp', { telefono: esc(S(stato.studio.telefono)) }) : '';
+const contatto = () => X('contatto', { nome: esc(S(stato.studio.nome)), marchio: esc(S(stato.testi.marchio)) });
+const quandoScade = () => T('validita', '', { mostra: giorno(scadenza()) });
+
+function copertina() {
+  const p = document.createElement('section');
+  p.className = 'pagina copertina';
+  const dati = [['per', T('referente')], ['numero', T('numero')], ['data', T('data', '', { mostra: giorno(stato.data) })], [stato.tipo === 'confronto' ? 'valida' : 'valido', quandoScade()]].filter(r => r[1]);
+  p.innerHTML = `${segno()}<h1 class="titolo"><div>${X(TITOLI[stato.tipo])}</div><div>${T('cliente', 'Nome attività')}</div></h1><div class="dentro"><p class="progetto">${T('progetto', 'Nome del progetto')}</p><dl>${dati.map(r => `<dt>${X(r[0])}</dt><dd>${r[1]}</dd>`).join('')}</dl></div><div class="base"><strong>${X('marchio')}</strong><div>${T('studio.email')}<br>${telefono()}</div></div>`;
+  return p;
+}
+function offerta() {
+  const q = via('prezzo');
+  const b = blocco('prezzo');
+  const pag = blocco('pagamento');
+  const c = conti();
+  if (!b.voci.length) mancanti.push(['Almeno un servizio nel prezzo', `${q}.aggiungi`]);
+  const r = rate(pag);
+  if (r.errore) mancanti.push([r.errore, `${via('pagamento')}.rate.0.quota`]);
+  const righe = r.righe.map((x, k) => { const v = `${via('pagamento')}.rate.${k}`; return `${T(`${v}.nome`)} ${T(`${v}.quota`, 'Quota', { mostra: x.importo !== null ? euro(x.importo) : x.etichetta })}`; }).join('<br>');
+  const costi = blocco('esterni').voci.map(v => S(v.nome)).filter(Boolean).join(', ');
+  const p = document.createElement('section');
+  p.className = 'pagina offerta';
+  p.innerHTML = `${segno()}<h1 class="titolo"><div>${X('titoloOfferta')}</div><div>${T('cliente', 'Nome attività')}</div></h1>
+  <div class="comprende" data-blocco="${stato.blocchi.indexOf(b)}"><h2>${T('progetto', 'Nome del progetto')}</h2><ul>${b.voci.map((v, k) => `<li><span class="quadro"></span><div><h3>${T(`${q}.voci.${k}.nome`, 'Nome del servizio')}${quantita(v.qta) !== 1 ? ' ' + T(`${q}.voci.${k}.qta`, '', { mostra: `× ${esc(S(v.qta))}` }) : ''}</h3><p>${T(`${q}.voci.${k}.testo`)}</p></div></li>`).join('') || '<li class="ph"><span></span>Servizi compresi</li>'}</ul><p class="esclusi">${[costi && X('offertaEsclusi', { costi: esc(costi) }), nota(), X('offertaTermini')].filter(Boolean).join(' ')}</p></div>
+  <div class="fascia"><div><div class="cifra">${totale(c)}</div>${c.frase ? `<p class="sconto">${c.frase}</p>` : ''}</div><div class="dati"><div><strong>${X('offertaPagamento')}</strong>${righe || P(`${via('pagamento')}.testo`)}</div><div>${scadenza() ? `<strong>${X('valida')}</strong>${quandoScade()}` : ''}</div><div><strong>${X('offertaAccettare')}</strong>${X('offertaScrivi', { nome: esc(S(stato.studio.nome)) })}<br>${T('studio.telefono')}</div></div></div>`;
+  return p;
+}
+function adattaTesto(e, da, a, entra) {
+  for (let pt = da; pt >= a; pt -= 2) { e.style.fontSize = pt + 'pt'; if (entra()) break; }
+}
+function vesti() {
+  const a = stato.aspetto, r = $('#pagine').style;
+  [['--c', 'colore'], ['--su', 'suColore'], ['--t', 'testo'], ['--d', 'descrizioni'], ['--g', 'secondario'], ['--l', 'linee'], ['--carta', 'carta']].forEach(([v, k]) => r.setProperty(v, S(a[k]) || BASE.aspetto[k]));
+  r.setProperty('--carattere', `"${S(a.font).replace(/["\\;{}]/g, '') || BASE.aspetto.font}", Helvetica, Arial, sans-serif`);
+  [['--corpo', 'corpo', 'pt'], ['--titoli', 'titoli', 'pt'], ['--spazio', 'spazio', 'mm']].forEach(([v, k, u]) => r.setProperty(v, numero(a[k], numero(BASE.aspetto[k])) + u));
+}
+
+function impagina() {
+  const area = $('#pagine');
+  const alto = $('#foglio').scrollTop;
+  area.style.zoom = 1;
+  vesti();
+  area.replaceChildren();
+  mancanti = [];
+  const mm = area.offsetWidth / 210;
+  const unica = stato.tipo === 'offerta';
+  const prima = unica ? offerta() : copertina();
+  area.append(prima);
+  const grande = prima.querySelector('.titolo');
+  adattaTesto(grande, 66, 24, () => grande.offsetHeight <= (unica ? 70 : 108) * mm && grande.scrollWidth <= grande.clientWidth + 1);
+  if (unica) {
+    const cifra = prima.querySelector('.cifra');
+    adattaTesto(cifra, 132, 40, () => cifra.scrollWidth <= cifra.clientWidth + 1);
+    const box = prima.querySelector('.comprende');
+    const alta = () => [...box.children].reduce((t, e) => t + e.offsetHeight, 0) + 14 * mm > box.offsetHeight;
+    if (alta()) box.classList.add('stretta');
+    if (alta()) { box.querySelector('ul').style.gap = '1.6mm 8mm'; box.querySelector('ul').style.fontSize = '9pt'; }
+    if (alta()) mancanti.push(['Troppi servizi per una pagina sola: usa Preventivo', `${via('prezzo')}.aggiungi`]);
+  }
+  let flusso;
+  const pagina = () => {
+    const p = document.createElement('section');
+    p.className = 'pagina';
+    p.innerHTML = `<div class="flusso"></div><footer class="piede">${segno()}<div>${X('piede', { titolo: esc(S(stato.testi[TITOLI[stato.tipo]])), cliente: esc(S(stato.cliente)) || '<span class="ph">Nome attività</span>' })}</div><div class="numero"></div></footer>`;
+    area.append(p);
+    flusso = p.firstElementChild;
+  };
+  const entra = () => flusso.scrollHeight <= flusso.clientHeight + 1;
+  const metti = sez => {
+    if (!flusso) pagina();
+    flusso.append(sez);
+    if (entra()) return;
+    const lista = sez.querySelector('[data-dividi]');
+    const continua = sez.querySelector('.voci') && lista.children.length > 3 && lista.children[1].getBoundingClientRect().bottom < flusso.getBoundingClientRect().bottom;
+    if (flusso.children.length > 1 && !continua) { sez.remove(); pagina(); flusso.append(sez); if (entra()) return; }
+    if (!lista || lista.children.length < 2) return;
+    const seguito = sez.cloneNode(true);
+    const resto = seguito.querySelector('[data-dividi]');
+    resto.replaceChildren();
+    sez.querySelectorAll('[data-coda]').forEach(e => e.remove());
+    do resto.prepend(lista.lastElementChild); while (!entra() && lista.children.length > 1);
+    const h = seguito.querySelector('h2');
+    if (!h.dataset.segue && h.textContent) { h.dataset.segue = 1; h.insertAdjacentHTML('beforeend', ' ' + X('segue')); }
+    pagina();
+    metti(seguito);
+  };
+  stato.blocchi.forEach((b, i) => {
+    if (unica || !visibile(b)) return;
+    const sez = document.createElement('section');
+    sez.className = 'sezione';
+    sez.dataset.blocco = i;
+    sez.innerHTML = DISEGNA[b.tipo](b, i);
+    if (b.nuovaPagina && flusso?.children.length) pagina();
+    metti(sez);
+  });
+  const tutte = area.querySelectorAll('.pagina');
+  tutte.forEach((p, i) => { const n = p.querySelector('.numero'); if (n) n.innerHTML = X('pagina', { n: i + 1, totale: tutte.length }); });
+  adatta();
+  $('#foglio').scrollTop = alto;
+  segna();
+  avvisi();
+}
+function mostra(i) {
+  if (innerWidth <= 900) return;
+  document.querySelector(`[data-blocco="${i}"]`)?.scrollIntoView({ block: 'center' });
+}
+function segna(vai) {
+  document.querySelectorAll('#pagine .scelto').forEach(e => e.classList.remove('scelto'));
+  if (!seguito) return;
+  const tutti = document.querySelectorAll(`#pagine [data-t="${CSS.escape(seguito)}"]`);
+  tutti.forEach(e => e.classList.add('scelto'));
+  if (!vai || !tutti.length || innerWidth <= 900) return;
+  const r = tutti[0].getBoundingClientRect();
+  if (r.top < 40 || r.bottom > innerHeight - 40) tutti[0].scrollIntoView({ block: 'center' });
+}
+function adatta() {
+  const area = $('#pagine');
+  area.style.zoom = 1;
+  const stile = getComputedStyle($('#foglio'));
+  const spazio = $('#foglio').clientWidth - parseFloat(stile.paddingLeft) - parseFloat(stile.paddingRight);
+  area.style.zoom = Math.min(1.25, spazio / area.offsetWidth);
+}
+function avvisi() {
+  const visti = mancanti.filter((m, i) => mancanti.findIndex(x => x[1] === m[1]) === i);
+  const altri = visti.length - 1;
+  $('#mancanti').innerHTML = visti.length ? `<button type="button" data-vai="${visti[0][1]}">Da completare: ${esc(visti[0][0])}</button>${altri ? `<span>e altr${altri > 1 ? `e ${altri} cose` : 'a cosa'}</span>` : ''}` : '<span>Tutto completo</span>';
+}
+const messaggio = t => { $('#stato').textContent = t; };
+
+const SENZA_STILE = /^(aspetto|catalogo)\.|^studio\.nome$|\.(sconto|nomeSconto|iva|extra|round)$|^testi\.(scontoPercento|scontoImporto|resto)$/;
+const conStile = p => /^testi\.(sconto|iva|extra)$/.test(p) || !(SENZA_STILE.test(p) || (p === 'studio.telefono' && stato.tipo !== 'offerta') || (/\.voci\.\d+\.prezzo$/.test(p) && leggi(p.split('.').slice(0, 2).join('.')).tipo === 'prezzo' && !blocco('prezzo').dettagli));
+const PESI = { '': 'Originale', 300: 'Sottile', 400: 'Normale', 500: 'Medio', 700: 'Grassetto' };
+const stileOra = p => {
+  const [su, k] = genitore(p);
+  return leggi(su)?.stile?.[k] || {};
+};
+function visto(p) {
+  const e = document.querySelector(`#pagine [data-t="${CSS.escape(p)}"]`);
+  const c = e && getComputedStyle(e);
+  return { punti: c ? String(Math.round(parseFloat(c.fontSize) * 7.5) / 10).replace('.', ',') : '', colore: c ? '#' + c.color.match(/\d+/g).slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('') : '#000000' };
+}
+function stili(p) {
+  const s = stileOra(p), v = visto(p);
+  return `<div class="stile"><div><label for="s-dimensione">Dimensione, pt</label><div class="conta"><button type="button" class="mini" data-passo="-1" aria-label="Più piccolo">−</button><input id="s-dimensione" data-s="dimensione" inputmode="decimal" value="${esc(s.dimensione)}" placeholder="${v.punti}"><button type="button" class="mini" data-passo="1" aria-label="Più grande">+</button></div></div><div><label for="s-peso">Spessore</label><select id="s-peso" data-s="peso">${Object.entries(PESI).map(([k, n]) => `<option value="${k}" ${S(s.peso) === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div><label for="s-colore">Colore</label><input id="s-colore" data-s="colore" type="color" value="${esc(s.colore) || v.colore}"></div><button type="button" class="togli" id="stile-originale" ${Object.keys(s).length ? '' : 'disabled'}>Torna allo stile originale</button></div>`;
+}
+const campo = (p, nome, controllo) => {
+  const aperto = stileDi === p;
+  return `<div class="campo"><label for="c-${p}">${nome}</label>${conStile(p) ? `<button type="button" class="aa ${Object.keys(stileOra(p)).length ? 'mio' : ''}" data-stile="${p}" aria-expanded="${aperto}" aria-label="Stile di ${nome}" title="Dimensione, spessore e colore">Aa</button>` : ''}${controllo}</div>${aperto ? stili(p) : ''}`;
+};
+const input = (p, nome, altro = '') => campo(p, nome, `<input id="c-${p}" data-p="${p}" value="${esc(leggi(p))}" ${altro}>`);
+const area = (p, nome, righe = 3) => campo(p, nome, `<textarea id="c-${p}" data-p="${p}" rows="${righe}">${esc(leggi(p))}</textarea>`);
+const spunta = (p, nome) => `<label class="spunta"><input type="checkbox" data-p="${p}" ${leggi(p) ? 'checked' : ''}>${nome}</label>`;
+const comandi = (p, k, n) => `<div class="comandi"><button type="button" class="togli" data-togli="${p}.${k}">Togli</button><button type="button" class="mini" data-ordina="${p}.${k},-1" aria-label="Sposta su" ${k ? '' : 'disabled'}>↑</button><button type="button" class="mini" data-ordina="${p}.${k},1" aria-label="Sposta giù" ${k < n - 1 ? '' : 'disabled'}>↓</button></div>`;
+const elenco = (p, disegna, bottone) => leggi(p).map((_, k, tutti) => `<div class="voce">${disegna(`${p}.${k}`)}${comandi(p, k, tutti.length)}</div>`).join('') + `<button type="button" class="tasto largo" data-piu="${p}">${bottone}</button>`;
+const dalListino = p => { const gruppi = [...new Set(stato.catalogo.listino.map(x => x.gruppo))]; return `<select class="aggiungi" data-listino="${p}.voci" data-p-vai="${p}.aggiungi" aria-label="Aggiungi dal listino" style="margin-top:8px"><option value="">Aggiungi dal listino</option>${gruppi.map(g => `<optgroup label="${esc(g || 'Altro')}">${stato.catalogo.listino.map((x, k) => x.gruppo === g ? `<option value="${k}">${esc(x.nome)}, ${euro(centesimi(x.prezzo))}</option>` : '').join('')}</optgroup>`).join('')}</select>`; };
+const servizio = q => input(`${q}.nome`, 'Servizio') + area(`${q}.testo`, 'Descrizione', 2) + `<div class="riga">${input(`${q}.qta`, 'Quantità', 'inputmode="decimal"')}${input(`${q}.prezzo`, 'Prezzo', 'inputmode="decimal"')}</div>`;
+
+const SCRITTE = {
+  copertina: () => stato.tipo === 'offerta' ? ['titoloOfferta', 'offertaEsclusi', 'offertaTermini', 'offertaPagamento', 'valida', 'offertaAccettare', 'offertaScrivi'] : [TITOLI[stato.tipo], 'per', 'numero', 'data', stato.tipo === 'confronto' ? 'valida' : 'valido', 'marchio', 'whatsapp'],
+  pagine: () => ['piede', 'pagina', 'segue'],
+  prezzo: () => [...(stato.tipo === 'offerta' ? [] : ['totale']), 'sconto', 'scontoPercento', 'scontoImporto', ...(stato.tipo === 'preventivo' && blocco('prezzo').dettagli ? ['somma', 'scontoRiga'] : []), 'iva'],
+  extra: () => ['extra'],
+  pagamento: () => ['resto'],
+  revisioni: () => [...(stato.tipo === 'confronto' ? ['revisioniConfronto'] : ['revisioniUno', 'revisioniPiu']), 'revisioniCosa', 'revisioniExtra'],
+  compreso: () => ['compreso', 'nonCompreso'],
+  esterni: () => stato.tipo === 'offerta' ? [] : ['esterni'],
+  accettazione: () => [...(stato.tipo === 'confronto' ? ['scegli'] : []), 'firmaData', 'firma', 'clausole', 'contatto']
+};
+const CHIARE = { scontoPercento: 'Sconto in percentuale', scontoImporto: 'Sconto in euro', resto: 'Quota «resto», quando manca il prezzo', revisioniUno: 'Con 1 round', revisioniPiu: 'Con 2 o più round', revisioniConfronto: 'Nella scheda confronto', pagina: 'Numero di pagina', segue: 'Quando un elenco continua' };
+const campiScritte = g => '<p class="aiuto">Se svuoti una scritta, non si vede. Le parole tra { } si riempiono da sole.</p>' + SCRITTE[g]().map(k => { const v = BASE.testi[k], nome = CHIARE[k] || esc(v.length > 40 ? v.slice(0, 38) + '…' : v); return (v.length > 40 ? area : input)(`testi.${k}`, nome); }).join('');
+function scritte(g, nome = 'Scritte fisse') {
+  if (!SCRITTE[g]?.().length) return '';
+  const si = scritteAperte.has(g);
+  return `<div class="scritte"><button type="button" class="apri" data-scritte="${g}" aria-expanded="${si}">${nome}</button>${si ? campiScritte(g) : ''}</div>`;
+}
+
+const MODULI = {
+  progetto: p => area(`${p}.testo`, 'Testo', 6),
+  chi: p => area(`${p}.testo`, 'Testo', 5),
+  testo: (p, i) => area(`${p}.testo`, 'Testo', 5) + `<button type="button" class="togli" data-togli="blocchi.${i}">Elimina questo blocco</button>`,
+  passi: p => elenco(`${p}.passi`, q => `<div class="riga">${input(`${q}.nome`, 'Passo')}${input(`${q}.tempo`, 'Durata, se vuoi')}</div>` + area(`${q}.testo`, 'Cosa succede', 2), 'Aggiungi un passo'),
+  prezzo(p) {
+    const b = leggi(p);
+    const sconto = `<div class="riga">${input(`${p}.sconto`, 'Sconto, 50 oppure 5%')}${input(`${p}.nomeSconto`, 'Nome dello sconto')}</div>`;
+    const corpo = stato.tipo === 'confronto'
+      ? elenco(`${p}.offerte`, q => `<div class="riga">${input(`${q}.nome`, 'Offerta')}${input(`${q}.prezzo`, 'Prezzo finale', 'inputmode="decimal"')}</div>`, 'Aggiungi un’offerta') + '<div style="height:16px"></div>' + sconto + '<p style="margin:8px 0 12px">Per ogni riga scrivi un valore, oppure sì o no.</p>' + elenco(`${p}.righe`, q => input(`${q}.nome`, 'Funzione') + `<div class="riga" style="grid-template-columns:repeat(${Math.min(b.offerte.length, 3)},1fr)">${b.offerte.map((o, k) => input(`${q}.valori.${k}.testo`, esc(o.nome || `Offerta ${k + 1}`))).join('')}</div>`, 'Aggiungi una riga')
+      : input(`${p}.finale`, 'Prezzo finale, se vuoto lo calcolo dai servizi', 'inputmode="decimal"') + sconto + elenco(`${p}.voci`, servizio, 'Aggiungi una voce tua') + dalListino(p) + '<div style="height:16px"></div>' + spunta(`${p}.dettagli`, 'Mostra il prezzo di ogni servizio, solo se il prezzo finale è vuoto');
+    return corpo + '<div style="height:12px"></div>' + area(`${p}.nota`, 'Nota fiscale', 4) + input(`${p}.iva`, 'IVA %, se c’è prende il posto della nota', 'inputmode="decimal"');
+  },
+  extra: p => elenco(`${p}.voci`, servizio, 'Aggiungi un extra tuo') + dalListino(p),
+  pagamento: p => elenco(`${p}.rate`, q => `<div class="riga">${input(`${q}.nome`, 'Rata')}${input(`${q}.quota`, '50, 250 € o resto')}</div>` + input(`${q}.quando`, 'Quando'), 'Aggiungi una rata') + '<div style="height:12px"></div>' + area(`${p}.testo`, 'Testo sotto le rate, se serve', 2),
+  revisioni: p => `<div class="riga">${input(`${p}.round`, 'Round compresi', 'inputmode="numeric"')}${input(`${p}.extra`, 'Prezzo round in più', 'inputmode="decimal"')}</div>` + area(`${p}.tempi`, 'Tempi', 5),
+  compreso: p => '<p style="margin-bottom:8px">Compreso</p>' + elenco(`${p}.si`, q => input(`${q}.testo`, 'Voce'), 'Aggiungi') + '<p style="margin:20px 0 8px">Non compreso</p>' + elenco(`${p}.no`, q => input(`${q}.testo`, 'Voce'), 'Aggiungi'),
+  esterni: p => elenco(`${p}.voci`, q => input(`${q}.nome`, 'Costo') + area(`${q}.testo`, 'Spiegazione', 3), 'Aggiungi un costo'),
+  lavori: p => elenco(`${p}.voci`, q => input(`${q}.nome`, 'Nome') + input(`${q}.link`, 'Indirizzo del sito') + `<label class="campo"><span>${leggi(`${q}.foto`) ? 'Cambia foto' : 'Foto'}</span><input type="file" accept="image/*" data-foto="${q}.foto" data-p-vai="${q}.foto"></label>`, 'Aggiungi un lavoro'),
+  accettazione: p => area(`${p}.testo`, 'Testo', 5) + spunta(`${p}.clausole`, 'Seconda firma per aziende e professionisti')
+};
+const ASPETTO = { colore: 'Fasce e logo', suColore: 'Testo sulle fasce', testo: 'Testo', descrizioni: 'Descrizioni', secondario: 'Testi piccoli', linee: 'Linee', carta: 'Sfondo' };
+const SEZIONI = {
+  pagine: ['Piè di pagina', () => campiScritte('pagine')],
+  aspetto: ['Aspetto', () => `<div class="riga">${Object.entries(ASPETTO).map(([k, n]) => input(`aspetto.${k}`, n, 'type="color"')).join('')}</div>` + input('aspetto.font', 'Carattere, tra quelli del computer') + `<div class="riga" style="grid-template-columns:1fr 1fr 1fr">${input('aspetto.corpo', 'Testo, pt')}${input('aspetto.titoli', 'Titoli, pt')}${input('aspetto.spazio', 'Spazi, mm')}</div><button type="button" class="togli" id="originale">Torna all’aspetto originale</button>`],
+  catalogo: ['Listino e descrizioni', () => '<p style="margin-bottom:12px">Descrizioni usate quando importi dal CRM.</p>' + `<div class="voce">${input('catalogo.sito.nome', 'Sito')}${input('catalogo.sito.testo', 'Descrizione')}</div>` + stato.catalogo.funzioni.map((_, k) => `<div class="voce"><div class="riga">${input(`catalogo.funzioni.${k}.nome`, 'Nome')}${input(`catalogo.funzioni.${k}.singolare`, 'Nome se è una sola')}</div>${area(`catalogo.funzioni.${k}.testo`, 'Descrizione', 2)}</div>`).join('') + '<p style="margin:20px 0 12px">Voci del menu «Aggiungi dal listino».</p>' + elenco('catalogo.listino', q => input(`${q}.nome`, 'Nome') + area(`${q}.testo`, 'Descrizione', 2) + `<div class="riga">${input(`${q}.gruppo`, 'Gruppo')}${input(`${q}.prezzo`, 'Prezzo', 'inputmode="decimal"')}</div>`, 'Aggiungi al listino')]
+};
+
+function pannello() {
+  const alto = $('#pannello').scrollTop;
+  const detto = $('#stato')?.textContent || '';
+  const offre = stato.tipo === 'offerta';
+  $('#pannello').innerHTML = `<div class="cima"><h1>Preventivo</h1><button type="button" class="togli" id="annulla" ${storia.length ? '' : 'disabled'}>Annulla</button></div>
+  <label class="campo" style="margin-top:14px"><span>Documento</span><select id="tipo">${Object.entries(TIPI).map(([k, v]) => `<option value="${k}" ${stato.tipo === k ? 'selected' : ''}>${v[0]}: ${v[1]}</option>`).join('')}</select></label>
+  <div class="azioni"><button type="button" class="tasto primario" id="pdf">Crea il PDF</button><label class="tasto importa">Importa JSON<input type="file" id="importa" accept=".json,application/json"></label><button type="button" class="tasto" id="esporta">Salva JSON</button><button type="button" class="tasto" id="salva">Salva una copia</button><button type="button" class="tasto" id="nuovo">Nuovo</button></div>
+  <p id="stato" role="status">${esc(detto)}</p>${vecchiaBozza ? '<button type="button" class="tasto largo" id="riprendi">Riprendi la mia bozza</button>' : ''}<div id="mancanti"></div>
+  <h2>Cliente</h2>
+  ${input('cliente', 'Nome attività')}${input('referente', 'Referente')}${input('progetto', 'Nome del progetto')}
+  <div class="riga">${input('data', 'Data', 'type="date"')}${input('validita', 'Validità in giorni', 'inputmode="numeric"')}</div>${input('numero', 'Numero, se lo usi')}${scritte('copertina', offre ? 'Scritte fisse dell’offerta' : 'Scritte fisse della copertina')}
+  <h2>Blocchi</h2>
+  <div>${stato.blocchi.map((b, i) => offre && !['prezzo', 'pagamento', 'esterni'].includes(b.tipo) ? '' : `<div class="blocco ${visibile(b) || offre ? '' : 'spento'}"><div class="testa"><input type="checkbox" data-p="blocchi.${i}.${interruttore()}" ${offre ? 'hidden' : ''} aria-label="Mostra ${esc(NOMI[b.tipo])}" ${visibile(b) ? 'checked' : ''}><button type="button" class="apri" data-apri="${i}" aria-expanded="${aperto === i}">${esc(b.tipo === 'testo' && b.titolo ? b.titolo : NOMI[b.tipo])}</button><button type="button" class="mini" data-ordina="blocchi.${i},-1" aria-label="Sposta su" ${i ? '' : 'disabled'}>↑</button><button type="button" class="mini" data-ordina="blocchi.${i},1" aria-label="Sposta giù" ${i < stato.blocchi.length - 1 ? '' : 'disabled'}>↓</button></div>${aperto === i ? `<div class="corpo">${offre ? '' : input(`blocchi.${i}.titolo`, 'Titolo')}${MODULI[b.tipo](`blocchi.${i}`, i)}${scritte(b.tipo)}${offre ? '' : '<div style="height:16px"></div>' + spunta(`blocchi.${i}.nuovaPagina`, 'Comincia su una pagina nuova')}</div>` : ''}</div>`).join('')}</div>
+  <button type="button" class="tasto largo" id="libero">Aggiungi un testo libero</button>
+  <h2>I tuoi dati</h2>${input('studio.nome', 'Nome')}${input('studio.email', 'Email')}${input('studio.telefono', 'WhatsApp')}${input('studio.sito', 'Sito')}
+  <h2>Tutto il resto</h2>
+  <div>${Object.entries(SEZIONI).map(([k, [nome, corpo]]) => offre && k === 'pagine' ? '' : `<div class="blocco"><div class="testa"><button type="button" class="apri" data-apri="${k}" aria-expanded="${aperto === k}">${nome}</button></div>${aperto === k ? `<div class="corpo">${corpo()}</div>` : ''}</div>`).join('')}</div>`;
+  $('#pannello').scrollTop = alto;
+}
+
+let attesa;
+function registra(stacca) {
+  const ora = JSON.stringify(stato);
+  if (ora !== ultimo) {
+    if (stacca || Date.now() - quando > 1200 || !storia.length) storia.push(ultimo);
+    if (storia.length > 100) storia.shift();
+    quando = stacca ? 0 : Date.now();
+    ultimo = ora;
+    if ($('#annulla')) $('#annulla').disabled = false;
+  }
+  try { localStorage.setItem(chiave(stato.id), JSON.stringify({ firma: FIRMA, stato })); } catch { messaggio('Memoria del browser piena: usa «Salva una copia» per non perdere le modifiche.'); }
+}
+function dopo(struttura) {
+  registra(struttura);
+  if (struttura) pannello();
+  clearTimeout(attesa);
+  attesa = setTimeout(impagina, struttura ? 0 : 120);
+}
+function annulla() {
+  if (!storia.length) return;
+  stato = JSON.parse(storia.pop());
+  ultimo = JSON.stringify(stato);
+  if (typeof aperto === 'number' && aperto >= stato.blocchi.length) aperto = -1;
+  dopo(true);
+}
+
+function lista(p) {
+  const l = leggi(p);
+  if (!Array.isArray(l)) throw new Error(`«${p}» non è un elenco.`);
+  return l;
+}
+function forma(p) {
+  const nome = genitore(p)[1];
+  const tipo = p.match(/^blocchi\.(\d+)/) ? leggi(p.split('.').slice(0, 2).join('.')).tipo : '';
+  if (nome === 'righe') return { nome: '', valori: blocco('prezzo').offerte.map(() => ({ testo: '' })) };
+  if (nome === 'blocchi') return { tipo: 'testo', on: true, onConfronto: true, nuovaPagina: false, titolo: '', testo: '' };
+  return copia(nome === 'voci' && FORME[tipo] || FORME[nome] || {});
+}
+const colonne = (p, fai) => { if (genitore(p)[1] === 'offerte') leggi(genitore(p)[0]).righe.forEach(r => fai(r.valori)); };
+function aggiungiIn(p, valore, posto) {
+  const l = lista(p);
+  const k = Math.min(Math.max(posto ?? l.length, 0), l.length);
+  const nuovo = { ...forma(p), ...pulisci(typeof valore === 'object' && valore ? valore : valore === undefined ? {} : { [LISTE[genitore(p)[1]] || 'nome']: valore }) };
+  l.splice(k, 0, nuovo);
+  colonne(p, v => v.splice(k, 0, { testo: '' }));
+  if (p === 'blocchi' && typeof aperto === 'number' && aperto >= k) aperto++;
+  return `${p}.${k}`;
+}
+function togliDa(p) {
+  const [su, k] = genitore(p);
+  const l = lista(su);
+  if (!(+k in l)) throw new Error(`«${p}» non esiste.`);
+  if (su.endsWith('.offerte') && l.length === 1) throw new Error('Serve almeno un’offerta.');
+  l.splice(+k, 1);
+  colonne(su, v => v.splice(+k, 1));
+  if (su === 'blocchi') aperto = -1;
+}
+function spostaIn(p, a) {
+  const [su, k] = genitore(p);
+  const l = lista(su);
+  if (!(+k in l) || !(+a in l)) return p;
+  const muovi = v => v.splice(+a, 0, v.splice(+k, 1)[0]);
+  muovi(l);
+  colonne(su, muovi);
+  if (su === 'blocchi' && typeof aperto === 'number') { const era = stato.blocchi.length && aperto; aperto = era === +k ? +a : era > +k && era <= +a ? era - 1 : era < +k && era >= +a ? era + 1 : era; }
+  return `${su}.${a}`;
+}
+function vai(p) {
+  const m = p.match(/^blocchi\.(\d+)/);
+  if (m && aperto !== +m[1]) { aperto = +m[1]; pannello(); avvisi(); mostra(aperto); }
+  const e = document.querySelector(`#pannello [data-p="${p}"], #pannello [data-p-vai="${p}"]`);
+  e?.scrollIntoView({ block: 'center' });
+  e?.focus({ preventScroll: true });
+}
+const nomeFile = () => `${TIPI[stato.tipo][0]} - ${(S(stato.cliente) || 'senza nome').replace(/[\\/:*?"<>|]/g, '')} - ${stato.data}`;
+
+const AUTOMAZIONI = { 70: 1, 130: 2, 300: 5 };
+const LISTINO_CRM = { seo: 'seo', social: 'social', uiux: 'uiux', anim_s: 'anim_s', anim_m: 'anim_m', anim_l: 'anim_l', anim_xl: 'anim_xl', userArea: 'user_area', blog: 'blog', forum: 'forum', events: 'events', appointments: 'appointments', chatbot: 'chatbot', newsletter: 'newsletter' };
+function leggiScelte(s) {
+  const quante = Object.fromEntries(Object.entries(s.options || {}).map(([k, v]) => [k, v ? 1 : 0]));
+  ['s', 'm', 'l', 'xl'].forEach(k => { quante['anim_' + k] = s.animCustom?.[k] || 0; });
+  quante.lingue = s.languages || 0;
+  quante.automazioni = AUTOMAZIONI[s.emailAutomations] || 0;
+  const pacchetto = stato.catalogo.pacchetti.find(x => x.chiave === s.package);
+  if (!pacchetto) throw new Error('In questo file manca il pacchetto: sceglilo nel calcolatore e salvalo di nuovo.');
+  if (s.package === 'premium') quante.seo = 1;
+  return { quante, pagine: s.package === 'premium' && s.totalPages > 10 ? s.totalPages : numero(pacchetto.pagine, 0), round: numero(pacchetto.round, 0) + (s.revisionsExtra || 0) };
+}
+function rateDaTermini(testo) {
+  if ((testo.match(/\d[\d.,]*/g) || []).length !== 1) return null;
+  const n = '(\\d[\\d.,]*)', u = '(€|euro?\\b|%)';
+  const dopoParola = testo.match(new RegExp(`acconto[^\\d€]*(€)?\\s*${n}\\s*${u}?`, 'i'));
+  const primaParola = testo.match(new RegExp(`(€)?\\s*${n}\\s*${u}?\\s*(?:di|in|come)?\\s*acconto`, 'i'));
+  const m = dopoParola || primaParola;
+  const unita = m && (m[1] || m[3]);
+  if (!unita) return null;
+  const valore = m[2].replace(/[.,]$/, '');
+  return [{ quota: unita === '%' ? valore : valore + ' €', nome: 'Acconto', quando: 'Quando accetti, per iniziare i lavori' }, { quota: 'resto', nome: 'Saldo', quando: 'Al termine del progetto' }];
+}
+function daCrm(file) {
+  const s = file.state;
+  const prezzi = file.listino?.prezzi || {};
+  const cliente = s.client?.name || '';
+  const stesso = S(stato.cliente) && S(stato.cliente) === S(cliente);
+  const n = stesso ? copia(stato) : svuota(stato);
+  const p = blocco('prezzo', n);
+  const mia = leggiScelte(s);
+  const testo = v => v > 0 ? String(v).replace('.', ',') : '';
+  const inclusi = { pro: ['social'], premium: ['social', 'seo'] }[s.package] || [];
+  const { sito, funzioni } = stato.catalogo;
+  n.cliente = cliente;
+  if (!stesso) n.referente = s.client?.contact || '';
+  n.data = s.quote?.date || n.data;
+  p.voci = [{ nome: sito.nome.replace('{pagine}', mia.pagine), testo: sito.testo, qta: '1', prezzo: testo(prezzi['pkg_' + s.package]) }];
+  funzioni.forEach(f => {
+    const q = mia.quante[f.chiave];
+    if (q) p.voci.push({ nome: q === 1 && S(f.singolare) || f.nome, testo: f.testo, qta: String(q), prezzo: inclusi.includes(f.chiave) ? '0' : testo(prezzi[LISTINO_CRM[f.chiave]]) });
+  });
+  p.finale = testo(file.summary?.total);
+  p.dettagli = false;
+  p.iva = testo(s.quote?.vat);
+  const sconto = x => x?.value > 0 ? [String(x.value).replace('.', ',') + (x.type === 'pct' ? '%' : ''), x.label || ''] : ['', ''];
+  [p.sconto, p.nomeSconto] = sconto(s.quote?.discount);
+  const rev = blocco('revisioni', n);
+  if (rev) { rev.round = String(mia.round); if (prezzi.revision) rev.extra = testo(prezzi.revision); }
+  const termini = S(s.quote?.terms);
+  if (termini) { const r = rateDaTermini(termini); blocco('pagamento', n).rate = r || []; blocco('pagamento', n).testo = r ? '' : termini; }
+  const o = s.offers;
+  n.tipo = o ? 'confronto' : stato.tipo === 'confronto' ? 'preventivo' : stato.tipo;
+  if (o) {
+    const stati = o.states.map(x => x || s);
+    const scelte = stati.map(leggiScelte);
+    p.offerte = o.names.map((nome, i) => ({ nome, prezzo: testo(file.summary?.offers?.[i]?.total) }));
+    const riga = (nome, valori) => ({ nome, valori: valori.map(v => ({ testo: String(v) })) });
+    p.righe = [riga('Pagine', scelte.map(x => x.pagine)), riga('Round di revisioni', scelte.map(x => x.round))];
+    funzioni.forEach(f => {
+      const v = scelte.map(x => x.quante[f.chiave] || 0);
+      if (v.some(Boolean)) p.righe.push(riga(f.nome, v.map(q => !q ? 'no' : /^(anim_[sml]|lingue|automazioni)$/.test(f.chiave) ? q : 'sì')));
+    });
+    if (new Set(stati.map(x => sconto(x.quote?.discount).join('|'))).size > 1) p.sconto = p.nomeSconto = '';
+  }
+  return n;
+}
+function importa(file) {
+  if (file?.app === 'calcolatore-upersite' && file.state) return aggiorna(daCrm(file));
+  if (file?.app === BASE.app || Array.isArray(file?.blocchi)) return { ...aggiorna(file), id: stato.id };
+  throw new Error('Questo file non viene dal CRM né da questo editor.');
+}
+function scarica(nome, testo, tipo) {
+  const url = URL.createObjectURL(new Blob([testo], { type: tipo }));
+  Object.assign(document.createElement('a'), { href: url, download: nome }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function paginaIntera() {
+  const dati = copia(stato);
+  if (dati.id === 'modello') dati.id = crypto.randomUUID?.() || String(Date.now());
+  const doc = document.documentElement.cloneNode(true);
+  doc.querySelector('#pannello').replaceChildren();
+  doc.querySelector('#pagine').replaceChildren();
+  doc.querySelector('#pagine').removeAttribute('style');
+  doc.querySelector('title').textContent = nomeFile();
+  doc.querySelector('#dati').textContent = '\n' + JSON.stringify(dati, null, 2).replace(/</g, '\\u003c') + '\n';
+  return '<!DOCTYPE html>\n' + doc.outerHTML;
+}
+
+function cambiaStile(p, nuovo) {
+  const [su, k] = genitore(p);
+  const o = leggi(su);
+  const s = nuovo ? Object.fromEntries(Object.entries({ ...o.stile?.[k], ...nuovo }).filter(([, v]) => S(v))) : {};
+  const altri = { ...o.stile };
+  delete altri[k];
+  if (Object.keys(s).length) altri[k] = s;
+  if (Object.keys(altri).length) o.stile = altri; else delete o.stile;
+}
+
+$('#pannello').addEventListener('focusin', e => {
+  const p = e.target.dataset.p || e.target.dataset.stile || (e.target.closest('.stile') && stileDi) || '';
+  if (p === seguito) return;
+  seguito = p;
+  segna(true);
+});
+$('#pannello').addEventListener('focusout', e => { if (!e.relatedTarget && document.hasFocus()) { seguito = ''; segna(); } });
+$('#pannello').addEventListener('input', e => {
+  const { p, s } = e.target.dataset;
+  if (s) {
+    cambiaStile(stileDi, { [s]: e.target.value });
+    const suo = Object.keys(stileOra(stileDi)).length;
+    $(`[data-stile="${stileDi}"]`).classList.toggle('mio', !!suo);
+    $('#stile-originale').disabled = !suo;
+    dopo(false);
+    return;
+  }
+  if (!p) return;
+  scrivi(p, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+  dopo(e.target.type === 'checkbox');
+});
+$('#pannello').addEventListener('change', async e => {
+  const d = e.target.dataset;
+  if (e.target.id === 'tipo') { stato.tipo = e.target.value; $('#foglio').scrollTop = 0; dopo(true); }
+  if (e.target.id === 'importa' && e.target.files[0]) {
+    try {
+      const letto = importa(JSON.parse(await e.target.files[0].text()));
+      const altro = S(stato.cliente) && stato.cliente !== letto.cliente;
+      if (altro && !confirm(`Sostituisco il documento di ${stato.cliente} con quello di ${letto.cliente || 'questo file'}?`)) { e.target.value = ''; return; }
+      stato = letto;
+      aperto = -1;
+      dopo(true);
+      messaggio(`Importato: ${stato.cliente || 'senza nome'}. Cambia «Documento» per avere le altre versioni.`);
+    } catch (x) { messaggio(x instanceof SyntaxError ? 'Il file non è un JSON leggibile.' : x.message); e.target.value = ''; }
+  }
+  if (d.listino && e.target.value) {
+    const { nome, testo, prezzo } = stato.catalogo.listino[e.target.value];
+    aggiungiIn(d.listino, { nome, testo, prezzo });
+    dopo(true);
+  }
+  if (d.foto && e.target.files[0]) {
+    try {
+      const img = await createImageBitmap(e.target.files[0]);
+      const r = Math.min(1, 1200 / img.width);
+      const c = Object.assign(document.createElement('canvas'), { width: img.width * r, height: img.height * r });
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0, c.width, c.height);
+      scrivi(d.foto, c.toDataURL('image/jpeg', .85));
+      dopo(true);
+    } catch { messaggio('Questa foto non si apre: usa un file JPG o PNG.'); }
+  }
+});
+$('#pannello').addEventListener('click', e => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  const d = t.dataset;
+  if (t.id === 'pdf') { const prima = document.title; document.title = nomeFile(); window.print(); document.title = prima; }
+  else if (t.id === 'salva') { scarica(nomeFile() + '.html', paginaIntera(), 'text/html'); messaggio('Copia salvata nei download. Si riapre e si modifica come questo file.'); }
+  else if (t.id === 'esporta') { scarica(nomeFile() + '.json', JSON.stringify(stato, null, 2), 'application/json'); messaggio('JSON salvato nei download. Si può modificare e importare di nuovo.'); }
+  else if (t.id === 'annulla') annulla();
+  else if (t.id === 'riprendi') { stato = vecchiaBozza; vecchiaBozza = null; aperto = -1; messaggio('Bozza ripresa. «Annulla» torna ai dati del file.'); dopo(true); }
+  else if (t.id === 'originale') { stato.aspetto = copia(BASE.aspetto); dopo(true); }
+  else if (t.id === 'libero') { const k = stato.blocchi.length - 1; aggiungiIn('blocchi', undefined, k); aperto = k; dopo(true); }
+  else if (t.id === 'nuovo') {
+    if (d.certo) { stato = svuota(stato); aperto = -1; messaggio('Testi, aspetto e listino restano i tuoi. «Annulla» riporta il documento di prima.'); dopo(true); }
+    else { d.certo = 1; t.textContent = 'Svuota i dati?'; setTimeout(() => { if (t.isConnected) { delete d.certo; t.textContent = 'Nuovo'; } }, 5000); }
+  }
+  else if (d.stile) { stileDi = stileDi === d.stile ? '' : d.stile; pannello(); avvisi(); $(`[data-stile="${d.stile}"]`).focus({ preventScroll: true }); }
+  else if (d.passo) {
+    const punti = numero(stileOra(stileDi).dimensione, 0) || numero(visto(stileDi).punti, 10);
+    cambiaStile(stileDi, { dimensione: String(Math.min(150, Math.max(5, Math.round((punti + +d.passo * (punti < 20 ? .5 : 1)) * 2) / 2))).replace('.', ',') });
+    dopo(true);
+    $(`[data-passo="${d.passo}"]`).focus({ preventScroll: true });
+  }
+  else if (t.id === 'stile-originale') { cambiaStile(stileDi); clearTimeout(attesa); impagina(); dopo(true); $(`[data-stile="${stileDi}"]`)?.focus({ preventScroll: true }); }
+  else if (d.scritte) { if (!scritteAperte.delete(d.scritte)) scritteAperte.add(d.scritte); pannello(); avvisi(); $(`[data-scritte="${d.scritte}"]`).focus({ preventScroll: true }); }
+  else if (d.vai) vai(d.vai);
+  else if (d.apri) { const a = d.apri in SEZIONI ? d.apri : +d.apri; aperto = aperto === a ? -1 : a; pannello(); avvisi(); if (typeof aperto === 'number') mostra(aperto); }
+  else if (d.ordina) {
+    const [p, v] = d.ordina.split(',');
+    stileDi = '';
+    const dopoSpostato = spostaIn(p, +genitore(p)[1] + +v);
+    dopo(true);
+    document.querySelector(`[data-ordina="${dopoSpostato},${v}"]`)?.focus();
+  }
+  else if (d.piu) { aggiungiIn(d.piu); dopo(true); }
+  else if (d.togli) { try { togliDa(d.togli); stileDi = ''; dopo(true); } catch (x) { messaggio(x.message); } }
+});
+
+function campi(o = stato, p = '', tutti = {}) {
+  Object.entries(o).forEach(([k, v]) => { const q = p ? `${p}.${k}` : k; if (v && typeof v === 'object') campi(v, q, tutti); else tutti[q] = v; });
+  return tutti;
+}
+function conDati(fai) {
+  const prima = copia(stato);
+  try { const r = fai(); stato = aggiorna(stato); dopo(true); return r; } catch (x) { stato = prima; throw x; }
+}
+window.preventivo = {
+  campi: () => campi(),
+  leggi: p => copia(leggi(p || '')),
+  scrivi: (p, v) => conDati(() => { if (leggi(p) === undefined && !/(^|\.)stile(\.|$)/.test(p)) throw new Error(`Il campo «${p}» non esiste.`); scrivi(p, pulisci(v, genitore(p)[1])); return p; }),
+  stile: (p, s) => conDati(() => { if (leggi(p) === undefined) throw new Error(`Il campo «${p}» non esiste.`); cambiaStile(p, s && pulisci(s)); return p; }),
+  aggiungi: (p, v, posto) => conDati(() => aggiungiIn(p, v, posto)),
+  togli: p => conDati(() => togliDa(p)),
+  sposta: (p, a) => conDati(() => spostaIn(p, a)),
+  importa: file => { const n = importa(file); stato = n; aperto = -1; dopo(true); return n.cliente; },
+  annulla,
+  mancanti: () => { clearTimeout(attesa); impagina(); return mancanti.map(m => ({ cosa: m[0], campo: m[1] })); }
+};
+
+addEventListener('beforeprint', () => { clearTimeout(attesa); impagina(); });
+addEventListener('resize', adatta);
+pannello();
+impagina();
+messaggio(avvisoIniziale || (vecchiaBozza ? 'Il file è stato modificato dopo la tua ultima bozza: vedi la versione del file. Se ti serve la bozza, riprendila adesso.' : ''));
+</script>
+<script src="foglio-pdf.js"></script>
+<script src="crm.js"></script>
+</body>
+</html>

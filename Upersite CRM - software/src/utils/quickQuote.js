@@ -18,6 +18,7 @@ export function openHiddenCalculator(settings) {
         // La pagina lo cerca sul suo iframe prima che in window.UpersiteCalcHost
         frame.crmHost = {
             getListino: () => getActiveListino(settings), getCosts: () => getCalcCosts(settings.calc), getWorks: () => getWorks(settings.calc || {}), getRound: () => settings.calc?.round || 0,
+            getDocument: () => settings.calc?.document || null,
             saveCalcSettings: nothing, restoreCalcSettings: nothing, attachToCustomer: nothing, openSettings: nothing,
             ready: api => { clearTimeout(timer); resolve(api); },
         };

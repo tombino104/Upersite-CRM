@@ -2023,3 +2023,4 @@ body.custom-cursor-enabled [contenteditable] * {
 
 .app-ready .customer-card { animation-duration: 0s; }
 .modal-overlay .modal-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; }
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) { .btn.doc-edit { display: none !important; } }
