@@ -6,7 +6,7 @@ import MailText from './MailText';
 import QuickQuote from './QuickQuote';
 import { SequenceRun, SequenceStart } from './SequenceParts';
 import { gmailUrl, mailCall, mailDate, notifyMailChanged, statusText, useMail, useMailSync } from '../utils/mailClient';
-import { asksQuote, customerQuote, draftFrom, onlyQuoteFile, quoteTemplateFor, templatesOf } from '../utils/mailTemplates';
+import { asksQuote, customerQuote, draftFrom, isMailAddress, needsQuote, onlyQuoteFile, quoteTemplateFor, templatesOf } from '../utils/mailTemplates';
 import { isInPipeline, wonUpdates } from '../utils/leads';
 import { runsOf, sequenceProblem, sequencesOf } from '../utils/sequences';
 
@@ -25,7 +25,7 @@ function Bubble({ entry, tz, email, customer, run, onEdit, onAddAddress, onWon }
     const accepted = incoming && (customer.files || []).some(f => f.acceptedMail === entry.id && f.quoteStatus === 'accepted');
     const mine = String(email || '').toLowerCase();
     const alsoTo = incoming ? (entry.to || []).filter(a => a !== mine) : [];
-    const others = received ? alsoTo.length > 0 && `Anche a ${alsoTo.join(', ')}` : entry.cc && `CC ${entry.cc}`;
+    const others = incoming ? alsoTo.length > 0 && `Anche a ${alsoTo.join(', ')}` : [received ? (entry.to || []).join(', ') : entry.to, !received && entry.cc && `CC ${entry.cc}`].filter(Boolean).join(' · ').replace(/^(?=.)/, 'A ');
     const stranger = incoming && !entry.address && !entry.failed;
     return (
         <article className={`mb-mail ${incoming ? 'in' : 'out'}${waiting ? ' waiting' : ''}${bad ? ' bad' : ''}`}>
@@ -117,7 +117,7 @@ export default function MailConversation({ customer, settings, embedded = false,
     }, [unread, customer.id]);
 
     const { entries, drafts, lastIn, lastSent, replied } = useMemo(() => {
-        const items = (state?.items || []).filter(i => i.kind !== 'reply');
+        const items = (state?.items || []).filter(i => i.kind !== 'reply' && !i.gone);
         const marks = (state?.items || []).filter(i => i.kind === 'reply');
         const at = e => e.date || e.sentAt || e.sendAt || (e.kind === 'reply' ? e.createdAt : e.updatedAt);
         const list = [...(state?.messages || []).map(m => ({ ...m, source: 'gmail' })), ...items.filter(i => i.status !== 'draft' && !(i.seq && ['scheduled', 'stopped'].includes(i.status))), ...marks].sort((a, b) => at(a).localeCompare(at(b)));
@@ -154,6 +154,7 @@ export default function MailConversation({ customer, settings, embedded = false,
     const visible = entries.filter(e => e.id !== current?.id);
     const waitingDrafts = drafts.filter(d => d.id !== current?.id);
 
+    const known = [customer.email, ...(customer.extraEmails || [])].filter(Boolean);
     // who: la scheda con quello che è appena cambiato
     const create = (template, reply, who = customer) => {
         if (asksQuote(template) && !customerQuote(who)) {
@@ -162,7 +163,8 @@ export default function MailConversation({ customer, settings, embedded = false,
         }
         if (template?.packageId && !who.packageType) onUpdateCustomer(customer.id, { packageType: template.packageId });
         const followup = template?.kind === 'followup';
-        run('draft', draftFrom({ customer: who, account: state.account, template, reply: followup ? null : reply, previous: lastSent }), created => edit(created.id));
+        const waitingFor = asksQuote(template) ? drafts.find(d => isMailAddress(d.to) && !known.some(a => a.toLowerCase() === d.to.toLowerCase()) && (asksQuote(d) || needsQuote(d.attachments)))?.to : '';
+        run('draft', draftFrom({ customer: who, account: state.account, template, reply: followup ? null : reply, previous: lastSent, to: waitingFor }), created => edit(created.id));
     };
     const previous = current?.afterId ? (state?.items || []).find(i => i.id === current.afterId) : null;
     const threadId = [...entries].reverse().find(e => e.threadId)?.threadId;
@@ -204,8 +206,6 @@ export default function MailConversation({ customer, settings, embedded = false,
         onActionDone?.();
         create(quoteTemplateFor(who, templates), lastIn, who);
     });
-
-    const known = [customer.email, ...(customer.extraEmails || [])].filter(Boolean);
 
     return (
         <section className={`mb-main${embedded ? ' embedded' : ''}`} aria-label={`Conversazione con ${customer.name}`}>
@@ -252,7 +252,7 @@ export default function MailConversation({ customer, settings, embedded = false,
                         <MailComposer
                             key={current.id} item={current} form={customer} templates={templates} account={state.account} tz={state.tz} now={state.now}
                             baseDate={previous?.sentAt || previous?.sendAt || ''} initialAt={open?.sendAt || ''}
-                            previous={previous}
+                            previous={previous} docs={settings?.mailDocs}
                             people={lastIn ? [lastIn.from.address, ...(lastIn.to || [])] : []}
                             onDone={() => { setOpen(null); reload(); notifyMailChanged(); }}
                             onClose={() => { setOpen({ id: '' }); reload(); }}

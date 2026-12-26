@@ -278,7 +278,7 @@ export function createMapProxy({ rejectForeignRequest, cacheDir }) {
     if (inflight.has(key)) return inflight.get(key)
     const p = runLimited(async () => {
       const r = await fetchWithTimeout(TILE_URL(z, x, y), { headers: { Accept: 'image/png' } }, 20000)
-      if (!r.ok) throw Object.assign(new Error(`OpenStreetMap ha risposto ${r.status}`), { status: 502 })
+      if (!r.ok) throw Object.assign(new Error(`OpenStreetMap ha risposto ${r.status}`), { status: 424 })
       const tile = { body: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') || 'image/png', at: Date.now() }
       tiles.set(key, tile)
       while (tiles.size > TILE_CACHE_MAX) tiles.delete(tiles.keys().next().value)
@@ -301,7 +301,7 @@ export function createMapProxy({ rejectForeignRequest, cacheDir }) {
       const r = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 15000)
       if (!r.ok) {
         console.error(`[CRM] Mappa: Nominatim ha risposto ${r.status}`)
-        throw Object.assign(new Error('Ricerca del luogo non riuscita: riprova tra poco.'), { status: 502 })
+        throw Object.assign(new Error('Ricerca del luogo non riuscita: riprova tra poco.'), { status: 424 })
       }
       const json = await r.json()
       searchCache.set(key, json)
@@ -411,7 +411,7 @@ export function createMapProxy({ rejectForeignRequest, cacheDir }) {
 
   const fail = (res, e) => {
     if (!e.status) console.error('[CRM] Mappa:', e.name === 'AbortError' ? 'tempo scaduto' : e.message)
-    const status = e.name === 'AbortError' ? 504 : (e.status || 502)
+    const status = e.name === 'AbortError' ? 424 : (e.status || 424)
     const message = e.name === 'AbortError' ? 'OpenStreetMap non ha risposto in tempo: riprova.' : (e.status ? e.message : 'OpenStreetMap non raggiungibile da Umbrel.')
     if (!res.headersSent) sendJson(res, status, { error: message })
   }

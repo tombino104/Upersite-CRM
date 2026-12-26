@@ -88,7 +88,8 @@ Clic su un cliente per aprire la scheda. Le modifiche ai campi si salvano con **
 ### Preventivo veloce
 Il pulsante arancione apre una finestra piccola: **cliente** (anche nuovo), **pacchetto**, **prezzo** e **Crea**. Il PDF nasce e finisce nella scheda del cliente.
 - Il prezzo è già quello del listino e puoi cambiarlo. Se lo abbassi, scegli tu se scrivere lo sconto nel preventivo.
-- **Personalizza** porta tutto nel calcolatore completo, per aggiungere funzioni, lavoro e spese o le tre offerte.
+- **Personalizza** porta tutto nel calcolatore completo, per aggiungere funzioni, lavoro e spese.
+- In alto scegli **Un prezzo** o **Tre prezzi**: con tre si apre il calcolatore, che crea le tre offerte.
 - Preferisci partire dal calcolatore completo? Togli la spunta **Parti sempre da qui**. Lì trovi **Veloce**, in alto, per tornare a questa finestra.
 
 ### Calcolatore completo
@@ -120,13 +121,13 @@ Si legge dall'alto in basso, come uno scontrino: ogni riga è una somma o una so
 ### Un preventivo con tre prezzi
 Come i popcorn al cinema: la seconda costa poco meno della terza ma ha molto meno, e la terza sembra un affare.
 
-1. Premi **Tre offerte** in alto (sul telefono **Crea tre offerte…**, nel riquadro Effetto esca).
+1. In alto scegli **Tre prezzi** (oppure **Crea tre offerte…**, nel riquadro Effetto esca). Un preventivo nuovo parte sempre da **Un prezzo**.
 2. Scrivi **il prezzo che vuoi tu** e scegli se è della **prima**, della **seconda** o della **terza**. Tutte e tre si creano da sole, prezzi e funzioni.
 3. Premi **Crea le tre offerte**. In alto compaiono tre caselle: ne tocchi una e sotto modifichi tutto, come in un preventivo normale. Cliente, data, IVA e condizioni sono in comune.
 
 - **Solo dal prezzo** crea tutte e tre, compresa quella con il tuo prezzo, e sostituisce quello che hai aperto. **Dal preventivo aperto** tiene le tue funzioni e crea le altre due.
 - **Differenza 2ª e 3ª %**: quanto costa meno la seconda. Più è piccola, più spinge verso la terza.
-- **Rifai le offerte…** le ricrea, dalla casella aperta o solo da un prezzo. **Tieni solo questa** torna a un preventivo unico.
+- **Rifai le offerte…** le ricrea, dalla casella aperta o solo da un prezzo. **Un prezzo**, in alto, torna a un preventivo unico con l'offerta aperta.
 - La casella con scritto **In modifica** è quella che stai cambiando: pacchetto, funzioni e prezzo sotto sono i suoi.
 
 **Scheda confronto**
@@ -209,6 +210,7 @@ Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti sc
 - **Nuova email:** premi **+** e scegli il cliente: in cima ci sono quelli a cui non hai ancora scritto. Per un contatto nuovo scrivi il suo indirizzo: crei la sua scheda tra i prospect, oppure con **È di un cliente che ho già** lo aggiungi a una scheda che c'è.
 - **Come riconosce i clienti:** dagli indirizzi email nelle schede, anche quelli aggiuntivi. Se in una conversazione degli ultimi 45 giorni risponde qualcuno da un altro indirizzo, la risposta arriva lo stesso nella scheda giusta e puoi aggiungere l'indirizzo con un clic.
 - **Il resto della posta:** il CRM cerca solo gli indirizzi dei clienti e le risposte alle loro conversazioni. Le altre email non le apre.
+- **Eliminate:** se elimini un'email in Gmail sparisce anche dal CRM; se la ripristini, torna. Se era già partita, chi l'ha ricevuta ce l'ha comunque: per fermarla c'è solo **Annulla invio**, nei primi secondi.
 - **In Gmail:** le nuove email dei clienti passano dalla posta in arrivo all'etichetta **CRM**. Non si elimina niente. Si può spegnere in **Email → Casella**.
 - **Conversazioni passate:** al primo collegamento il CRM copia quelle dell'ultimo anno, senza spostarle.
 
@@ -265,6 +267,11 @@ Il numero rosso su **Email** dice quante email devi leggere o controllare; quell
 - **Notifiche:** premi **Avvisami quando arriva un'email** nella posta, una volta per ogni dispositivo. Arrivano anche con il CRM chiuso e aprono la conversazione. Su iPhone aggiungi prima il CRM alla schermata Home.
 - **Ogni quanto controllare:** in **Email → Casella**, da ogni minuto a ogni ora.
 - Gli avvisi riguardano solo i clienti che hai nel CRM.
+
+### Documenti
+In **Email → Documenti** carichi privacy policy, contratti e listini. Li alleghi con **Documento…** alle email, ai modelli e alle sequenze.
+- **Carica nuova versione** sostituisce il file: modelli, bozze ed email programmate usano subito quella nuova. Le email già inviate restano com'erano.
+- Il nome si cambia nel campo; è quello che vede il cliente.
 
 ### Modelli
 In **Email → Modelli** scrivi i tuoi testi. I dati tra parentesi quadre, come **[nome]** o **[prossima-rata]**, si riempiono da soli: scrivi **[** e il CRM te li suggerisce. In verde quelli che si riempiono, in arancione quelli che mancano o non esistono. A ogni modello puoi aggiungere foto e allegati.
@@ -486,6 +493,12 @@ La barra «richieste oggi» nella chat compare solo con Gemini e si azzera a mez
         id: 'ia-modelli', group: 'ia', icon: '🧠', title: 'Modelli locali e contesto',
         text: `
 In **Impostazioni → Intelligenza artificiale → Modelli locali** vedi tutti i modelli installati in LM Studio, con lo stato **Caricato** o **Non caricato** (per Unsloth Studio i modelli si gestiscono dalla sua app).
+
+### LM Studio su un altro PC
+Se il CRM è su Umbrel e LM Studio sul tuo computer, l'indirizzo 127.0.0.1 non funziona: indica Umbrel.
+1. In LM Studio: **Developer → Server Settings → Serve on Local Network**.
+2. Qui scrivi l'indirizzo del computer, per esempio http://192.168.1.20:1234, e premi **Controlla**.
+3. Il computer deve essere acceso e sulla stessa rete. L'opzione CORS non serve.
 
 ### Contesto
 Il contesto è quanto testo (in token) il modello tiene a mente in una richiesta: istruzioni, dati inviati e conversazione.

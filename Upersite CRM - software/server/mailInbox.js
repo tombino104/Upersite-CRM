@@ -35,6 +35,7 @@ export function createInbox({ store, gmail, account, items, saveItems, customers
   let nextSync = 0
   let searchUntil = 0
   let threadsDue = true
+  let trashDue = true
   let error = ''
   let importing = 0 // indirizzi di cui manca ancora la posta passata
   const ignored = new Set() // email guardate e scartate: non si riaprono
@@ -98,13 +99,64 @@ export function createInbox({ store, gmail, account, items, saveItems, customers
   async function hasNews() {
     if (state.historyId) {
       try {
-        const page = await gmail.api(account(), `history?${new URLSearchParams({ startHistoryId: state.historyId, historyTypes: 'messageAdded', maxResults: '1' })}`)
-        if (page.historyId) state.historyId = String(page.historyId)
-        return !!page.history?.length
+        const query = new URLSearchParams({ startHistoryId: state.historyId, maxResults: '500' })
+        for (const type of ['messageAdded', 'messageDeleted', 'labelAdded', 'labelRemoved']) query.append('historyTypes', type)
+        const deleted = new Set()
+        let latest = ''
+        let news = false
+        for (let pages = 0; pages < 20; pages++) {
+          const page = await gmail.api(account(), `history?${query}`)
+          latest = String(page.historyId || latest)
+          for (const change of page.history || []) {
+            if (change.messagesAdded?.length) news = true
+            for (const { message } of change.messagesDeleted || []) deleted.add(String(message.id))
+            if ([...(change.labelsAdded || []), ...(change.labelsRemoved || [])].some(l => l.labelIds?.includes('TRASH'))) trashDue = true
+          }
+          if (!page.nextPageToken) break
+          query.set('pageToken', page.nextPageToken)
+        }
+        if (deleted.size) setGone(copies().filter(c => deleted.has(c.id)), 'deleted')
+        if (latest) state.historyId = latest
+        return news
       } catch (e) { if (!e.notFound) throw e } // troppo vecchio: si riparte da adesso
     }
     state.historyId = String((await gmail.api(account(), 'profile')).historyId || '')
     return true
+  }
+
+  const copies = () => [
+    ...state.messages.map(entry => ({ id: entry.id, entry, message: true })),
+    ...items().filter(i => i.status === 'sent' && i.gmailId).map(entry => ({ id: entry.gmailId, entry, message: false })),
+  ]
+
+  function setGone(list, value) {
+    const changed = list.filter(c => c.entry.gone !== value && c.entry.gone !== 'deleted')
+    for (const { entry } of changed) { if (value) entry.gone = value; else delete entry.gone }
+    if (changed.some(c => c.message)) save()
+    if (changed.some(c => !c.message)) saveItems()
+  }
+
+  async function checkTrash() {
+    const trashed = new Set()
+    const query = new URLSearchParams({ q: 'in:trash', includeSpamTrash: 'true', maxResults: '500' })
+    for (let pages = 0; pages < 10; pages++) {
+      const page = await gmail.api(account(), `messages?${query}`)
+      for (const m of page.messages || []) trashed.add(String(m.id))
+      if (!page.nextPageToken) break
+      query.set('pageToken', page.nextPageToken)
+    }
+    const all = copies()
+    setGone(all.filter(c => trashed.has(c.id)), 'trash')
+    for (const copy of all.filter(c => c.entry.gone === 'trash' && !trashed.has(c.id))) {
+      try {
+        const { labelIds = [] } = await gmail.api(account(), `messages/${encodeURIComponent(copy.id)}?format=minimal`)
+        if (!labelIds.includes('TRASH')) setGone([copy], '')
+      } catch (e) {
+        if (!e.notFound) throw e
+        setGone([copy], 'deleted')
+      }
+    }
+    trashDue = false
   }
 
   // ── Copia di un'email ──
@@ -281,6 +333,7 @@ export function createInbox({ store, gmail, account, items, saveItems, customers
     await completeSent(now)
     await flush()
     if (await hasNews()) { searchUntil = now + SETTLE_MS; threadsDue = true }
+    if (trashDue || force) await checkTrash()
     if (force || now < searchUntil) {
       const after = (state.searchedAt || now) - OVERLAP_MS
       for (const group of chunks(force ? [...wanted] : known)) await importAll(await search(group, after), wanted)
@@ -333,6 +386,7 @@ export function createInbox({ store, gmail, account, items, saveItems, customers
     const ownerOf = ownership(customers() || [])
     const result = new Map()
     for (const message of load().messages) {
+      if (message.gone) continue
       for (const id of ownerOf(message)) {
         if (result.has(id)) result.get(id).push(message)
         else result.set(id, [message])

@@ -494,11 +494,11 @@ export default function App() {
     setTimeout(() => window.dispatchEvent(new CustomEvent('setActiveTab', { detail: 'config' })), 100);
   }, []);
   const quoteStartsQuick = settings.quoteStart !== 'full';
-  const openInCalculator = useCallback((customer, full = false) => {
+  const openInCalculator = useCallback((customer, full = false, three = false) => {
     const cc = customer?.calcConfig;
     if (!full && !cc?.config && quoteStartsQuick && customers.some(c => c.id === customer?.id)) { setQuickQuote({ customer }); return; }
-    if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name, link: cc.id || cc.attachedAt ? { customerId: customer.id, quoteId: calcQuoteId(cc) } : null, offer: customer.openOffer });
-    else if (customer) setCalcRequest({ client: quoteClient(customer) });
+    if (cc?.config) setCalcRequest({ config: cc.config, configName: cc.configName || null, label: customer.name, link: cc.id || cc.attachedAt ? { customerId: customer.id, quoteId: calcQuoteId(cc) } : null, offer: customer.openOffer, three });
+    else if (customer || three) setCalcRequest({ client: customer ? quoteClient(customer) : { client: '', contact: '' }, three });
     setShowCalculator(true);
   }, [customers, quoteStartsQuick]);
 
@@ -824,6 +824,7 @@ export default function App() {
             settings={settings}
             onChangeTemplates={mailTemplates => updateSettings({ mailTemplates })}
             onChangeSequences={mailSequences => updateSettings({ mailSequences })}
+            onChangeDocs={updateSettings}
             onOpenCustomer={c => {
               closeMail();
               if (isPhone && !phoneFull) choosePhoneFull(true);
@@ -1456,7 +1457,7 @@ export default function App() {
             onStartsHere={on => updateSettings({ quoteStart: on ? 'quick' : 'full' })}
             onAddCustomer={addCustomer}
             onUpdateCustomer={updateCustomer}
-            onCustomize={c => { setQuickQuote(null); openInCalculator(c.id || c.name || c.calcConfig ? c : null, true); }}
+            onCustomize={(c, three) => { setQuickQuote(null); openInCalculator(c.id || c.name || c.calcConfig ? c : null, true, three); }}
             onResume={() => { setQuickQuote(null); setShowCalculator(true); }}
             onSendQuote={c => { setQuickQuote(null); openMailOf(c.id, 'quote'); }}
             onOpenCustomer={c => { setQuickQuote(null); openCustomerFromCalculator(c); }}

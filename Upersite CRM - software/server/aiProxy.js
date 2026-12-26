@@ -51,7 +51,7 @@ class ProxyError extends Error {
     super(message);
     this.code = info.code || 'error';
     this.status = info.status ?? null;
-    this.httpStatus = info.httpStatus || 502;
+    this.httpStatus = info.httpStatus || 424;
     this.apiMessage = info.apiMessage || '';
     this.apiStatus = info.apiStatus || '';
     this.retryAfterSeconds = info.retryAfterSeconds ?? null;
@@ -229,13 +229,16 @@ export function createAiProxy({ envFile, rejectForeignRequest }) {
       return await fetch(url, { ...init, signal: controller.signal });
     } catch (error) {
       if (timedOut) {
-        throw new ProxyError(`${provider.label} non ha risposto in tempo. Riprova (i modelli locali grandi possono essere lenti).`, { code: 'timeout', httpStatus: 504 });
+        throw new ProxyError(`${provider.label} non ha risposto in tempo. Riprova (i modelli locali grandi possono essere lenti).`, { code: 'timeout', httpStatus: 424 });
       }
       if (signal?.aborted) throw new ProxyError('Richiesta annullata', { code: 'aborted', httpStatus: 499 });
       const cause = error?.cause?.code || error?.code || '';
       const where = new URL(url).origin;
-      const how = provider.kind === 'local' ? ` ${provider.hint}` : ' Controlla la connessione a internet.';
-      throw new ProxyError(`${provider.label} non raggiungibile su ${where}.${how}${cause ? ` (${cause})` : ''}`, { code: 'unreachable', httpStatus: 502 });
+      const here = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname);
+      const how = provider.kind !== 'local' ? ' Controlla la connessione a internet.'
+        : here ? ` Questo indirizzo indica il computer dove gira il CRM. Se ${provider.label} è su un altro PC, lì attiva l'accesso dalla rete locale${provider.id === 'lmstudio' ? ' (Developer → Server Settings → Serve on Local Network)' : ''} e in Servizi e chiavi scrivi il suo indirizzo, per esempio http://192.168.1.20:${new URL(provider.defaultUrl).port}. Altrimenti controlla che il server sia avviato.`
+          : ` Controlla che il PC sia acceso, che il server di ${provider.label} sia avviato e che accetti collegamenti dalla rete locale${provider.id === 'lmstudio' ? ' (Developer → Server Settings → Serve on Local Network)' : ''}.`;
+      throw new ProxyError(`${provider.label} non raggiungibile su ${where}.${how}${cause ? ` (${cause})` : ''}`, { code: 'unreachable', httpStatus: 424 });
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
@@ -268,7 +271,7 @@ export function createAiProxy({ envFile, rejectForeignRequest }) {
         : ' Scegline un altro nelle Impostazioni.';
       return new ProxyError(`${provider.label}: modello "${model}" non disponibile.${tip}`, { code: 'model', status, apiMessage, httpStatus: 404 });
     }
-    return new ProxyError(apiMessage || `${provider.label}: errore del servizio (HTTP ${status})`, { code: 'http', status, apiMessage, apiStatus, httpStatus: 502 });
+    return new ProxyError(apiMessage || `${provider.label}: errore del servizio (HTTP ${status})`, { code: 'http', status, apiMessage, apiStatus, httpStatus: 424 });
   }
 
   // ── Adattatori ──
@@ -621,7 +624,7 @@ export function createAiProxy({ envFile, rejectForeignRequest }) {
         }, ctx);
 
         if (!result.text) {
-          throw new ProxyError(`${provider.label} non ha restituito nessuna risposta.`, { code: 'empty', httpStatus: 502 });
+          throw new ProxyError(`${provider.label} non ha restituito nessuna risposta.`, { code: 'empty', httpStatus: 424 });
         }
         sendJson(res, 200, result);
         return;

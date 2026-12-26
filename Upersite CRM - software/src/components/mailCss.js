@@ -114,6 +114,16 @@ const MAIL_CSS = `
 .mb-blank { align-items: center; justify-content: center; gap: 8px; color: var(--text-tertiary); font-size: .9rem; }
 .mb-blank p { margin: 0; }
 .mb-head { display: flex; align-items: center; gap: 8px; min-height: 58px; padding: 6px 12px 6px 20px; border-bottom: 1px solid var(--border-light); background: var(--bg-card); }
+.cm-to { flex: 1 0 100%; margin: 0; font-size: .82rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.cm-to b { color: var(--text-primary); }
+.cm-to.bad, .cm-to.bad b { color: var(--danger); }
+.md { max-width: 760px; }
+.md-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 12px 0; border-bottom: 1px solid var(--border-light); }
+.md-name { flex: 1 1 240px; min-width: 0; }
+.md-name .cm-field { width: 100%; box-sizing: border-box; font-weight: 600; }
+.md-name small { display: block; margin-top: 4px; font-size: .78rem; color: var(--text-secondary); }
+.md-tools { display: flex; align-items: center; gap: 4px; }
+.md-tools .btn { display: inline-flex; align-items: center; gap: 7px; }
 .mb-plus { background: var(--primary); color: #fff; }
 .mb-plus:hover { background: var(--primary); color: #fff; filter: brightness(1.08); }
 .mb-head .mn-back { display: grid; margin-left: -8px; }

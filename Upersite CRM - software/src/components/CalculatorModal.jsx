@@ -128,8 +128,8 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
         const tryOpen = () => {
             if (cancelled) return;
             if (!apiRef.current) { setTimeout(tryOpen, 150); return; }
-            if (request.config) apiRef.current.openConfig(request.config, request.configName, request.label, request.link, request.offer);
-            else apiRef.current.openBlank(request.client);
+            const opened = request.config ? apiRef.current.openConfig(request.config, request.configName, request.label, request.link, request.offer) : apiRef.current.openBlank(request.client);
+            if (request.three && opened !== false) apiRef.current.openOffers();
             onRequestDone();
         };
         tryOpen();

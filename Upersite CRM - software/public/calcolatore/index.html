@@ -1073,6 +1073,10 @@
         margin: 0 0 12px;
     }
 
+    .offers-where.offers-kind {
+        margin: 0 0 14px;
+    }
+
     .offers-where[hidden] {
         display: none;
     }
@@ -1835,17 +1839,19 @@
             <div class="config-status" id="configStatus" aria-live="polite">Non ancora salvato</div>
         </div>
         <button type="button" class="btn" id="configNewMain">Nuovo</button>
-        <button type="button" class="btn hide-phone" id="offersOpen">Tre offerte</button>
         <button type="button" class="btn" id="configOpenList"><span><span class="hide-phone">Preventivi </span>salvati</span></button>
         <button type="button" class="btn" id="openCosts">Costi e listino</button>
     </div>
 
+    <div class="offers-where two offers-kind" id="offersKind" role="radiogroup" aria-label="Quanti prezzi proponi">
+        <button type="button" role="radio" id="kindOne" aria-checked="true"><b>Un prezzo</b>un preventivo normale</button>
+        <button type="button" role="radio" id="kindThree" aria-checked="false"><b>Tre prezzi</b>il cliente ne sceglie uno</button>
+    </div>
     <section class="card offers-bar" id="offersBar" aria-label="Un preventivo con tre prezzi" hidden>
         <div class="offers-head">
             <div class="card-title">Un preventivo, tre prezzi</div>
             <div class="offers-tools">
                 <button type="button" class="btn-link" id="offersRedo">Rifai le offerte…</button>
-                <button type="button" class="btn-link" id="offersStop">Tieni solo questa</button>
             </div>
         </div>
         <p class="offers-intro">Il cliente riceve un solo documento e ne sceglie uno. Tocca un’offerta per modificarla: pacchetto, funzioni e prezzo qui sotto sono i suoi.</p>
@@ -1970,7 +1976,7 @@
                     <div class="option-toggle">
                         <input type="checkbox" class="option-checkbox" id="animCustomToggle" data-price="0" data-market-price="0">
                         <span class="option-name">Animazione custom
-                            <span class="tooltip-trigger">i<span class="tooltip-content">Animazioni personalizzate su misura (max 10 totali).</span></span>
+                            <span class="tooltip-trigger">i<span class="tooltip-content">Animazioni personalizzate su misura.</span></span>
                         </span>
                     </div>
                     <div class="option-side"><div class="option-price" id="animCustomDisplayPrice"></div></div>
@@ -2529,10 +2535,9 @@
                 input.dataset.marketPrice = LISTINO[key + '_m'];
                 input.closest('.option').querySelector('.option-price').textContent = '+' + euroLabel(LISTINO[key]);
             });
-            var ANIM_META = { s: ' · max 10', m: ' · max 5', l: ' · max 3', xl: '+ · max 1' };
             var metas = document.querySelectorAll('#animCustomGridWrapper .anim-custom-label > .anim-custom-meta');
             ['s', 'm', 'l', 'xl'].forEach(function (size, i) {
-                if (metas[i]) metas[i].textContent = euroLabel(LISTINO['anim_' + size]) + ANIM_META[size];
+                if (metas[i]) metas[i].textContent = euroLabel(LISTINO['anim_' + size]) + (size === 'xl' ? '+' : '');
             });
             document.querySelectorAll('#emailAutomationsGridWrapper .sub-pill').forEach(function (pill) {
                 var tier = pill.dataset.tier || pill.dataset.price;
@@ -2611,9 +2616,7 @@
         var animCustomPrice = document.getElementById('animCustomPrice');
 
         var animCustomQty = { s: 0, m: 0, l: 0, xl: 0 };
-        var ANIM_CUSTOM_MAX = { s: 10, m: 5, l: 3, xl: 1 };
         var ANIM_CUSTOM_PRICES = { s: LISTINO.anim_s, m: LISTINO.anim_m, l: LISTINO.anim_l, xl: LISTINO.anim_xl }; // [CRM-BRIDGE]
-        var ANIM_CUSTOM_TOTAL_MAX = 10;
         var animCustomExtraInput = document.getElementById('animCustomExtraInput');
         var animCustomExtraWrapper = document.getElementById('animCustomExtraWrapper');
 
@@ -3022,9 +3025,6 @@
         function changeAnimCustom(type, delta) {
             var newVal = animCustomQty[type] + delta;
             if (newVal < 0) return;
-            if (newVal > ANIM_CUSTOM_MAX[type]) return;
-            var currentTotal = animCustomQty.s + animCustomQty.m + animCustomQty.l + animCustomQty.xl;
-            if (delta > 0 && currentTotal >= ANIM_CUSTOM_TOTAL_MAX) return;
             animCustomQty[type] = newVal;
             document.getElementById('animQty' + type.toUpperCase()).textContent = newVal;
             if (type === 'xl') {
@@ -4063,7 +4063,8 @@
         function renderOffers() {
             var bar = document.getElementById('offersBar');
             bar.hidden = !offers;
-            document.getElementById('offersOpen').hidden = !!offers;
+            document.getElementById('kindOne').setAttribute('aria-checked', String(!offers));
+            document.getElementById('kindThree').setAttribute('aria-checked', String(!!offers));
             document.getElementById('priceOffer').textContent = offers ? ' · ' + offers.names[offers.active] : '';
             if (!offers) return;
             var texts = describeOffers(offers.info), info = offers.info;
@@ -4377,7 +4378,8 @@
             document.getElementById('offersCards').appendChild(card);
         });
 
-        ['offersOpen', 'offersOpenSide', 'offersRedo'].forEach(function (id) { document.getElementById(id).addEventListener('click', openOffers); });
+        ['offersOpenSide', 'offersRedo'].forEach(function (id) { document.getElementById(id).addEventListener('click', openOffers); });
+        document.getElementById('kindThree').addEventListener('click', function () { if (!offers) openOffers(); });
         ['offersPrice', 'offersGap'].forEach(function (id) {
             document.getElementById(id).addEventListener('input', function () {
                 clearTimeout(offersTimer);
@@ -4405,8 +4407,8 @@
             startOffers(offersPlan, offersPlace);
             document.getElementById('offersBar').scrollIntoView({ block: 'nearest' });
         });
-        document.getElementById('offersStop').addEventListener('click', function () {
-            if (!confirm('Tengo solo «' + offers.names[offers.active] + '» e tolgo le altre due offerte?')) return;
+        document.getElementById('kindOne').addEventListener('click', function () {
+            if (!offers || !confirm('Tengo solo «' + offers.names[offers.active] + '» e tolgo le altre due offerte?')) return;
             offers = null;
             updatePrice();
             renderOffers();
@@ -5421,8 +5423,8 @@
                 if (s.animCustom) {
                     setToggle(animCustomToggle, true);
                     ['s', 'm', 'l', 'xl'].forEach(function (size) {
-                        var n = Math.min(Math.floor(num(s.animCustom[size])), ANIM_CUSTOM_MAX[size]);
-                        for (var i = 0; i < n; i++) changeAnimCustom(size, 1);
+                        var n = Math.min(Math.floor(num(s.animCustom[size])), 9999);
+                        if (n > 0) changeAnimCustom(size, n);
                     });
                     animCustomExtraInput.value = animCustomQty.xl > 0 ? num(s.animCustom.xlExtra) : 0;
                     updateAnimCustomPrice();
@@ -6513,12 +6515,14 @@
                 return buildCrmPayload();
             },
             saveConfig: function (mode) { return saveConfig(mode) || Promise.resolve(); },
+            openOffers: openOffers,
             openBlank: function (c) {
-                if (!confirmDiscard()) return;
+                if (!confirmDiscard()) return false;
                 resetCalculator();
                 clientNameInput.value = c.client;
                 clientContactInput.value = c.contact;
                 refreshConfigStatus();
+                return true;
             },
             isSaved: function () { return !!currentConfigName && !hasUnsavedChanges(); },
             // Lavoro in corso, da riaprire quando il CRM ricarica la pagina perché sono cambiate le Impostazioni.

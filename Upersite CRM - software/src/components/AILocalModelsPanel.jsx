@@ -5,7 +5,9 @@ import {
   listLocalModels,
   loadLocalModel,
   unloadLocalModel,
-  modelConfigKey
+  getProviderUrl,
+  modelConfigKey,
+  listModels
 } from '../utils/aiClient';
 import { aiCard, aiHintText, aiSectionTitle } from './aiSettingsStyles';
 
@@ -35,6 +37,7 @@ export default function AILocalModelsPanel({ ai, save }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(null); // { model, action }
   const [contextDrafts, setContextDrafts] = useState({});
+  const [address, setAddress] = useState(null);
 
   const provider = findProvider(providerId);
 
@@ -42,7 +45,8 @@ export default function AILocalModelsPanel({ ai, save }) {
     setLoading(true);
     setError('');
     try {
-      setState(await listLocalModels(providerId));
+      const next = await listLocalModels(providerId);
+      setState(next.supported ? next : { ...next, available: await listModels(providerId, { baseUrl: getProviderUrl(providerId) }) });
     } catch (err) {
       setState(null);
       setError(err.message);
@@ -51,7 +55,15 @@ export default function AILocalModelsPanel({ ai, save }) {
     }
   }, [providerId]);
 
+  const saveAddress = (e) => {
+    e.preventDefault();
+    const value = String(address ?? ai.urls[providerId] ?? '').trim();
+    save({ ...ai, urls: { ...ai.urls, [providerId]: value } });
+    refresh();
+  };
+
   useEffect(() => {
+    setAddress(null);
     setContextDrafts({});
     refresh();
   }, [refresh]);
@@ -106,9 +118,10 @@ export default function AILocalModelsPanel({ ai, save }) {
         <select className="input" style={{ flex: '0 1 220px' }} value={providerId} onChange={e => setProviderId(e.target.value)} aria-label="Servizio locale">
           {localProviders.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
         </select>
-        <button type="button" className="btn btn-secondary" onClick={refresh} disabled={loading}>
-          {loading ? 'Aggiorno…' : '⟳ Aggiorna'}
-        </button>
+        <form onSubmit={saveAddress} style={{ display: 'flex', gap: '8px', flex: '1 1 300px', flexWrap: 'wrap' }}>
+          <input className="input" style={{ flex: '1 1 180px' }} inputMode="url" autoCapitalize="none" spellCheck="false" value={address ?? ai.urls[providerId] ?? ''} placeholder={provider.defaultUrl} onChange={e => setAddress(e.target.value)} aria-label={`Indirizzo di ${provider.label}`} />
+          <button type="submit" className="btn btn-secondary" disabled={loading}>{loading ? 'Controllo…' : 'Controlla'}</button>
+        </form>
         {state?.supported && (
           <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
             {loadedCount === 0 ? 'Nessun modello caricato' : `${loadedCount} ${loadedCount === 1 ? 'modello caricato' : 'modelli caricati'}`}
@@ -130,7 +143,7 @@ export default function AILocalModelsPanel({ ai, save }) {
       {error && <div className="alert alert-danger" style={{ marginBottom: '10px', fontSize: '0.82rem' }}>{error}</div>}
 
       {state && !state.supported && (
-        <div style={aiCard}><span style={{ ...aiHintText, marginTop: 0 }}>{state.reason}</span></div>
+        <div style={aiCard}><span style={{ ...aiHintText, marginTop: 0 }}>{state.available ? `✓ Collegato. ${state.available.length ? `Modelli disponibili: ${state.available.map(m => m.label).join(', ')}.` : 'Nessun modello disponibile.'} ` : ''}{state.reason}</span></div>
       )}
 
       {state?.supported && models.length === 0 && (

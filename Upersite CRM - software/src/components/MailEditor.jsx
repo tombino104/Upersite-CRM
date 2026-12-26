@@ -4,17 +4,15 @@ import FieldText from './FieldText';
 import MailText from './MailText';
 import MailAssistant from './MailAssistant';
 import { mailFileUrl, preparePhoto, uploadMailFile, viewMailFiles } from '../utils/mailClient';
-import { QUOTE_SLOT, asksQuote, photoToken } from '../utils/mailTemplates';
+import { MAIL_FILE_TYPES, QUOTE_SLOT, asksQuote, photoToken, withCurrentDoc } from '../utils/mailTemplates';
 
 // Testo di un'email con foto e allegati: lo usano la scrittura delle email e i modelli.
 // Una foto sta nel testo come [foto 1]; si può incollare, trascinare o scegliere.
 
-const FILE_TYPES = '.pdf,.docx,.xlsx,.pptx,.odt,.ods,.txt,.csv,.zip,.jpg,.jpeg,.png,.gif,.webp,.heic,.svg,.mp4';
-
 // Toglie il segno di una foto, con la riga che occupava
 const withoutToken = (body, n) => body.replace(new RegExp(`\\n?\\[foto ${n}\\]`, 'gi'), '');
 
-export default function MailEditor({ id, body, files, onChange, customerFiles = [], placeholder, className = '', textRef, onFocus, actualValue, ai }) {
+export default function MailEditor({ id, body, files, onChange, customerFiles = [], docs = [], placeholder, className = '', textRef, onFocus, actualValue, ai }) {
     const own = useRef(null);
     const area = textRef || own;
     const photoInput = useRef(null);
@@ -73,6 +71,8 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
 
     const photos = files.filter(f => f.photo);
     const others = files.filter(f => !f.photo);
+    const shown = others.map(f => withCurrentDoc(f, docs));
+    const freeDocs = docs.filter(d => !files.some(f => f.doc === d.id));
     const isPlaced = f => body.toLowerCase().includes(photoToken(f.photo));
     const canPreview = photos.length > 0 || asksQuote({ body });
     const showPreview = preview && canPreview;
@@ -101,16 +101,25 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
                 </div>
             )}
             <div className="cm-files">
-                {others.map(a => (
-                    <span key={a.path || 'quote'} className="cm-file">
-                        <button type="button" className="cm-file-open" disabled={!a.path} title={`Apri ${a.name}`} onClick={() => viewMailFiles(others, a)}>{a.name}</button>
-                        <button type="button" aria-label={`Togli ${a.name}`} onClick={() => onChange({ attachments: files.filter(x => x !== a) })}><X size={14} /></button>
+                {shown.map((a, i) => (
+                    <span key={a.doc || a.path || 'quote'} className="cm-file">
+                        <button type="button" className="cm-file-open" disabled={!a.path} title={`Apri ${a.name}`} onClick={() => viewMailFiles(shown, a)}>{a.name}</button>
+                        <button type="button" aria-label={`Togli ${a.name}`} onClick={() => onChange({ attachments: files.filter(x => x !== others[i]) })}><X size={14} /></button>
                     </span>
                 ))}
                 {ai && <button type="button" className={`cm-chip cm-tool${assistant ? ' on' : ''}`} aria-expanded={assistant} title="Scrivi o correggi con l'AI" onClick={() => { setAssistant(a => !a); setWriting(false); }}><Sparkles size={15} /> AI</button>}
                 <button type="button" className="cm-chip cm-tool" disabled={busy || showPreview} onClick={() => photoInput.current?.click()}><ImagePlus size={15} /> Foto</button>
                 <button type="button" className="cm-chip cm-tool" disabled={busy} onClick={() => fileInput.current?.click()}><Paperclip size={15} /> Allegato</button>
                 {!files.some(f => f.quote) && <button type="button" className="cm-chip cm-tool" disabled={busy} title="Allega l'ultimo preventivo del cliente" onClick={() => onChange({ attachments: [...files, QUOTE_SLOT] })}><FileText size={15} /> Preventivo</button>}
+                {freeDocs.length > 0 && (
+                    <select className="cm-field" value="" disabled={busy} aria-label="Allega un documento" onChange={e => {
+                        const doc = docs.find(d => d.id === e.target.value);
+                        if (doc) onChange({ attachments: [...files, { name: doc.name, path: doc.path, doc: doc.id }] });
+                    }}>
+                        <option value="">Documento…</option>
+                        {freeDocs.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                )}
                 {customerFiles.length > 0 && (
                     <select className="cm-field" value="" aria-label="Allega un file della scheda" onChange={e => {
                         const file = customerFiles.find(f => f.storedPath === e.target.value);
@@ -123,7 +132,7 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
                 {canPreview && <button type="button" className="cm-chip cm-tool" aria-pressed={showPreview} onClick={() => setPreview(p => !p)}>{showPreview ? <><Pencil size={14} /> Modifica</> : <><Eye size={15} /> Anteprima</>}</button>}
                 {busy && <span className="cm-saved" role="status">Carico…</span>}
                 <input ref={photoInput} type="file" accept="image/*" multiple hidden onChange={e => { add(e.target.files, true); e.target.value = ''; }} />
-                <input ref={fileInput} type="file" accept={FILE_TYPES} multiple hidden onChange={e => { add(e.target.files, false); e.target.value = ''; }} />
+                <input ref={fileInput} type="file" accept={MAIL_FILE_TYPES} multiple hidden onChange={e => { add(e.target.files, false); e.target.value = ''; }} />
             </div>
             {error && <div className="cm-error" role="alert">{error}</div>}
         </>

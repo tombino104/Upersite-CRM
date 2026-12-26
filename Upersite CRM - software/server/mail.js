@@ -22,7 +22,7 @@ import { acceptedQuoteUpdates, chooseOffer } from '../src/utils/calcQuotes.js'
 import { acceptReply, acceptedQuote, offerNames, quoteIn, quoteToAccept } from './mailQuotes.js'
 import { createSequences, laterTry } from './mailSequences.js'
 import { isInPipeline, stageOf, stageProbability } from '../src/utils/leads.js'
-import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, mailAddresses, MAX_CC, missingPhotos, unfilledFields, withQuote } from '../src/utils/mailTemplates.js'
+import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, mailAddresses, MAX_CC, missingPhotos, unfilledFields, withCurrentDoc, withQuote } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
 const UNDO_MS = 10 * 1000 // "Invia" aspetta qualche secondo: c'è il tempo di annullare
@@ -187,7 +187,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
 
   // Di un cliente: tutte le sue email. Senza cliente: l'elenco delle conversazioni, senza i testi.
   function snapshot(customerId) {
-    const items = load().items
+    const items = load().items.map(i => (i.attachments?.some(a => a.doc) && [...EDITABLE, 'scheduled'].includes(i.status) ? { ...i, attachments: i.attachments.map(currentDoc) } : i))
     const base = {
       account: publicAccount(), inbox: inbox.status(), revision: revision(),
       now: iso(Date.now()), tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -217,7 +217,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       latest(row, last.date, last.dir, last.subject, last.text)
     }
     for (const item of load().items) {
-      if (item.kind === 'reply' || isEmpty(item)) continue
+      if (item.kind === 'reply' || item.gone || isEmpty(item)) continue
       const row = rowOf(String(item.customerId))
       if (PROBLEMS.includes(item.status)) row.problems += 1
       else if (item.status === 'scheduled') row.scheduled += 1
@@ -360,21 +360,24 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       from: { name: fromName, address: email }, to: email, subject: 'Prova di invio da Upersite CRM',
       text: 'Gmail è collegato: da adesso puoi inviare e programmare le email dal CRM.', messageId: newMessageId(email),
     })
-    try { await sendWithGmail(message) } catch (e) { throw Object.assign(fail(e.message, 502), { link: e.link }) }
+    try { await sendWithGmail(message) } catch (e) { throw Object.assign(fail(e.message, 424), { link: e.link }) }
     return { sentTo: email }
   }
 
   // ── Bozze ──
+
+  const currentDoc = (a) => withCurrentDoc(a, readData()?.settings?.mailDocs)
 
   function cleanAttachments(list) {
     if (!Array.isArray(list)) return []
     if (list.length > MAX_ATTACHMENTS) throw fail(`Al massimo ${MAX_ATTACHMENTS} allegati`)
     return list.map(a => ({
       name: String(a?.name || 'allegato').slice(0, 200), path: String(a?.path || ''),
+      ...(a?.doc ? { doc: String(a.doc).slice(0, 60) } : {}),
       ...(a?.quote === true ? { quote: true } : {}), // il preventivo del cliente: senza path è ancora da scegliere
       // Foto dentro il testo: numero usato in [foto 1] e larghezza in pixel
       ...(Number.isInteger(a?.photo) && a.photo > 0 && a.photo < 100 ? { photo: a.photo, width: Math.min(Math.max(Math.round(Number(a.width)) || 0, 0), 5000) } : {}),
-    })).filter(a => a.path || a.quote)
+    })).map(currentDoc).filter(a => a.path || a.quote)
   }
 
   // Crea o aggiorna una bozza. Un'email ferma o non riuscita, se la modifichi, torna bozza.
@@ -442,6 +445,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   }
 
   function loadAttachments(item) {
+    item.attachments = item.attachments.map(currentDoc)
     const files = item.attachments.map(a => {
       if (!a.path) throw fail('Manca il preventivo: crealo e riprova')
       try { return { ...readFile(a.path), ...a } } catch { throw fail(`Allegato non trovato: ${a.name}`) }

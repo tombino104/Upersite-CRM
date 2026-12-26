@@ -9,6 +9,13 @@ import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays
 const FOLLOWUP_DAYS = 5;
 
 // Salvataggio automatico della bozza: un attimo dopo l'ultima modifica, e comunque chiudendo la schermata
+const written = new Map();
+const PENDING = '9999';
+const lastWritten = item => {
+    const mine = written.get(item.id);
+    return mine && mine.updatedAt >= String(item.updatedAt || '') ? { ...item, ...mine.draft } : item;
+};
+
 function useAutosave(draft) {
     const latest = useRef(draft);
     const timer = useRef(null);
@@ -19,7 +26,11 @@ function useAutosave(draft) {
             clearTimeout(timer.current);
             timer.current = null;
             const payload = latest.current;
-            inFlight.current = inFlight.current.catch(() => {}).then(() => mailCall('draft', payload, options));
+            written.set(payload.id, { draft: payload, updatedAt: PENDING });
+            inFlight.current = inFlight.current.catch(() => {}).then(() => mailCall('draft', payload, options)).then(result => {
+                if (written.get(payload.id)?.draft === payload) written.set(payload.id, { draft: payload, updatedAt: String(result?.updatedAt || '') });
+                return result;
+            });
             return inFlight.current;
         };
         return {
@@ -36,7 +47,8 @@ function useAutosave(draft) {
 // ── Preparazione di un'email ──
 
 // Destinatario e oggetto stanno in una riga sola finché vanno bene
-export default function MailComposer({ item, form, templates, account, tz, now, baseDate, initialAt, people = [], previous = null, onDone, onClose, onOpenMail, onNeedQuote }) {
+export default function MailComposer({ item: stored, form, templates, account, tz, now, baseDate, initialAt, people = [], docs, previous = null, onDone, onClose, onOpenMail, onNeedQuote }) {
+    const [item] = useState(() => lastWritten(stored));
     const [fields, setFields] = useState(() => ({
         to: item.to, cc: item.cc || '', subject: item.subject, body: item.body, attachments: item.attachments || [],
         templateId: item.templateId, templateName: item.templateName, kind: item.kind, packageId: item.packageId, stopOnReply: !!item.stopOnReply,
@@ -106,6 +118,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
     // ── Allegati ──
     const customerFiles = (form.files || []).filter(f => f.storedPath && !attachments.some(a => a.path === f.storedPath));
     const addresses = [form.email, ...(form.extraEmails || [])].map(m => String(m || '').trim()).filter(isMailAddress);
+    const stranger = !addresses.some(a => a.toLowerCase() === fields.to.trim().toLowerCase());
     const cc = mailAddresses(fields.cc);
     const wrongCc = cc.find(a => !isMailAddress(a));
     const ccProblem = wrongCc ? `Indirizzo non valido: ${wrongCc}` : cc.length > MAX_CC ? `Al massimo ${MAX_CC} indirizzi` : '';
@@ -122,6 +135,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
             await draft.saveNow();
             if (when) await mailCall('schedule', { id: item.id, at: when });
             else await mailCall('send', { id: item.id });
+            written.delete(item.id);
             onDone();
         } catch (e) {
             setError(e.message);
@@ -129,7 +143,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
         }
     };
     const remove = async () => {
-        try { await draft.stop(); await mailCall('delete', { id: item.id }); onDone(); } catch (e) { setError(e.message); }
+        try { await draft.stop(); await mailCall('delete', { id: item.id }); written.delete(item.id); onDone(); } catch (e) { setError(e.message); }
     };
 
     return (
@@ -165,7 +179,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
             </>)}
 
             <MailEditor
-                id={`body-${item.id}`} body={body} files={attachments} customerFiles={customerFiles}
+                id={`body-${item.id}`} body={body} files={attachments} customerFiles={customerFiles} docs={docs}
                 className="short" placeholder="Scrivi… ( [ per inserire un dato )" onChange={change} actualValue={f => fieldValue(f, data)}
                 ai={{ data, subject, reply: !!item.replyTo, previous: isFollowup ? previous?.body : '', about: isFollowup ? 'sollecito, il cliente non ha risposto a <precedente>' : fields.templateName }}
             />
@@ -206,6 +220,7 @@ export default function MailComposer({ item, form, templates, account, tz, now, 
 
             {error && <div className="cm-error" role="alert">{error}</div>}
             <div className="cm-send">
+                {isMailAddress(fields.to) && <p className={`cm-to${stranger ? ' bad' : ''}`} role="status">Parte per <b>{fields.to.trim()}</b>{cc.length > 0 && ` e ${cc.length} in CC`}{stranger && ` · non è un indirizzo di ${form.name || 'questo cliente'}`}</p>}
                 <button type="button" className="btn btn-primary" disabled={busy || !ready} onClick={submit}>
                     {when ? <Clock size={16} /> : <Send size={16} />} {when ? `Programma per ${clockLabel(when)}` : 'Invia'}
                 </button>

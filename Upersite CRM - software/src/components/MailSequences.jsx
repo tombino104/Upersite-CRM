@@ -20,7 +20,7 @@ const people = n => `${n} client${n === 1 ? 'e' : 'i'}`;
 
 const DAY_CHOICES = [1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30, 45, 60, 90];
 
-function StepCard({ step, before, index, last, open, templates, onOpen, onChange, onMove, onRemove }) {
+function StepCard({ step, before, index, last, open, templates, docs, onOpen, onChange, onMove, onRemove }) {
     const set = changes => onChange({ ...step, ...changes });
     const days = [...new Set([...(index ? [] : [0]), ...DAY_CHOICES, step.days])].sort((a, b) => a - b);
     const line = step.body.replace(/\s+/g, ' ').trim();
@@ -49,7 +49,7 @@ function StepCard({ step, before, index, last, open, templates, onOpen, onChange
                         <label className="cm-label" htmlFor={`sq-s-${step.id}`}>Oggetto</label>
                         <FieldText id={`sq-s-${step.id}`} single value={step.subject} placeholder={index ? 'Vuoto = risponde all\'email prima' : ''} onChange={subject => set({ subject })} />
                         <label className="cm-label" htmlFor={`sq-b-${step.id}`}>Testo</label>
-                        <MailEditor id={`sq-b-${step.id}`} body={step.body} files={step.attachments || []} placeholder="Scrivi… ( [ per inserire un dato del cliente )" onChange={set}
+                        <MailEditor id={`sq-b-${step.id}`} body={step.body} files={step.attachments || []} docs={docs} placeholder="Scrivi… ( [ per inserire un dato del cliente )" onChange={set}
                             ai={{ subject: step.subject, askSubject: !index, previous: before?.body, about: index ? `${index + 1}ª email di una sequenza, ${step.days} giorni dopo <precedente> senza risposta` : 'prima email di una sequenza' }} />
                         <select className="cm-field cm-pick sq-from" value="" aria-label="Copia da un modello" onChange={e => { const t = templates.find(x => x.id === e.target.value); set({ subject: t.subject, body: t.body, attachments: t.attachments || [] }); }}>
                             <option value="" disabled>Copia da un modello…</option>
@@ -62,7 +62,7 @@ function StepCard({ step, before, index, last, open, templates, onOpen, onChange
     );
 }
 
-function Editor({ sequence, templates, running, onChange, onStart, onCopy, onDelete, onBack }) {
+function Editor({ sequence, templates, docs, running, onChange, onStart, onCopy, onDelete, onBack }) {
     const [openId, setOpenId] = useState(() => (sequence.steps.length === 1 && !sequence.steps[0].body ? sequence.steps[0].id : ''));
     const { steps } = sequence;
     const set = changes => onChange({ ...sequence, ...changes });
@@ -83,7 +83,7 @@ function Editor({ sequence, templates, running, onChange, onStart, onCopy, onDel
                 <button type="button" className="btn btn-primary" disabled={!!problem} title={problem} onClick={onStart}><Send size={15} /> Avvia</button>
             </div>
             {steps.map((s, i) => (
-                <StepCard key={s.id} step={s} before={steps[i - 1]} index={i} last={i === steps.length - 1} open={openId === s.id} templates={templates} onOpen={() => setOpenId(openId === s.id ? '' : s.id)}
+                <StepCard key={s.id} step={s} before={steps[i - 1]} index={i} last={i === steps.length - 1} open={openId === s.id} templates={templates} docs={docs} onOpen={() => setOpenId(openId === s.id ? '' : s.id)}
                     onChange={next => set({ steps: steps.map(x => (x.id === s.id ? next : x)) })} onMove={by => move(i, by)} onRemove={() => remove(i)} />
             ))}
             <button type="button" className="btn btn-secondary btn-sm sq-add" onClick={add}><Plus size={15} /> Aggiungi un&apos;email</button>
@@ -185,7 +185,7 @@ export default function MailSequences({ sequences, templates, settings, state, c
 
     if (view.name === 'edit' && current) {
         return (
-            <Editor key={current.id} sequence={current} templates={templates} running={active.some(r => r.sequenceId === current.id)}
+            <Editor key={current.id} sequence={current} templates={templates} docs={settings?.mailDocs} running={active.some(r => r.sequenceId === current.id)}
                 onChange={next => onChange(sequences.map(s => (s.id === next.id ? next : s)))} onBack={list} onStart={() => setView({ name: 'start', id: current.id, back: 'edit' })}
                 onCopy={() => put({ ...current, id: generateId(), name: `${current.name || 'Senza nome'} (copia)`, steps: current.steps.map(s => ({ ...s, id: generateId() })) })}
                 onDelete={() => { onChange(sequences.filter(s => s.id !== current.id)); list(); }}

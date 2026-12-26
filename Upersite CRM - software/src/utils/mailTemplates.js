@@ -139,6 +139,13 @@ const hasAccept = (text) => /\[accetta\]/i.test(text || '');
 // Email che ha senso solo se il cliente ha un preventivo: lo allega, o chiede di accettarlo
 export const asksQuote = (mail) => needsQuote(mail?.attachments) || hasAccept(mail?.body);
 
+export const MAIL_FILE_TYPES = '.pdf,.docx,.xlsx,.pptx,.odt,.ods,.txt,.csv,.zip,.jpg,.jpeg,.png,.gif,.webp,.heic,.svg,.mp4';
+
+export function withCurrentDoc(file, docs) {
+  const doc = file?.doc && Array.isArray(docs) ? docs.find(d => d.id === file.doc) : null;
+  return doc ? { ...file, name: doc.name, path: doc.path } : file;
+}
+
 export function withQuote(attachments, customer) {
   const file = needsQuote(attachments) ? customerQuote(customer) : null;
   if (!file) return attachments || [];
@@ -327,7 +334,7 @@ export function draftFrom({ customer, account, template, reply, previous, to }) 
     const subject = String(reply?.subject || '').trim();
     return {
         customerId: customer.id,
-        to: reply ? reply.replyTo || reply.from.address : to || String(customer.email || '').trim(),
+        to: to || (reply ? reply.replyTo || reply.from.address : String(customer.email || '').trim()),
         cc: template?.kind === 'followup' && previous ? previous.cc || '' : '',
         subject: reply ? (/^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.trim()) : fillTemplate(template?.subject, data),
         body: fillTemplate(template?.body, data),

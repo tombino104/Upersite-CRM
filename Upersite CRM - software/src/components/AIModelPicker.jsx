@@ -61,7 +61,6 @@ export default function AIModelPicker({ value, onChange, disabled = false }) {
       .catch(err => {
         if (err?.code === 'aborted') return;
         setModels(null);
-        setManual(true);
         setError(err.message);
       })
       .finally(() => setLoading(false));
@@ -78,6 +77,7 @@ export default function AIModelPicker({ value, onChange, disabled = false }) {
   const keyInfo = status?.providers?.[provider.id];
   const keyMissing = keyInfo && keyInfo.keyRequired && !keyInfo.hasKey;
 
+  const gone = !!value?.model && !!models && !models.some(m => m.id === value.model);
   const modelOptions = models ? [...models] : [];
   if (value?.model && !modelOptions.some(m => m.id === value.model)) {
     modelOptions.unshift({ id: value.model, label: `${value.model} (non trovato)` });
@@ -111,7 +111,11 @@ export default function AIModelPicker({ value, onChange, disabled = false }) {
           >
             {GEMINI_MODELS.map(m => <option key={m.id} value={m.id}>{m.label} ({m.badge})</option>)}
           </select>
-        ) : manual || !models ? (
+        ) : !manual && !models ? (
+          <select className="input ai-picker-model" value="" disabled aria-label="Modello">
+            <option value="">{loading ? 'Controllo i modelli…' : value?.model ? `${value.model} (non verificato)` : 'Modelli non disponibili'}</option>
+          </select>
+        ) : manual ? (
           <input
             className="input ai-picker-model"
             value={value?.model || ''}
@@ -149,7 +153,10 @@ export default function AIModelPicker({ value, onChange, disabled = false }) {
       <div className="ai-picker-meta">
         <span className={`ai-picker-badge ${provider.kind}`}>{provider.kind === 'local' ? 'locale' : 'cloud'}</span>
         {keyMissing && <span className="ai-picker-warn">Manca {keyInfo.keyEnv} nel file .env.local</span>}
-        {error && <span className="ai-picker-error">{error}</span>}
+        {!isGemini && !loading && models?.length === 0 && <span className="ai-picker-error">Collegato, ma non c&apos;è nessun modello: scaricane uno in {provider.label}</span>}
+        {!isGemini && !loading && models?.length > 0 && (gone ? <span className="ai-picker-error">«{value.model}» non c&apos;è più: scegline un altro</span> : <span className="ai-picker-ok">✓ {models.length} {models.length === 1 ? 'modello disponibile' : 'modelli disponibili'}</span>)}
+        {error && <span className="ai-picker-error" role="alert">{error}</span>}
+        {error && !manual && <button type="button" className="ai-picker-link" onClick={() => setManual(true)}>Scrivi il nome a mano</button>}
       </div>
 
       <style>{`
@@ -162,6 +169,8 @@ export default function AIModelPicker({ value, onChange, disabled = false }) {
         .ai-picker-badge { padding: 1px 8px; border-radius: 999px; font-weight: 600; }
         .ai-picker-badge.local { background: var(--success-bg); color: var(--success); }
         .ai-picker-badge.cloud { background: var(--primary-ghost); color: var(--primary); }
+        .ai-picker-ok { color: var(--success); }
+        .ai-picker-link { padding: 0; border: none; background: none; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer; }
         .ai-picker-warn { color: var(--danger); }
         .ai-picker-error { color: var(--danger); }
       `}</style>

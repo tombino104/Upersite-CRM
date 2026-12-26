@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Inbox, Clock, FileText, ListOrdered, Settings2, Plus } from 'lucide-react';
+import { X, Inbox, Clock, FileText, ListOrdered, Settings2, Plus, Paperclip } from 'lucide-react';
 import FRAME_CSS from './roiModalCss';
 import MAIL_CSS from './mailCss';
 import MailAccount from './MailAccount';
 import FieldText, { FieldButtons } from './FieldText';
 import MailEditor from './MailEditor';
+import MailDocs from './MailDocs';
 import MailInbox from './MailInbox';
 import MailSequences from './MailSequences';
 import { useMail, mailDate } from '../utils/mailClient';
@@ -53,7 +54,7 @@ function QueueTab({ state, customers, onOpenCustomer }) {
 
 const typeOf = t => (t.kind === 'brief' ? `brief:${t.packageId}` : t.kind);
 
-function TemplatesTab({ templates, onChange }) {
+function TemplatesTab({ templates, docs, onChange }) {
     const [selectedId, setSelectedId] = useState(templates[0]?.id || '');
     const [askDelete, setAskDelete] = useState(false);
     const target = useRef('body'); // campo in cui inserire i dati: l'ultimo toccato
@@ -115,7 +116,7 @@ function TemplatesTab({ templates, onChange }) {
                     <label className="cm-label" htmlFor="ml-subject">Oggetto</label>
                     <FieldText id="ml-subject" key={`s-${selected.id}`} single textRef={subjectInput} value={selected.subject} onFocus={() => { target.current = 'subject'; }} onChange={subject => set({ subject })} />
                     <label className="cm-label" htmlFor="ml-body">Testo</label>
-                    <MailEditor key={selected.id} id="ml-body" textRef={bodyInput} body={selected.body} files={selected.attachments || []} onFocus={() => { target.current = 'body'; }} onChange={set} ai={{ subject: selected.subject, about: `modello «${selected.name}», da mandare a più clienti` }} />
+                    <MailEditor key={selected.id} id="ml-body" textRef={bodyInput} body={selected.body} files={selected.attachments || []} docs={docs} onFocus={() => { target.current = 'body'; }} onChange={set} ai={{ subject: selected.subject, about: `modello «${selected.name}», da mandare a più clienti` }} />
                     <span className="cm-label">Dati che si riempiono da soli: scrivi <b className="ft-sample">[</b> nel testo, oppure tocca</span>
                     <FieldButtons onPick={insert} />
                     <div className="ml-actions">
@@ -132,7 +133,7 @@ function TemplatesTab({ templates, onChange }) {
     );
 }
 
-export default function MailModal({ initialTab = 'inbox', initialCustomer = null, initialAction = '', customers, settings, onChangeTemplates, onChangeSequences, onOpenCustomer, onUpdateCustomer, onAddCustomer, onCustomizeQuote, onClose }) {
+export default function MailModal({ initialTab = 'inbox', initialCustomer = null, initialAction = '', customers, settings, onChangeTemplates, onChangeSequences, onChangeDocs, onOpenCustomer, onUpdateCustomer, onAddCustomer, onCustomizeQuote, onClose }) {
     const [tab, setTab] = useState(initialTab);
     const [customerId, setCustomerId] = useState(initialCustomer);
     const [action, setAction] = useState(initialAction); // da fare una volta sola, aprendo la conversazione
@@ -141,6 +142,7 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
     const frame = useRef(null);
     const templates = useMemo(() => templatesOf(settings), [settings]);
     const sequences = useMemo(() => sequencesOf(settings), [settings]);
+    const docs = settings?.mailDocs || [];
 
     useEffect(() => {
         // In cattura: con la scheda del cliente aperta sotto, Esc chiude solo questa finestra
@@ -154,6 +156,7 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
         { id: 'queue', label: 'In corso', Icon: Clock },
         { id: 'sequences', label: 'Sequenze', Icon: ListOrdered },
         { id: 'templates', label: 'Modelli', Icon: FileText },
+        { id: 'docs', label: 'Documenti', Icon: Paperclip },
         { id: 'account', label: 'Casella', Icon: Settings2 },
     ];
     return (
@@ -179,7 +182,8 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
                             )}
                             {tab === 'queue' && <QueueTab state={state} customers={customers} onOpenCustomer={c => read(c.id)} />}
                             {tab === 'sequences' && <MailSequences settings={settings} onUpdateCustomer={onUpdateCustomer} onCustomizeQuote={onCustomizeQuote} sequences={sequences} templates={templates} state={state} customers={customers} onChange={onChangeSequences} onOpenCustomer={c => read(c.id)} onOpenAccount={() => setTab('account')} />}
-                            {tab === 'templates' && <TemplatesTab templates={templates} onChange={onChangeTemplates} />}
+                            {tab === 'templates' && <TemplatesTab templates={templates} docs={docs} onChange={onChangeTemplates} />}
+                            {tab === 'docs' && <MailDocs docs={docs} settings={settings} onChange={onChangeDocs} />}
                             {tab === 'account' && <MailAccount state={state} reload={reload} />}
                         </>
                     )}

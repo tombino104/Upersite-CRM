@@ -115,9 +115,9 @@ export default function QuickQuoteModal({ customers, initialCustomer = null, set
         } catch (e) { setError(e.message || String(e)); }
         setBusy(false);
     };
-    const customize = () => {
+    const customize = (three = false) => {
         const config = api && list > 0 ? api.quickQuote(input).config : null;
-        onCustomize({ ...(picked || {}), name: picked?.name || '', calcConfig: config ? { config, configName: null } : null });
+        onCustomize({ ...(picked || {}), name: picked?.name || '', calcConfig: config ? { config, configName: null } : null }, three);
     };
     const openFile = () => { const file = { name: done.file.name, path: done.file.storedPath }; viewMailFiles([file], file); };
 
@@ -140,6 +140,10 @@ export default function QuickQuoteModal({ customers, initialCustomer = null, set
                 ) : (
                     <div className="roi-body">
                         {work && <p className="qm-work">Nel calcolatore c&apos;è un preventivo non salvato. <button type="button" className="cm-link" onClick={onResume}>Riprendilo</button></p>}
+                        <div className="qq-choices qm-kind" role="group" aria-label="Quanti prezzi proponi">
+                            <button type="button" className="qq-choice on" aria-pressed="true"><b>Un prezzo</b><span>lo fai da qui</span></button>
+                            <button type="button" className="qq-choice" aria-pressed="false" disabled={busy} onClick={() => customize(true)}><b>Tre prezzi</b><span>il cliente sceglie</span></button>
+                        </div>
                         <label className="cm-label" htmlFor="qm-customer">Cliente</label>
                         {picked ? (
                             <div className="qm-picked"><b>{picked.name || 'Senza nome'}</b>{!picked.id && <span>nuovo</span>}{!initialCustomer && <button type="button" className="cm-link" disabled={busy} onClick={() => setPicked(null)}>Cambia</button>}</div>
@@ -166,7 +170,7 @@ export default function QuickQuoteModal({ customers, initialCustomer = null, set
                         {error && <div className="cm-error" role="alert">{error}</div>}
                         <div className="qm-go">
                             <button type="button" className="btn btn-primary" disabled={busy || !picked || !api || !(total > 0)} onClick={create}>{busy ? 'Creo il PDF…' : `Crea${total > 0 ? ` · ${money(total)}` : ''}`}</button>
-                            <button type="button" className="btn btn-secondary" disabled={busy} title="Funzioni, ore, tre offerte e tutto il resto" onClick={customize}>Personalizza</button>
+                            <button type="button" className="btn btn-secondary" disabled={busy} title="Funzioni, ore e tutto il resto" onClick={() => customize()}>Personalizza</button>
                         </div>
                         <label className="cm-check qm-start"><input type="checkbox" checked={startsHere} onChange={e => onStartsHere(e.target.checked)} /> Parti sempre da qui, non dal calcolatore completo</label>
                     </div>
@@ -183,6 +187,7 @@ const QM_CSS = `
 .qm .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .qm .btn:disabled { opacity: .45; cursor: not-allowed; }
 .qm .cm-label:first-child { margin-top: 0; }
+.qq-choices.qm-kind { display: grid; grid-template-columns: 1fr 1fr; margin-top: 0; }
 .qm-search { position: relative; }
 .qm-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); pointer-events: none; }
 .qm-search .cm-field { padding-left: 36px; }
