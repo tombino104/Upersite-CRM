@@ -18,11 +18,10 @@
 import crypto from 'crypto'
 import { buildMessage, newMessageId } from './mailMessage.js'
 import { createInbox } from './mailInbox.js'
-import { acceptedQuoteUpdates, chooseOffer } from '../src/utils/calcQuotes.js'
-import { acceptReply, acceptedQuote, offerNames, quoteIn, quoteToAccept } from './mailQuotes.js'
+import { isCompared, quoteIn, quoteReply, quoteToAccept } from '../src/utils/mailAccept.js'
 import { createSequences, laterTry } from './mailSequences.js'
 import { isInPipeline, stageOf, stageProbability } from '../src/utils/leads.js'
-import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, mailAddresses, MAX_CC, missingPhotos, unfilledFields, withCurrentDoc, withQuote, withQuoteDocs } from '../src/utils/mailTemplates.js'
+import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, mailAddresses, MAX_CC, missingPhotos, signRequest, unfilledFields, withCurrentDoc, withMailValues, withQuote, withQuoteDocs } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
 const UNDO_MS = 10 * 1000 // "Invia" aspetta qualche secondo: c'è il tempo di annullare
@@ -95,7 +94,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   const push = (message) => Promise.resolve(notify(message)).catch(() => {})
   const contacted = (customerId) => { try { onContact(customerId) } catch (e) { console.error(`[CRM] Scheda non aggiornata dopo un'email: ${e.message}`) } }
 
-  // ── Preventivi (mailQuotes.js) ──
+  // ── Preventivi ──
 
   const changeCard = (id, updates) => { try { updateCustomer(id, updates) } catch (e) { console.error(`[CRM] Scheda non aggiornata: ${e.message}`) } }
 
@@ -104,17 +103,6 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     const customer = findCustomer(item.customerId)
     if (!quoteIn(item, customer) || !isInPipeline(customer) || !['new', 'call'].includes(stageOf(customer))) return
     changeCard(customer.id, { leadStage: 'quote', leadProbability: stageProbability('quote'), leadUpdatedAt: iso(Date.now()) })
-  }
-
-  // Il cliente accetta: il suo preventivo risulta accettato, con l'email che lo dice
-  function quoteAccepted(customerId, message) {
-    const customer = findCustomer(customerId)
-    const accepted = acceptedQuote(message, customer, load().items)
-    if (!accepted) return false
-    const { file, offer, quoteId } = accepted
-    const chosen = offer >= 0 ? { ...customer, ...chooseOffer(customer, quoteId, offer) } : customer
-    changeCard(customer.id, { ...(offer >= 0 ? chooseOffer(customer, quoteId, offer) : {}), ...acceptedQuoteUpdates(chosen, file.id), files: customer.files.map(f => (f === file ? { ...f, quoteStatus: 'accepted', acceptedAt: message.date, acceptedMail: message.id } : f)) })
-    return true
   }
 
   // ── Posta ricevuta ──
@@ -139,20 +127,21 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     },
     onIncoming: (list, quiet) => {
       const people = new Map() // cliente → oggetto dell'ultima email
-      const accepted = new Set()
+      const answers = new Map()
       for (const { message, customerIds } of list) {
         for (const id of customerIds) {
           if (!message.auto) { stopFollowups(id, message); if (!quiet) contacted(id) }
-          if (quoteAccepted(id, message)) accepted.add(id)
+          const answer = quoteReply(message, findCustomer(id), load().items)
+          if (answer) answers.set(id, answer)
           if (message.unread) people.set(id, message)
         }
       }
       if (quiet || !people.size) return
-      const [id, message] = [...people].find(([who]) => accepted.has(who)) || [...people][0]
+      const [id, message] = [...people].find(([who]) => answers.has(who)) || [...people][0]
       const { unread } = attention()
       const who = findCustomer(id)?.name || message.from.address
       push({
-        title: accepted.has(id) ? `${who} ha accettato il preventivo` : people.size === 1 ? `Nuova email da ${who}` : `Nuove email da ${who} e altri ${people.size - 1}`,
+        title: answers.get(id)?.hasDocument ? `${who} ti ha mandato un documento: controlla la firma` : answers.has(id) ? `${who} accetta, ma manca la firma` : people.size === 1 ? `Nuova email da ${who}` : `Nuove email da ${who} e altri ${people.size - 1}`,
         body: [people.size === 1 ? message.subject || snippet(message.text) : '', unread > 1 ? `${unread} email da leggere` : ''].filter(Boolean).join('\n') || 'Apri il CRM per leggerla',
         tag: 'mail-new', url: people.size === 1 ? `/?email=${encodeURIComponent(id)}` : '/?email', badge: unread,
       })
@@ -182,7 +171,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     const lasted = lost ? (new Date(lostAt) - new Date(linkedAt)) / DAY_MS : 0
     const profile = readData()?.userProfile || {}
     const me = { name: fromName || profile.name || '', email: email || profile.email || '', phone: profile.phone || '', company: profile.company || '' }
-    return { me, clientId, email, lost, testApp: lasted > 6.5 && lasted < 8.5, fromName, signature, dailyLimit, moveToLabel, checkEvery, ready: isReady(), canRead: isReady() && canRead }
+    return withMailValues({ me, clientId, email, lost, testApp: lasted > 6.5 && lasted < 8.5, fromName, signature, dailyLimit, moveToLabel, checkEvery, ready: isReady(), canRead: isReady() && canRead }, readData()?.settings?.mailValues)
   }
 
   // Di un cliente: tutte le sue email. Senza cliente: l'elenco delle conversazioni, senza i testi.
@@ -601,7 +590,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       : previous?.to === item.to ? { id: previous.threadId, inReplyTo: previous.rfcId || previous.messageId, references: [] } : {}
     const quote = quoteToAccept(item, findCustomer(item.customerId))
     const message = buildMessage({
-      ...(quote ? { accept: { to: account.email, ...acceptReply(quote, offerNames(findCustomer(item.customerId), quote)) } } : {}),
+      ...(quote ? { accept: signRequest(isCompared(findCustomer(item.customerId), quote), readData()?.settings?.mailValues) } : {}),
       from: { name: account.fromName, address: account.email },
       to: item.to, cc: mailAddresses(item.cc).filter(a => a.toLowerCase() !== item.to.toLowerCase()), subject: item.subject, text: item.body, attachments: files, messageId,
       inReplyTo: thread.inReplyTo, references: thread.references,

@@ -39,7 +39,7 @@ export default function MailAssistant({ id, body, context, busy, onBusy, onChang
             const result = await generateText({ ...mailRequest({ edit, instruction: wish, body, wantsSubject, data, about, reply, previous }), purpose: 'mail', signal: controller.signal, relaxSafety: true });
             if (controller.signal.aborted) return;
             if (result.truncated) throw new Error('La risposta si è interrotta a metà: riprova, o scegli un altro modello nelle Impostazioni.');
-            const answer = readMailAnswer(result.text);
+            const answer = readMailAnswer(result.text, data);
             if (!answer.body) throw new Error('L\'AI non ha scritto niente: riprova.');
             if (!wantsSubject) answer.subject = '';
             const tokens = result.usage?.totalTokens ?? ((result.usage?.promptTokens || 0) + (result.usage?.outputTokens || 0));

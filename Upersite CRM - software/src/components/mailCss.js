@@ -312,12 +312,20 @@ const MAIL_CSS = `
   .ml-list button { flex-shrink: 0; white-space: nowrap; padding: 7px 11px; }
   .ml-list .btn { margin-top: 0; }
 }
-.mt-accept { display: inline-block; margin: 2px 0; padding: 8px 16px; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 600; font-size: .86rem; }
 .mb-cc { margin: 0 0 6px; font-size: .78rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 .cm-cc-ideas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .cm-cc-problem { margin: 4px 0 0; font-size: .78rem; color: var(--danger); }
 .mb-accepted { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--success); font-weight: 600; font-size: .86rem; }
 .mb-accepted .btn { margin-left: auto; }
+.mb-sign { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; font-size: .84rem; }
+.mv { display: grid; gap: 18px; margin-top: 10px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; }
+.mv h4 { margin: 0 0 8px; font-size: .86rem; }
+.mv .cm-label { margin-top: 10px; }
+.mv textarea { height: auto; min-height: 104px; max-height: none; }
+.mv-pack { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 6px 10px; max-width: 420px; align-items: center; }
+.mv-pack small { color: var(--text-secondary); font-size: .76rem; }
+.mv p { margin: 6px 0 0; font-size: .79rem; line-height: 1.5; color: var(--text-secondary); }
+.mv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .qq > b { font-size: .95rem; }
 .qq .btn { display: inline-flex; align-items: center; gap: 7px; }
 .qq .btn:disabled { opacity: .45; cursor: not-allowed; }

@@ -8,9 +8,10 @@ import MailEditor from './MailEditor';
 import MailDocs from './MailDocs';
 import MailInbox from './MailInbox';
 import MailSequences from './MailSequences';
+import MailValues from './MailValues';
 import { useMail, mailDate } from '../utils/mailClient';
 import { isOverlayOpen } from '../utils/fileViewer';
-import { DEFAULT_TEMPLATES, MAIL_PACKAGES, templatesOf } from '../utils/mailTemplates';
+import { DEFAULT_TEMPLATES, packagesOf, templatesOf, withMailValues } from '../utils/mailTemplates';
 import { sequencesOf } from '../utils/sequences';
 import { generateId } from '../utils/storage';
 
@@ -54,9 +55,10 @@ function QueueTab({ state, customers, onOpenCustomer }) {
 
 const typeOf = t => (t.kind === 'brief' ? `brief:${t.packageId}` : t.kind);
 
-function TemplatesTab({ templates, docs, onChange }) {
+function TemplatesTab({ templates, docs, account, values, onChange, onChangeValues, onReload }) {
     const [selectedId, setSelectedId] = useState(templates[0]?.id || '');
     const [askDelete, setAskDelete] = useState(false);
+    const [editing, setEditing] = useState(false);
     const target = useRef('body'); // campo in cui inserire i dati: l'ultimo toccato
     const subjectInput = useRef(null);
     const bodyInput = useRef(null);
@@ -107,7 +109,7 @@ function TemplatesTab({ templates, docs, onChange }) {
                         <div>
                             <label className="cm-label" style={{ marginTop: 0 }} htmlFor="ml-type">A cosa serve</label>
                             <select id="ml-type" className="cm-field" value={typeOf(selected)} onChange={e => { const [kind, packageId = ''] = e.target.value.split(':'); set({ kind, packageId }); }}>
-                                {Object.entries(MAIL_PACKAGES).map(([id, p]) => <option key={id} value={`brief:${id}`}>Brief {p.label}</option>)}
+                                {Object.entries(packagesOf(values)).map(([id, p]) => <option key={id} value={`brief:${id}`}>Brief {p.label}</option>)}
                                 <option value="followup">Sollecito</option>
                                 <option value="other">Altro</option>
                             </select>
@@ -117,8 +119,11 @@ function TemplatesTab({ templates, docs, onChange }) {
                     <FieldText id="ml-subject" key={`s-${selected.id}`} single textRef={subjectInput} value={selected.subject} onFocus={() => { target.current = 'subject'; }} onChange={subject => set({ subject })} />
                     <label className="cm-label" htmlFor="ml-body">Testo</label>
                     <MailEditor key={selected.id} id="ml-body" textRef={bodyInput} body={selected.body} files={selected.attachments || []} docs={docs} onFocus={() => { target.current = 'body'; }} onChange={set} ai={{ subject: selected.subject, about: `modello «${selected.name}», da mandare a più clienti` }} />
-                    <span className="cm-label">Dati che si riempiono da soli: scrivi <b className="ft-sample">[</b> nel testo, oppure tocca</span>
-                    <FieldButtons onPick={insert} />
+                    <div className="mv-head">
+                        <span className="cm-label">Dati che si riempiono da soli: scrivi <b className="ft-sample">[</b> nel testo, oppure tocca</span>
+                        <button type="button" className="cm-link" aria-expanded={editing} onClick={() => setEditing(e => !e)}>{editing ? 'Chiudi i valori' : 'Modifica i valori'}</button>
+                    </div>
+                    {editing ? <MailValues account={account} values={values} onChange={onChangeValues} onReload={onReload} /> : <FieldButtons onPick={insert} />}
                     <div className="ml-actions">
                         <button type="button" className="cm-link muted" onClick={() => {
                             if (!askDelete) { setAskDelete(true); return; }
@@ -138,7 +143,9 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
     const [customerId, setCustomerId] = useState(initialCustomer);
     const [action, setAction] = useState(initialAction); // da fare una volta sola, aprendo la conversazione
     const read = id => { setCustomerId(id); setTab('inbox'); };
-    const { state, error, reload } = useMail();
+    const { state: mail, error, reload } = useMail();
+    const values = settings?.mailValues;
+    const state = useMemo(() => mail && { ...mail, account: withMailValues(mail.account, values) }, [mail, values]);
     const frame = useRef(null);
     const templates = useMemo(() => templatesOf(settings), [settings]);
     const sequences = useMemo(() => sequencesOf(settings), [settings]);
@@ -182,7 +189,7 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
                             )}
                             {tab === 'queue' && <QueueTab state={state} customers={customers} onOpenCustomer={c => read(c.id)} />}
                             {tab === 'sequences' && <MailSequences settings={settings} onUpdateCustomer={onUpdateCustomer} onCustomizeQuote={onCustomizeQuote} sequences={sequences} templates={templates} state={state} customers={customers} onChange={onChangeSequences} onOpenCustomer={c => read(c.id)} onOpenAccount={() => setTab('account')} />}
-                            {tab === 'templates' && <TemplatesTab templates={templates} docs={docs} onChange={onChangeTemplates} />}
+                            {tab === 'templates' && <TemplatesTab templates={templates} docs={docs} account={mail.account} values={values} onChange={onChangeTemplates} onChangeValues={mailValues => onChangeDocs({ mailValues })} onReload={reload} />}
                             {tab === 'docs' && <MailDocs docs={docs} settings={settings} onChange={onChangeDocs} />}
                             {tab === 'account' && <MailAccount state={state} reload={reload} />}
                         </>

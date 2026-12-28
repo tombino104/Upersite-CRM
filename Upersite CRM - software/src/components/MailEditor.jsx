@@ -5,7 +5,7 @@ import FieldText from './FieldText';
 import MailText from './MailText';
 import MailAssistant from './MailAssistant';
 import { mailFileUrl, preparePhoto, uploadMailFile, viewMailFiles } from '../utils/mailClient';
-import { MAIL_FILE_TYPES, QUOTE_SLOT, asksQuote, photoToken, withCurrentDoc } from '../utils/mailTemplates';
+import { MAIL_FILE_TYPES, QUOTE_SLOT, photoToken, withCurrentDoc } from '../utils/mailTemplates';
 
 // Testo di un'email con foto e allegati: lo usano la scrittura delle email e i modelli.
 // Una foto sta nel testo come [foto 1]; si può incollare, trascinare o scegliere.
@@ -75,7 +75,7 @@ export default function MailEditor({ id, body, files, onChange, customerFiles = 
     const shown = others.map(f => withCurrentDoc(f, docs));
     const freeDocs = docs.filter(d => !files.some(f => f.doc === d.id));
     const isPlaced = f => body.toLowerCase().includes(photoToken(f.photo));
-    const canPreview = photos.length > 0 || asksQuote({ body });
+    const canPreview = photos.length > 0;
     const showPreview = preview && canPreview;
     const attach = file => onChange({ attachments: [...files, file] });
     const choices = [

@@ -9,6 +9,22 @@ export const MAIL_PACKAGES = {
   premium: { label: 'Premium', pages: 10 },
 };
 
+const written = (value) => String(value ?? '').trim();
+export const packagesOf = (values) => Object.fromEntries(Object.entries(MAIL_PACKAGES).map(([id, p]) => {
+  const own = values?.packages?.[id];
+  return [id, { label: written(own?.label) || p.label, pages: written(own?.pages) || p.pages }];
+}));
+
+export const SIGN_ONE = 'Per accettare, firma il preventivo e rimandamelo rispondendo a questa email. Va bene una scansione o una foto leggibile.';
+export const SIGN_THREE = 'Per accettare, segna nella scheda la proposta che preferisci, firmala e rimandamela rispondendo a questa email. Va bene una scansione o una foto leggibile.';
+export const signRequest = (compared, values) => (compared ? written(values?.signThree) || SIGN_THREE : written(values?.signOne) || SIGN_ONE);
+
+export function withMailValues(account, values) {
+  if (!account || !values) return account;
+  const me = account.me || {};
+  return { ...account, me: { ...me, values, company: written(values.company) || me.company, phone: written(values.phone) || me.phone } };
+}
+
 export const TEMPLATE_KINDS = [
   { id: 'brief', label: 'Brief di un pacchetto' },
   { id: 'followup', label: 'Sollecito' },
@@ -55,11 +71,10 @@ export const MAIL_FIELDS = [
   { id: 'telefono', group: 'Cliente', label: 'Telefono', where: CARD, value: ({ customer }) => customer.phone },
   { id: 'indirizzo', group: 'Cliente', label: 'Indirizzo', where: CARD, value: ({ customer }) => customer.address },
   { id: 'sito', group: 'Cliente', label: 'Sito', where: CARD, value: ({ customer }) => customer.website },
-  { id: 'nome-pacchetto', group: 'Lavoro', label: 'Nome del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId, customer }) => MAIL_PACKAGES[packageId || customer.packageType]?.label },
-  { id: 'pagine', group: 'Lavoro', label: 'Pagine del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId, customer }) => MAIL_PACKAGES[packageId || customer.packageType]?.pages },
+  { id: 'nome-pacchetto', group: 'Lavoro', label: 'Nome del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId, customer, me }) => packagesOf(me?.values)[packageId || customer.packageType]?.label },
+  { id: 'pagine', group: 'Lavoro', label: 'Pagine del pacchetto', where: 'scegliendo il pacchetto', value: ({ packageId, customer, me }) => packagesOf(me?.values)[packageId || customer.packageType]?.pages },
   { id: 'prezzo', group: 'Lavoro', label: 'Importo del preventivo', where: 'in Pagamenti (importo del preventivo)', value: ({ customer }) => euro(customer.quoteAmount) },
-  // Non si riempie: nell'email diventa un pulsante
-  { id: 'accetta', group: 'Lavoro', label: 'Pulsante «Accetto il preventivo»', where: '', button: true, value: () => '' },
+  { id: 'accetta', group: 'Lavoro', label: 'Come si accetta: preventivo firmato', where: 'con un preventivo nella scheda', quote: true, value: ({ customer, me }) => (customerQuote(customer) ? signRequest(!!comparedQuote(customer), me?.values) : '') },
   { id: 'confronto', group: 'Lavoro', label: 'I tre prezzi della scheda confronto', where: 'con un preventivo a tre prezzi', value: ({ customer }) => comparedPrices(customer) },
   { id: 'prossima-rata', group: 'Pagamenti', label: 'Importo della prossima rata', where: PAYMENTS, value: ({ customer }) => euro(nextInstallment(customer)?.amount) },
   { id: 'scadenza-rata', group: 'Pagamenti', label: 'Scadenza della prossima rata', where: PAYMENTS, value: ({ customer }) => { const day = nextInstallment(customer)?.dueDate; return /^\d{4}-\d{2}-\d{2}/.test(day || '') ? longDate(new Date(`${day.slice(0, 10)}T12:00`)) : ''; } },
@@ -132,9 +147,13 @@ export const onlyQuoteFile = (customer, fileId) => (
   (customer.files || []).some(f => f.id === fileId) ? { ...customer, files: customer.files.filter(f => !f.isQuote || f.id === fileId) } : customer
 );
 
-// Pulsante "Accetto il preventivo" dentro il testo: [accetta]
 export const ACCEPT_TOKEN = /\[accetta\]/gi;
-export const ACCEPT_LABEL = 'Accetto il preventivo';
+const OLD_ACCEPT = [
+  /(?:Se va bene così, puoi accettarlo da qui|Per scegliere premi quella che preferisci):\s*\[accetta\]/gi,
+  /^.*(?:clicc|prem[ei]|puls|botton).*\[accetta\].*$/gim,
+  /^.*\[accetta\].*(?:clicc|prem[ei]|puls|botton).*$/gim,
+];
+export const plainAccept = (text) => OLD_ACCEPT.reduce((found, old) => found.replace(old, '[accetta]'), String(text || ''));
 const hasAccept = (text) => /\[accetta\]/i.test(text || '');
 // Email che ha senso solo se il cliente ha un preventivo: lo allega, o chiede di accettarlo
 export const asksQuote = (mail) => needsQuote(mail?.attachments) || hasAccept(mail?.body);
@@ -169,11 +188,11 @@ const valueOfField = (field, data) => {
 export const fieldValue = (field, data) => valueOfField(field, data);
 
 // Mette i dati al posto dei campi. Quelli che mancano restano scritti, così si vede cosa completare.
-export const fillTemplate = (text, data) => String(text || '').replace(TOKEN, (match, name) => valueOfField(FIELD_BY_ID[normalize(name)], data) || match);
+export const fillTemplate = (text, data) => plainAccept(text).replace(TOKEN, (match, name) => valueOfField(FIELD_BY_ID[normalize(name)], data) || match);
 
 // Email delle sequenze: i dati del cliente si mettono all'avvio, [oggi], [domani]… solo quando l'email parte
 const isDate = (name) => FIELD_BY_ID[normalize(name)]?.group === 'Date';
-export const fillAllButDates = (text, data) => String(text || '').replace(TOKEN, (match, name) => (isDate(name) ? match : valueOfField(FIELD_BY_ID[normalize(name)], data) || match));
+export const fillAllButDates = (text, data) => plainAccept(text).replace(TOKEN, (match, name) => (isDate(name) ? match : valueOfField(FIELD_BY_ID[normalize(name)], data) || match));
 export const fillDates = (text, when) => String(text || '').replace(TOKEN, (match, name) => (isDate(name) ? valueOfField(FIELD_BY_ID[normalize(name)], { when }) : match));
 
 // Testo diviso per colorarlo: { text }, { text, field: true, known } e, se richiesto, { mark: true } in una posizione
@@ -202,7 +221,7 @@ export function unfilledFields(...texts) {
   for (const text of texts) {
     for (const [match, name] of String(text || '').matchAll(TOKEN)) {
       const id = normalize(name);
-      if (/^foto-\d{1,2}$/.test(id) || FIELD_BY_ID[id]?.button) continue; // le foto si controllano con missingPhotos
+      if (/^foto-\d{1,2}$/.test(id) || FIELD_BY_ID[id]?.quote) continue; // le foto si controllano con missingPhotos
       if (!found.has(id)) found.set(id, { id, token: match, where: FIELD_BY_ID[id]?.where || '' });
     }
   }
@@ -250,7 +269,7 @@ export const QUOTE_TEMPLATE = {
   subject: 'Il preventivo per il tuo sito',
   body: `Ciao [nome],
 
-ti allego il preventivo per il tuo sito. Se va bene così, puoi accettarlo da qui:
+ti allego il preventivo per il tuo sito.
 
 [accetta]
 
@@ -269,8 +288,6 @@ export const COMPARE_TEMPLATE = {
 ti allego la scheda confronto con le tre proposte per il tuo sito:
 
 [confronto]
-
-Per scegliere premi quella che preferisci:
 
 [accetta]
 
@@ -333,7 +350,22 @@ export function quoteTemplateFor(customer, templates) {
   return templates.find(t => needsQuote(t.attachments) && t.id !== COMPARE_TEMPLATE.id) || QUOTE_TEMPLATE;
 }
 
-export const templatesOf = (settings) => (Array.isArray(settings?.mailTemplates) ? settings.mailTemplates : DEFAULT_TEMPLATES);
+export const SIGN_TEMPLATE = {
+  id: '', name: 'Chiedi la firma', kind: 'other', packageId: '', subject: 'Il preventivo da firmare',
+  body: `Ciao [nome],
+
+grazie! Per partire mi manca solo il documento firmato.
+
+[accetta]
+
+A presto,
+[firma]`,
+  attachments: [],
+};
+
+const withPlainAccept = (entry) => { const body = plainAccept(entry.body); return body === (entry.body || '') ? entry : { ...entry, body }; };
+export const plainAcceptIn = (list) => (list.some(e => withPlainAccept(e) !== e) ? list.map(withPlainAccept) : list);
+export const templatesOf = (settings) => (Array.isArray(settings?.mailTemplates) ? plainAcceptIn(settings.mailTemplates) : DEFAULT_TEMPLATES);
 
 // ── Preparare un'email ──
 

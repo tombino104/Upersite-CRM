@@ -9,7 +9,7 @@
   Si installa con Docker sul tuo server e si usa dal browser. I dati restano tuoi, cifrati sul tuo disco.
 </p>
 
-**Versione:** 2.30.1-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
+**Versione:** 2.31.0-stable · [Cronologia](Versioning.txt) · [Guida all'uso](Upersite%20CRM%20-%20software/Guida_UpersiteCRM.md)
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="Pipeline dei clienti in vista Kanban, con statistiche e rate scadute" width="900">
@@ -39,7 +39,7 @@
 - **Clienti** in vista Kanban (Prospect → In lavorazione → Completato → Sospeso), lista e tabella, con tag, logo e ricerca
 - **Pipeline prospect** con fasi, valore pesato e prossime azioni, più l'archivio dei clienti
 - **Posta con i clienti** a tutto schermo, dal tuo Gmail (accesso con Google): una conversazione per cliente, risposte, foto e allegati, modelli con i dati della scheda (suggeriti mentre scrivi), brief per pacchetto, invio programmato con l'ora del server e solleciti che si fermano se il cliente risponde. In Gmail le email dei clienti finiscono sotto l'etichetta "CRM"
-- **Preventivo in pochi clic**: scegli il pacchetto, il PDF nasce dal calcolatore e l'email è pronta con l'allegato; si può mettere anche in modelli e sequenze, che non partono se manca; il cliente lo accetta con un pulsante e la trattativa si aggiorna da sola
+- **Preventivo in pochi clic**: scegli il pacchetto, il PDF nasce dal calcolatore e l'email è pronta con l'allegato; si può mettere anche in modelli e sequenze, che non partono se manca; il cliente lo rimanda firmato e lo segni accettato con un clic
 - **Assistente AI per le email** (facoltativo): scrive, risponde e corregge usando i campi tra parentesi quadre al posto dei dati della scheda, senza ricevere le email dei clienti, con poche centinaia di token a richiesta
 - **Sequenze di email**: più email già pronte che partono da sole a distanza di giorni, su uno o più clienti, e si fermano se il cliente risponde
 - **Avvisi di posta**: il server controlla ogni quanto vuoi tu e manda una notifica con il numero di email da leggere, solo per i clienti nel CRM
@@ -229,8 +229,8 @@ Formato `Major.Minor.Patch-stato` (`alpha`, `beta`, `stable`). Quando cambi vers
 Per pubblicare l'immagine Docker:
 
 ```bash
-git tag v2.30.1-stable
-git push origin v2.30.1-stable
+git tag v2.31.0-stable
+git push origin v2.31.0-stable
 ```
 
-Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.30.1-stable`, `2.30.1-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.
+Il workflow `.github/workflows/docker-image.yml` costruisce l'immagine per amd64 e arm64 e la pubblica su `ghcr.io/tombino104/upersite-crm` con i tag `v2.31.0-stable`, `2.31.0-stable` e `latest`. Dopo la prima pubblicazione controlla su GitHub (Packages) che il pacchetto sia pubblico.

@@ -7,8 +7,9 @@ import MailText from './MailText';
 import QuickQuote from './QuickQuote';
 import { SequenceRun, SequenceStart } from './SequenceParts';
 import { gmailUrl, mailCall, mailDate, notifyMailChanged, statusText, useMail, useMailSync } from '../utils/mailClient';
-import { asksQuote, customerQuote, draftFrom, isMailAddress, needsQuote, onlyQuoteFile, quoteTemplateFor, templatesOf } from '../utils/mailTemplates';
+import { asksQuote, customerQuote, draftFrom, isMailAddress, needsQuote, onlyQuoteFile, quoteTemplateFor, SIGN_TEMPLATE, templatesOf, withMailValues } from '../utils/mailTemplates';
 import { isInPipeline, wonUpdates } from '../utils/leads';
+import { quoteReply, signedUpdates } from '../utils/mailAccept';
 import { runsOf, sequenceProblem, sequencesOf } from '../utils/sequences';
 
 // Conversazione con un cliente e risposta: la usano la finestra Email e la scheda del cliente (`embedded`).
@@ -17,13 +18,14 @@ const EDITABLE = ['held', 'failed', 'stopped'];
 
 // ── Un'email della conversazione ──
 
-function Bubble({ entry, tz, email, customer, run, onEdit, onAddAddress, onWon }) {
+function Bubble({ entry, tz, email, customer, items, busy, run, onEdit, onAddAddress, onWon, onSigned, onAskSign }) {
     const received = entry.source === 'gmail';
     const incoming = received && entry.dir === 'in';
     const waiting = !received && entry.status !== 'sent';
     const bad = entry.failed || entry.bounced || ['held', 'failed', 'uncertain'].includes(entry.status);
     const when = received ? mailDate(entry.date, tz) : waiting || entry.bounced ? statusText(entry, tz) : mailDate(entry.sentAt, tz);
     const accepted = incoming && (customer.files || []).some(f => f.acceptedMail === entry.id && f.quoteStatus === 'accepted');
+    const answer = incoming && !accepted ? quoteReply(entry, customer, items) : null;
     const mine = String(email || '').toLowerCase();
     const alsoTo = incoming ? (entry.to || []).filter(a => a !== mine) : [];
     const others = incoming ? alsoTo.length > 0 && `Anche a ${alsoTo.join(', ')}` : [received ? (entry.to || []).join(', ') : entry.to, !received && entry.cc && `CC ${entry.cc}`].filter(Boolean).join(' · ').replace(/^(?=.)/, 'A ');
@@ -41,6 +43,13 @@ function Bubble({ entry, tz, email, customer, run, onEdit, onAddAddress, onWon }
             <MailText text={received ? entry.text : entry.body} quoted={entry.quoted} files={received ? entry.files : entry.attachments} gmail={{ email, threadId: entry.threadId }} />
             {accepted && (
                 <p className="mb-accepted"><CircleCheck size={15} aria-hidden="true" /> Preventivo accettato{isInPipeline(customer) && <button type="button" className="btn btn-primary btn-sm" onClick={onWon}>Segna come vinto</button>}</p>
+            )}
+            {answer && (
+                <div className="mb-sign">
+                    <span>{answer.hasDocument ? `È il preventivo firmato?${answer.offers.length ? ' Scegli quale proposta ha segnato.' : ''}` : 'Dice che accetta, ma manca il documento firmato.'}</span>
+                    {answer.hasDocument ? (answer.offers.length ? answer.offers : ['Sì, è firmato']).map((name, i) => <button key={i} type="button" className="btn btn-secondary btn-sm" onClick={() => onSigned(answer, answer.offers.length ? i : -1, entry)}>{name}</button>)
+                        : <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => onAskSign(entry)}>Chiedi la firma</button>}
+                </div>
             )}
             {entry.error && <p className="mb-error">{entry.error}{entry.retryAt ? ` Riprovo ${mailDate(entry.retryAt, tz)}.` : ''}</p>}
             {stranger && (
@@ -85,7 +94,9 @@ const suggestionName = template => (template.kind === 'followup' ? 'Prepara un s
 
 // action: 'quote' = apre subito l'email con il preventivo (dal calcolatore) · onCustomizeQuote(cliente): apre il calcolatore vero
 export default function MailConversation({ customer, settings, embedded = false, action = '', onActionDone, onBack, onOpenCustomer, onOpenAccount, onUpdateCustomer, onCustomizeQuote }) {
-    const { state, error, reload } = useMail(customer.id);
+    const { state: mail, error, reload } = useMail(customer.id);
+    const values = settings?.mailValues;
+    const state = useMemo(() => mail && { ...mail, account: withMailValues(mail.account, values) }, [mail, values]);
     const [open, setOpen] = useState(null); // bozza aperta: { id, sendAt } · null = la più recente · { id: '' } = nessuna
     const [actionError, setActionError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -244,7 +255,8 @@ export default function MailConversation({ customer, settings, embedded = false,
                         {[...visible, ...waitingDrafts.map(d => ({ ...d, showSubject: true }))].map(e => (e.kind === 'reply' ? (
                             <p key={e.id} className="mb-mark"><MessageCircleReply size={14} aria-hidden="true" /> Ha risposto, {mailDate(e.createdAt, state.tz)} <ConfirmLink label="Togli" confirm="Togli davvero" onConfirm={() => run('reply/undo', { id: e.id })} /></p>
                         ) : (
-                            <Bubble key={e.id} entry={e} tz={state.tz} email={state.account.email} customer={customer} run={run} onEdit={edit} onWon={() => onUpdateCustomer(customer.id, wonUpdates())}
+                            <Bubble key={e.id} entry={e} tz={state.tz} email={state.account.email} customer={customer} items={state.items} busy={busy} run={run} onEdit={edit}
+                                onSigned={(answer, offer, message) => onUpdateCustomer(customer.id, signedUpdates(customer, answer, offer, message))} onAskSign={message => create(SIGN_TEMPLATE, message)} onWon={() => onUpdateCustomer(customer.id, wonUpdates())}
                                 onAddAddress={address => onUpdateCustomer(customer.id, known.length ? { extraEmails: [...(customer.extraEmails || []).filter(Boolean), address] } : { email: address })} />
                         )))}
                     </>

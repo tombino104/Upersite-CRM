@@ -132,8 +132,8 @@ Come i popcorn al cinema: la seconda costa poco meno della terza ma ha molto men
 
 **Scheda confronto**
 - È il documento per il cliente: i tre prezzi affiancati, con le funzioni di ognuno e nessuna frase. C'è in PDF, Word ed Excel.
-- Nella scheda del cliente, **Configurazione**, i tre prezzi stanno in un riquadro solo. Lì trovi **Vedi** e **Invia per email**: l'email si prepara da sola con i tre prezzi e un pulsante per ognuno. La controlli e la mandi tu.
-- Quando il cliente ne sceglie uno, il CRM segna il preventivo accettato e l'importo segue la sua scelta.
+- Nella scheda del cliente, **Configurazione**, i tre prezzi stanno in un riquadro solo. Lì trovi **Vedi** e **Invia per email**: l'email si prepara da sola con i tre prezzi e la richiesta di rimandarla firmata. La controlli e la mandi tu.
+- Quando arriva la scheda firmata, sotto l'email scegli la proposta segnata: il CRM la segna accettata e l'importo la segue.
 - Nel **pacchetto completo** (Altro) ci sono la scheda confronto, un PDF per ogni prezzo, il riepilogo per te e il file per riaprire tutto.
 - Clicca un prezzo per vederne le voci; **Apri nel calcolatore** apre proprio quello. Se il cliente sceglie a voce, usa **Usa come principale**. Fino ad allora vale la terza.
 
@@ -259,9 +259,9 @@ L'icona con le stelline sotto il testo c'è nelle email, nei modelli e nelle seq
 
 Prezzi, voci e PDF sono quelli del calcolatore. Il preventivo finisce anche nella scheda del cliente, con importo e pacchetto. Per aggiungere funzioni premi **Personalizza nel calcolatore**: quando hai finito, **Aggiungi al cliente** e poi **Scrivi l'email**.
 
-- **Accettazione:** nell'email c'è il pulsante **Accetto il preventivo**. Al cliente si apre una risposta già scritta e gli basta inviarla; vale anche se risponde a mano «Accetto». Il CRM ti avvisa, segna il preventivo come accettato e ti propone **Segna come vinto**. Se scrive «Accetto, ma…» decidi tu.
+- **Accettazione:** l'email chiede al cliente di rimandare il preventivo firmato. Quando ti arriva un documento, sotto la sua email premi **Sì, è firmato**: il preventivo risulta accettato e compare **Segna come vinto**. Se scrive solo «Accetto», premi **Chiedi la firma** e la risposta è già pronta.
 - **Trattativa:** quando l'email parte, un prospect passa da solo a **Preventivo inviato**. Se era già più avanti non cambia.
-- **Nei tuoi modelli** il pulsante si mette scrivendo **[accetta]**.
+- **Nei tuoi modelli** quella richiesta si mette scrivendo **[accetta]**. La frase si cambia in **Modelli → Modifica i valori**.
 - **Se c'è già un preventivo** puoi mandare quello, con **Usa questo**, o crearne uno nuovo.
 - **Nei modelli e nelle sequenze** la graffetta, con **Il preventivo del cliente**, allega l'ultimo preventivo di ogni cliente, esclusi quelli rifiutati. Se manca, l'email non parte e il CRM ti propone di crearlo.
 
@@ -292,6 +292,8 @@ In **Email → Documenti** carichi privacy policy, contratti e listini. Li alleg
 
 ### Modelli
 In **Email → Modelli** scrivi i tuoi testi. I dati tra parentesi quadre, come **[nome]** o **[prossima-rata]**, si riempiono da soli: scrivi **[** e il CRM te li suggerisce. In verde quelli che si riempiono, in arancione quelli che mancano o non esistono. A ogni modello puoi aggiungere foto e allegati.
+
+**Modifica i valori**, sotto il testo, cambia quello che i campi scrivono: nomi e pagine dei pacchetti, la frase di **[accetta]**, i tuoi dati e la firma. I dati del cliente si cambiano nella sua scheda.
 `,
     },
     {

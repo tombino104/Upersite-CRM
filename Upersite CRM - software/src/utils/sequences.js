@@ -3,7 +3,7 @@
 // days: giorni dopo l'email precedente (per la prima: dopo l'avvio, 0 = subito) · subject vuoto: risponde all'email precedente
 // Le email vere le crea e le manda il server (server/mailSequences.js).
 import { generateId } from './ids';
-import { QUOTE_TEMPLATE, asksQuote, clockAfterDays, customerQuote, fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields, withQuote } from './mailTemplates';
+import { QUOTE_TEMPLATE, plainAcceptIn, asksQuote, clockAfterDays, customerQuote, fillAllButDates, fillDates, isMailAddress, missingPhotos, unfilledFields, withQuote } from './mailTemplates';
 
 const step = (id, days, subject, body) => ({ id, days, subject, body, attachments: [] });
 
@@ -46,7 +46,7 @@ A presto,
             { ...step('send-quote-1', 0, QUOTE_TEMPLATE.subject, QUOTE_TEMPLATE.body), attachments: QUOTE_TEMPLATE.attachments },
             step('send-quote-2', 3, '', `Ciao [nome],
 
-hai avuto modo di guardare il preventivo? Se va bene così, puoi accettarlo da qui:
+hai avuto modo di guardare il preventivo?
 
 [accetta]
 
@@ -114,7 +114,7 @@ Grazie,
     },
 ];
 
-export const sequencesOf = (settings) => (Array.isArray(settings?.mailSequences) ? settings.mailSequences : DEFAULT_SEQUENCES);
+export const sequencesOf = (settings) => (Array.isArray(settings?.mailSequences) ? settings.mailSequences.map(s => { const steps = plainAcceptIn(s.steps || []); return steps === s.steps ? s : { ...s, steps }; }) : DEFAULT_SEQUENCES);
 export const newStep = (days) => step(generateId(), days, '', '');
 export const newSequence = () => ({ id: generateId(), name: '', time: '09:00', stopOnReply: true, steps: [newStep(0)] });
 
