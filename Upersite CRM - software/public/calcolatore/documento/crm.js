@@ -125,6 +125,8 @@
   }
 
   let partenza = null;
+  let conto = null;
+  let modelloMio = null;
   let avvisa = null;
   let tempo;
   let toccato = false;
@@ -135,9 +137,23 @@
     return d ? { cliente: nomeCliente(partenza.cliente), modifiche: d } : null;
   }
 
-  async function apri({ config, totali, documento, modello, cambiato }) {
+  function allineaPrezzi() {
+    if (!conto) return;
+    const mio = blocco('prezzo'), suo = blocco('prezzo', partenza);
+    const diverso = (a, b) => centesimi(a) !== centesimi(b) ? centesimi(a) / 100 : null;
+    const voluti = partenza.tipo === 'confronto'
+      ? suo.offerte.map(o => { const m = mio.offerte.find(x => x.chiave === o.chiave); return m ? diverso(m.prezzo, o.prezzo) : null; })
+      : [diverso(mio.finale, suo.finale)];
+    if (voluti.every(v => v === null)) return;
+    const mie = confronta(partenza, ferma(copia(stato), partenza));
+    partenza = genera({ ...conto(voluti), modello: modelloMio });
+    stato = ferma(aggiorna(applica(copia(partenza), mie)), partenza);
+  }
+
+  async function apri({ config, totali, documento, modello, cambiato, prezzi }) {
     await caratteri;
-    avvisa = null;
+    avvisa = conto = null;
+    modelloMio = modello;
     toccato = false;
     clearTimeout(tempo);
     partenza = genera({ config, totali, modello });
@@ -145,8 +161,9 @@
     stato = ferma(aggiorna(applica(copia(partenza), mie)), partenza);
     storia = [];
     ultimo = JSON.stringify(stato);
-    aperto = -1;
-    stileDi = seguito = '';
+    aperto = vistaPrima = -1;
+    altoElenco = 0;
+    stileDi = seguito = meta = '';
     scritteAperte.clear();
     clearTimeout(attesa);
     pannello();
@@ -155,9 +172,11 @@
     $('#pannello').scrollTop = $('#foglio').scrollTop = 0;
     vista(false);
     avvisa = cambiato || null;
+    conto = prezzi || null;
   }
 
   registra = function (stacca) {
+    allineaPrezzi();
     ferma(stato, partenza);
     const ora = JSON.stringify(stato);
     if (ora === ultimo) return;
@@ -171,6 +190,7 @@
   annulla = window.preventivo.annulla = function () {
     if (!storia.length) return;
     stato = JSON.parse(storia.pop());
+    allineaPrezzi();
     ultimo = JSON.stringify(stato);
     if (typeof aperto === 'number' && aperto >= stato.blocchi.length) aperto = -1;
     stileDi = '';
@@ -196,19 +216,30 @@
     pannelloVero();
     const radice = $('#pannello');
     if (!partenza) { radice.replaceChildren(); return; }
-    radice.querySelector('h1').textContent = 'Testi e stile';
+    const togli = q => radice.querySelectorAll(q).forEach(e => { (e.closest('.campo') || e.closest('.spunta') || e).remove(); });
+    togli('[data-p="aspetto.font"]');
+    if (aperto !== -1) { soloPrezzi(radice, togli); return; }
+    radice.querySelector('h1').textContent = stato.tipo === 'confronto' ? 'Scheda confronto' : 'Preventivo';
     const tipo = radice.querySelector('#tipo');
     if (stato.tipo === 'confronto') tipo.closest('.campo').remove();
     else tipo.querySelector('[value=confronto]').remove();
     radice.querySelector('.azioni').innerHTML = `<button type="button" class="tasto primario" id="crm-pdf">Scarica il PDF</button><button type="button" class="tasto" id="usa-sempre">Usa per i prossimi</button><button type="button" class="tasto" id="togli-mie" ${confronta(partenza, stato) ? '' : 'disabled'}>Togli modifiche</button>`;
-    const togli = q => radice.querySelectorAll(q).forEach(e => { (e.closest('.campo') || e.closest('.spunta') || e).remove(); });
-    const prezzo = via('prezzo');
-    togli(`[data-p="${prezzo}.finale"], [data-p="${prezzo}.sconto"], [data-p="${prezzo}.iva"], [data-p="${prezzo}.dettagli"], [data-p^="${prezzo}.voci."][data-p$=".prezzo"], [data-p^="${prezzo}.offerte."][data-p$=".prezzo"], [data-listino="${prezzo}.voci"], [data-piu="${prezzo}.offerte"], [data-p="aspetto.font"]`);
-    radice.querySelectorAll(`[data-togli^="${prezzo}.offerte."], [data-ordina^="${prezzo}.offerte."]`).forEach(e => e.closest('.comandi')?.remove());
     radice.querySelector('[data-apri=catalogo]')?.closest('.blocco').remove();
-    const corpo = radice.querySelector(`[data-apri="${prezzo.split('.')[1]}"]`)?.closest('.blocco').querySelector('.corpo');
-    if (corpo) corpo.insertAdjacentHTML('afterbegin', '<p class="nel-calcolatore">Prezzo, sconto e IVA si cambiano nel calcolatore.</p>');
   };
+  function soloPrezzi(radice, togli) {
+    const prezzo = via('prezzo');
+    if (aperto !== +prezzo.split('.')[1]) return;
+    togli(`[data-p="${prezzo}.sconto"], [data-p="${prezzo}.iva"], [data-p="${prezzo}.dettagli"], [data-p^="${prezzo}.voci."][data-p$=".prezzo"], [data-listino="${prezzo}.voci"], [data-piu="${prezzo}.offerte"]`);
+    if (!S(blocco('prezzo').sconto)) togli(`[data-p="${prezzo}.nomeSconto"]`);
+    radice.querySelectorAll(`[data-togli^="${prezzo}.offerte."], [data-ordina^="${prezzo}.offerte."]`).forEach(e => e.closest('.comandi')?.remove());
+    const iva = S(blocco('prezzo').iva) ? ', IVA compresa' : '';
+    radice.querySelectorAll(`[data-p="${prezzo}.finale"], [data-p^="${prezzo}.offerte."][data-p$=".prezzo"]`).forEach(e => { e.closest('.campo').querySelector('label').textContent = 'Prezzo finale' + iva; });
+    radice.querySelector('.corpo').insertAdjacentHTML('afterbegin', '<p class="nel-calcolatore">Se cambi un prezzo qui, cambia anche nel calcolatore. Se lo svuoti torna quello calcolato. Sconto e IVA si cambiano nel calcolatore.</p>');
+  }
+  $('#pannello').addEventListener('change', e => {
+    const p = e.target.dataset.p || '';
+    if (partenza && p.startsWith(via('prezzo')) && /\.(finale|prezzo)$/.test(p)) e.target.value = leggi(p);
+  });
 
   $('#pannello').addEventListener('click', async e => {
     const t = e.target.closest('button');
@@ -253,6 +284,7 @@
       if (b.tipo === 'prezzo') ['offerte', 'righe', 'voci', 'finale', 'sconto', 'nomeSconto', 'iva'].forEach(k => { b[k] = copia(suo[k]); });
       if (b.tipo === 'revisioni') { b.round = suo.round; b.extra = suo.extra; }
       if (b.tipo === 'pagamento') { b.rate = copia(suo.rate); b.testo = suo.testo; }
+      if (b.tipo === 'rate') { spegniRate(n, b); b.rate.forEach(r => { r.quota = ''; }); }
     });
     return confronta(base, n) || VUOTO;
   }
@@ -288,6 +320,7 @@
     cambia.textContent = foglio ? 'Torna ai testi' : 'Vedi il foglio';
     scrollTo(0, 0);
   };
+  $('#foglio').addEventListener('click', () => { if (document.body.classList.contains('vede-foglio')) vista(false); }, true);
   cambia.addEventListener('click', () => vista(!document.body.classList.contains('vede-foglio')));
   document.body.append(cambia);
   vista(false);

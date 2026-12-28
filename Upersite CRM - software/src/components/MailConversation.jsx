@@ -170,7 +170,7 @@ export default function MailConversation({ customer, settings, embedded = false,
         if (template?.packageId && !who.packageType) onUpdateCustomer(customer.id, { packageType: template.packageId });
         const followup = template?.kind === 'followup';
         const waitingFor = asksQuote(template) ? drafts.find(d => isMailAddress(d.to) && !known.some(a => a.toLowerCase() === d.to.toLowerCase()) && (asksQuote(d) || needsQuote(d.attachments)))?.to : '';
-        run('draft', draftFrom({ customer: who, account: state.account, template, reply: followup ? null : reply, previous: lastSent, to: waitingFor }), created => edit(created.id));
+        run('draft', draftFrom({ customer: who, account: state.account, template, reply: followup ? null : reply, previous: lastSent, to: waitingFor, docs: settings?.mailDocs }), created => edit(created.id));
     };
     const previous = current?.afterId ? (state?.items || []).find(i => i.id === current.afterId) : null;
     const threadId = [...entries].reverse().find(e => e.threadId)?.threadId;

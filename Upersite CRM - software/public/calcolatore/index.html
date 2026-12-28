@@ -2225,7 +2225,7 @@
                     </div>
                     <div class="field">
                         <label for="quoteTerms">Termini e condizioni</label>
-                        <textarea id="quoteTerms" rows="2">Acconto di 250€. Il resto dell'importo verrà consegnato al termine del progetto.</textarea>
+                        <textarea id="quoteTerms" rows="2">Acconto del 50% quando accetti il preventivo. Il resto al termine del progetto.</textarea>
                     </div>
                 </details>
             </div>
@@ -4815,6 +4815,43 @@
             return { config: q.config, totali: totals, documento: q.document, modello: documentTemplate() };
         }
 
+        var pricesAtOpen = [];
+
+        function readTotal() {
+            return round2(getQuoteTotals(getQuoteItems()).total);
+        }
+
+        function writePrice(wanted, first) {
+            quotePriceInput.value = first.price > 0 ? first.price : '';
+            quoteEndInput.value = String(first.end);
+            listBefore = 0;
+            updatePrice();
+            if (wanted > 0 && Math.abs(readTotal() - wanted) < 0.005) return;
+            if (!(wanted > 0)) {
+                quotePriceInput.value = '';
+                quoteEndInput.value = String(first.end || defaultRound());
+                writingPrice = false;
+            } else {
+                quotePriceInput.value = round2(wanted / (1 + getVat() / 100));
+                quoteEndInput.value = getVat() > 0 && wanted % 1 === 0 ? '1' : '0';
+            }
+            updatePrice();
+        }
+
+        function pricesFromDocument(wanted) {
+            var write = function (i) { if (wanted[i] !== null && wanted[i] !== undefined) writePrice(wanted[i], pricesAtOpen[i]); };
+            if (offers) {
+                eachOffer(write);
+                renderOffers();
+            } else {
+                write(0);
+            }
+            updatePrice();
+            refreshConfigStatus();
+            var input = documentInput(getDocument());
+            return { config: input.config, totali: input.totali };
+        }
+
         function buildPdf(q) {
             if (docIsOpen) return loadDocument().then(function (api) { return api.pdf(window.jspdf.jsPDF); });
             var input = documentInput(q);
@@ -4860,7 +4897,8 @@
                 api.usaSempre = function (template) {
                     if (window.__CRM_HOST) window.__CRM_HOST.saveCalcSettings('document', template);
                 };
-                return api.apri(Object.assign(documentInput(q), viewOnly ? {} : { cambiato: function (changes) { quoteDocument = changes; refreshConfigStatus(); } }));
+                pricesAtOpen = eachOffer(function () { return { price: manualOf(quotePriceInput), end: num(quoteEndInput.value) }; });
+                return api.apri(Object.assign(documentInput(q), viewOnly ? {} : { prezzi: pricesFromDocument, cambiato: function (changes) { quoteDocument = changes; refreshConfigStatus(); } }));
             }).then(function () {
                 exportStatus.textContent = '';
                 (docFromCard ? docToCard : docClose).focus();
@@ -5267,6 +5305,7 @@
         var CONFIG_APP_ID = 'calcolatore-upersite';
         var CONFIG_VERSION = 1;
         var DEFAULT_TERMS = quoteTermsInput.value;
+        var OLD_TERMS = /^Acconto di 250 ?€\. Il resto dell'importo verrà consegnato al termine del progetto\.$/;
         var FS_SUPPORTED = !!window.__CRM_HOST || typeof window.showDirectoryPicker === 'function'; // [CRM-BRIDGE]
 
         var configStatusEl = document.getElementById('configStatus');
@@ -5453,7 +5492,7 @@
                 quotePriceInput.value = num(q.price) > 0 ? num(q.price) : '';
                 quoteEndInput.value = String(num(q.end));
                 if (quoteEndInput.selectedIndex < 0) quoteEndInput.value = '0';
-                quoteTermsInput.value = typeof q.terms === 'string' ? q.terms : DEFAULT_TERMS;
+                quoteTermsInput.value = typeof q.terms === 'string' && !OLD_TERMS.test(q.terms.trim()) ? q.terms : DEFAULT_TERMS;
                 manualHours = roundHours(num(s.projectHours));
                 closeHoursInput();
                 setWorks(readWorks(s));

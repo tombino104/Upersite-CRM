@@ -141,10 +141,13 @@ Nei preventivi normali il riquadro **Effetto esca** è solo un suggerimento per 
 
 ### Il documento per il cliente
 Il **PDF** si compila da solo con quello che hai scelto: servizi senza il prezzo di ognuno, un solo prezzo finale, pagamento, tempi e firma. Per cambiarlo premi **Modifica documento**.
-- **A sinistra** ci sono tutti i testi e i blocchi: scrivi, accendi, spegni e sposta. **A destra** vedi il foglio.
+- **A sinistra** c'è l'elenco delle sezioni: accendi, spegni e sposta. Clicca una sezione per modificarla: resta ferma in alto e il foglio va subito a quel punto. **Tutte le sezioni** torna all'elenco.
+- **A destra** vedi il foglio. Clicca un punto qualsiasi e a sinistra si apre il campo giusto.
 - **Aa**, accanto a un testo, ne cambia dimensione, spessore e colore.
 - **Si salva da solo** nel preventivo. Se poi cambi prezzo o funzioni, i tuoi testi restano e si aggiorna solo il resto. Se il preventivo è già in una scheda, premi **Aggiorna la scheda**.
-- **Prezzo, sconto e IVA** si cambiano solo nel calcolatore.
+- **Prezzo:** lo cambi nella sezione Prezzo, anche i tre della scheda confronto, e si aggiorna anche nel calcolatore. Se lo svuoti torna quello calcolato. Sconto e IVA si cambiano nel calcolatore.
+- **Pagamento:** parte da 50% di acconto e 50% alla fine.
+- **Pagamento a rate** è una sezione a parte, spenta. Quando la accendi prende il posto di Pagamento: scegli 2, 3 o 4 rate, uguali o con le quote che vuoi.
 - **Dalla scheda cliente:** premi **Modifica documento** in Configurazione, o **Modifica** accanto al file in Pagamenti. Alla fine **Salva nella scheda** mette il PDF nuovo al posto di quello di prima.
 - **Usa per i prossimi** tiene testi e stile anche per i preventivi nuovi, senza i dati del cliente. **Togli modifiche** torna al documento di partenza.
 - **Sul telefono** il documento si guarda soltanto (**Vedi documento**): si modifica dal computer.
@@ -283,6 +286,7 @@ Il numero rosso su **Email** dice quante email devi leggere o controllare; quell
 
 ### Documenti
 In **Email → Documenti** carichi privacy policy, contratti e listini. Li alleghi con la graffetta alle email, ai modelli e alle sequenze.
+- **Allega a ogni preventivo:** metti la spunta su Termini, Privacy e gli altri documenti del contratto. Partono da soli insieme al preventivo e alla scheda confronto, anche nelle sequenze. Se una volta non servono, li togli dall'email con la **X**.
 - **Carica nuova versione** sostituisce il file: modelli, bozze ed email programmate usano subito quella nuova. Le email già inviate restano com'erano.
 - Il nome si cambia nel campo; è quello che vede il cliente.
 

@@ -9,7 +9,7 @@ const titleOf = name => String(name).slice(0, String(name).length - extensionOf(
 const day = iso => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
 const withoutDoc = (list, id) => list.map(entry => ({ ...entry, attachments: (entry.attachments || []).filter(a => a.doc !== id) }));
 
-function DocRow({ doc, busy, onRename, onReplace, onRemove, onOpen }) {
+function DocRow({ doc, busy, onRename, onReplace, onRemove, onOpen, onPackage }) {
     const [title, setTitle] = useState(titleOf(doc.name));
     const input = useRef(null);
     const rename = () => {
@@ -22,6 +22,7 @@ function DocRow({ doc, busy, onRename, onReplace, onRemove, onOpen }) {
             <div className="md-name">
                 <input className="cm-field" value={title} maxLength={150} aria-label="Nome del documento" onChange={e => setTitle(e.target.value)} onBlur={rename} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
                 <small>{extensionOf(doc.name).slice(1).toUpperCase()} · aggiornato il {day(doc.updatedAt)}</small>
+                <label className="cm-check"><input type="checkbox" checked={!!doc.inPackage} onChange={e => onPackage(e.target.checked)} /> Allega a ogni preventivo</label>
             </div>
             <div className="md-tools">
                 <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => input.current?.click()}><RefreshCw size={14} aria-hidden="true" /> Carica nuova versione</button>
@@ -67,8 +68,9 @@ export default function MailDocs({ docs, settings, onChange }) {
     return (
         <div className="md">
             <p className="sq-intro">Privacy policy, contratti, listini: li carichi una volta e li alleghi alle email con la graffetta, anche nei modelli e nelle sequenze. Quando ne cambia uno, carichi la nuova versione qui.</p>
+            {docs.length > 0 && <p className="sq-intro">Quelli con <b>Allega a ogni preventivo</b> partono da soli insieme al preventivo e alla scheda confronto.</p>}
             {docs.map(doc => (
-                <DocRow key={`${doc.id}-${doc.name}`} doc={doc} busy={busy} onRename={name => { if (name !== doc.name) change(doc.id, { name }); }} onReplace={file => upload([file], doc)} onRemove={() => remove(doc)} onOpen={() => viewMailFiles(docs, doc)} />
+                <DocRow key={`${doc.id}-${doc.name}`} doc={doc} busy={busy} onRename={name => { if (name !== doc.name) change(doc.id, { name }); }} onReplace={file => upload([file], doc)} onRemove={() => remove(doc)} onOpen={() => viewMailFiles(docs, doc)} onPackage={inPackage => change(doc.id, { inPackage })} />
             ))}
             {message && <div className={`ml-message ${message.bad ? 'bad' : 'ok'}`} role="status">{message.text}</div>}
             <div className="ml-actions">

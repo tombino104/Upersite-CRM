@@ -20,6 +20,13 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 #pannello { background: #fff; height: 100vh; overflow-y: auto; padding: 24px; font-size: 14px; line-height: 1.4; }
 #pannello h1 { font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
+.cima { position: sticky; top: -24px; z-index: 3; margin: -24px -24px 18px; padding: 16px 24px; background: #fff; border-bottom: 1px solid var(--chiaro); }
+.indietro { border: 0; background: none; padding: 4px 0; font-weight: 500; font-size: 15px; cursor: pointer; }
+.indietro:hover { text-decoration: underline; text-underline-offset: 3px; }
+.guida { color: #444; margin: 16px 0 10px; }
+.quante { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.quante [aria-pressed=true], .quante [aria-pressed=true]:hover { background: var(--nero); color: #fff; }
+#pannello h1 + .spunta { margin-top: 12px; }
 #pannello h2 { font-size: 17px; font-weight: 500; letter-spacing: -.01em; margin: 32px 0 12px; }
 .azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 12px; }
 .azioni .primario { grid-column: 1 / -1; }
@@ -51,7 +58,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .mini { border: 0; background: none; cursor: pointer; width: 30px; height: 30px; font-size: 16px; }
 .mini:hover { background: var(--nebbia); }
 .mini:disabled { opacity: .2; cursor: default; }
-.corpo { padding: 4px 0 20px; }
+.corpo { padding: 14px 0 20px; }
+.testa .apri:hover { text-decoration: underline; text-underline-offset: 3px; }
 .voce { background: var(--nebbia); padding: 12px; margin-bottom: 8px; }
 .togli { border: 0; background: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .togli:disabled { opacity: .3; cursor: default; }
@@ -138,6 +146,10 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .rata i { display: block; height: 14mm; background: var(--c); color: var(--su); font-style: normal; font-size: 15pt; letter-spacing: -.02em; font-weight: 500; padding: 0 3mm; line-height: 14mm; }
 .rata h3 { margin-top: 3mm; }
 .rata p { color: var(--d); padding-right: 3mm; line-height: 1.4; }
+.rate.fila-rate { display: block; }
+.fila-rate .rata { display: grid; grid-template-columns: 34mm 1fr; column-gap: 5mm; align-items: center; }
+.fila-rate .rata + .rata { margin-top: 1.4mm; }
+.fila-rate .rata h3 { margin-top: 0; }
 
 .liste { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
 .liste ul { list-style: none; padding: 0; margin-top: 3mm; }
@@ -177,6 +189,10 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .fascia .dati strong { display: block; }
 
 @media screen { .scelto { outline: 2px solid #3b7dd8; outline-offset: 1mm; } }
+@media screen and (min-width: 601px) and (hover: hover) {
+  #pagine .pagina { cursor: pointer; }
+  #pagine [data-t]:hover:not(.scelto) { outline: 1px solid #3b7dd8; outline-offset: 1mm; }
+}
 
 @media (max-width: 900px) {
   body { display: block; }
@@ -316,6 +332,31 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
         {
           "quota": "resto",
           "nome": "Saldo",
+          "quando": "A sito finito, prima della pubblicazione"
+        }
+      ],
+      "testo": ""
+    },
+    {
+      "tipo": "rate",
+      "on": false,
+      "onConfronto": false,
+      "nuovaPagina": false,
+      "titolo": "Pagamento a rate",
+      "rate": [
+        {
+          "quota": "",
+          "nome": "Prima rata",
+          "quando": "Quando accetti il preventivo, per iniziare i lavori"
+        },
+        {
+          "quota": "",
+          "nome": "Seconda rata",
+          "quando": "A metà dei lavori"
+        },
+        {
+          "quota": "",
+          "nome": "Terza rata",
           "quando": "A sito finito, prima della pubblicazione"
         }
       ],
@@ -514,6 +555,24 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
     "spazio": "14"
   },
   "catalogo": {
+    "rate": [
+      {
+        "nome": "Prima rata",
+        "quando": "Quando accetti il preventivo, per iniziare i lavori"
+      },
+      {
+        "nome": "Seconda rata",
+        "quando": "A metà dei lavori"
+      },
+      {
+        "nome": "Terza rata",
+        "quando": "A sito finito, prima della pubblicazione"
+      },
+      {
+        "nome": "Quarta rata",
+        "quando": "30 giorni dopo la pubblicazione"
+      }
+    ],
     "sito": {
       "nome": "Sito di {pagine} pagine",
       "testo": "Costruito su misura per la tua attività."
@@ -807,7 +866,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 }
 </script>
 <script>
-const NOMI = { progetto: 'Il progetto', passi: 'Come lavoro', prezzo: 'Prezzo', extra: 'Extra facoltativi', pagamento: 'Pagamento', revisioni: 'Revisioni e tempi', compreso: 'Compreso e non compreso', esterni: 'Costi esterni', lavori: 'Lavori fatti', chi: 'Chi sono', testo: 'Testo libero', accettazione: 'Accettazione' };
+const NOMI = { progetto: 'Il progetto', passi: 'Come lavoro', prezzo: 'Prezzo', extra: 'Extra facoltativi', pagamento: 'Pagamento', rate: 'Pagamento a rate', revisioni: 'Revisioni e tempi', compreso: 'Compreso e non compreso', esterni: 'Costi esterni', lavori: 'Lavori fatti', chi: 'Chi sono', testo: 'Testo libero', accettazione: 'Accettazione' };
 const TIPI = { preventivo: ['Preventivo', 'un prezzo, documento completo'], confronto: ['Scheda confronto', 'più prezzi a confronto'], offerta: ['Offerta', 'un prezzo, una sola pagina'] };
 const TITOLI = { preventivo: 'titoloPreventivo', confronto: 'titoloConfronto', offerta: 'titoloOfferta' };
 const PIXEL = [[0, 4], [1, 4], [2, 4], [3, 4], [0, 3], [3, 3], [0, 2], [0, 1], [1, 1], [3, 1], [4, 0]];
@@ -847,6 +906,7 @@ function aggiorna(dati) {
   [['prezzo', { voci: [], righe: [] }], ['pagamento', { rate: [] }], ['esterni', { voci: [] }]].forEach(([t, vuoti]) => {
     if (!s.blocchi.some(b => b.tipo === t)) s.blocchi.push({ ...copia(BASE.blocchi.find(b => b.tipo === t)), ...vuoti, on: false, onConfronto: false });
   });
+  if (!s.blocchi.some(b => b.tipo === 'rate')) s.blocchi.splice(s.blocchi.findIndex(b => b.tipo === 'pagamento') + 1, 0, copia(BASE.blocchi.find(b => b.tipo === 'rate')));
   ['studio', 'testi', 'aspetto', 'catalogo'].forEach(k => { s[k] = { ...copia(BASE[k]), ...s[k] }; });
   const ordinato = {};
   Object.keys(BASE).forEach(k => { ordinato[k] = s[k] ?? copia(BASE[k]); });
@@ -854,6 +914,14 @@ function aggiorna(dati) {
   ordinato.guida = BASE.guida;
   ordinato.data = S(ordinato.data) || oggi();
   return { ...ordinato, ...Object.fromEntries(Object.entries(s).filter(([k]) => !(k in ordinato))) };
+}
+const posto = (s, t) => s.blocchi.find(b => b.tipo === t);
+function scambiaRate(s, k, acceso) {
+  const pagamento = posto(s, 'pagamento');
+  if (pagamento) pagamento[k] = !acceso;
+}
+function spegniRate(s, b) {
+  ['on', 'onConfronto'].forEach(k => { if (b[k]) scambiaRate(s, k, false); b[k] = false; });
 }
 function svuota(da) {
   const n = copia(da);
@@ -867,6 +935,7 @@ function svuota(da) {
     if (b.tipo === 'prezzo') ['finale', 'voci', 'sconto', 'nomeSconto', 'iva', 'offerte', 'righe'].forEach(k => { b[k] = copia(base[k]); });
     if (b.tipo === 'extra') b.voci = [];
     if (b.tipo === 'pagamento') { b.rate = copia(base.rate); b.testo = ''; }
+    if (b.tipo === 'rate') { spegniRate(n, b); b.rate.forEach(r => { r.quota = ''; }); }
     if (b.tipo === 'revisioni') b.round = '';
   });
   return n;
@@ -909,6 +978,7 @@ function scrivi(p, v) {
   const o = leggi(su);
   if (!o || typeof o !== 'object') throw new Error(`Il campo «${p}» non esiste.`);
   o[k] = v;
+  if (o.tipo === 'rate' && (k === 'on' || k === 'onConfronto')) scambiaRate(stato, k, !!v);
 }
 function centesimi(v) {
   let s = String(v ?? '').replace(/[€\s]/g, '');
@@ -983,7 +1053,7 @@ function rate(b) {
   const c = conti();
   const quote = b.rate.map(r => {
     const t = S(r.quota);
-    if (/^resto$/i.test(t)) return { resto: true };
+    if (/^resto$/i.test(t) || (!t && b.tipo === 'rate')) return { resto: true };
     if (/€/.test(t)) return { euro: centesimi(t) };
     return { perc: numero(t, 0) };
   });
@@ -992,17 +1062,23 @@ function rate(b) {
   const versato = importi.reduce((a, n) => a + n, 0);
   const percento = quote.reduce((a, q) => a + (q.perc || 0), 0);
   const soloPerc = quote.every(q => q.perc !== undefined);
-  const ultima = quote.findIndex(q => q.resto);
+  const resti = quote.flatMap((q, k) => q.resto ? [k] : []);
   let errore = '';
-  if (ultima >= 0) { importi[ultima] = c.totale - versato; if (conPrezzo && importi[ultima] < 0) errore = 'Le rate superano il totale'; }
+  if (resti.length) {
+    const manca = c.totale - versato, passo = manca % 100 ? 1 : 100;
+    const parte = Math.floor(manca / resti.length / passo) * passo;
+    resti.forEach((k, n) => { importi[k] = n ? parte : manca - parte * (resti.length - 1); });
+    if (conPrezzo && manca <= 0) errore = 'Le rate superano il totale';
+  }
   else if (soloPerc) { if (Math.abs(percento - 100) > .001) errore = `Le rate fanno ${String(percento).replace('.', ',')}%, non 100%`; else importi[importi.length - 1] += c.totale - versato; }
   else if (conPrezzo && versato !== c.totale) errore = 'Le rate non fanno il totale';
-  const restoPerc = quote.some(q => q.euro !== undefined) ? null : 100 - percento;
+  const restoPerc = quote.some(q => q.euro !== undefined) || (resti.length > 1 && conPrezzo) ? null : (100 - percento) / (resti.length || 1);
+  const scritta = n => n % 1 && !percento ? `1/${resti.length}` : String(Math.round(n * 10) / 10).replace('.', ',') + '%';
   return { errore, righe: b.rate.map((r, k) => {
     const q = quote[k];
     const perc = q.perc ?? (q.resto && restoPerc !== null ? restoPerc : null);
     const parola = q.resto && !conPrezzo && perc === null;
-    return { importo: conPrezzo ? importi[k] : q.euro ?? null, etichetta: perc !== null ? String(perc).replace('.', ',') + '%' : parola ? esc(S(stato.testi.resto)) || '—' : euro(importi[k]), perc: perc !== null, peso: Math.max(perc ?? (conPrezzo ? importi[k] / c.totale * 100 : q.resto ? 60 : 40), 1) };
+    return { importo: conPrezzo ? importi[k] : q.euro ?? null, etichetta: perc !== null ? q.resto ? scritta(perc) : String(perc).replace('.', ',') + '%' : parola ? esc(S(stato.testi.resto)) || '—' : euro(importi[k]), perc: perc !== null, peso: Math.max(perc ?? (conPrezzo ? importi[k] / c.totale * 100 : q.resto ? 60 : 40), 1) };
   }) };
 }
 
@@ -1038,11 +1114,12 @@ const DISEGNA = {
     const voci = b.voci.map((v, k) => { const q = `blocchi.${i}.voci.${k}`; return `<div class="extra"><span class="casella"></span><div><h3>${T(`${q}.nome`, 'Nome dell’extra')}</h3><p>${T(`${q}.testo`)}</p></div><span>+ ${S(v.prezzo) ? soldi(`${q}.prezzo`, Math.round(centesimi(v.prezzo) * quantita(v.qta))) : T(`${q}.prezzo`, 'Prezzo')}</span></div>`; }).join('');
     return due(i, (voci || '<p class="ph">Aggiungi un extra dal pannello</p>') + `<p>${X('extra')}</p>`);
   },
+  rate: (b, i) => DISEGNA.pagamento(b, i),
   pagamento(b, i) {
     const r = rate(b);
     if (r.errore) mancanti.push([r.errore, `blocchi.${i}.rate.0.quota`]);
     const testo = P(`blocchi.${i}.testo`);
-    return due(i, `<div class="rate" ${r.righe.length ? '' : 'hidden'}>${r.righe.map((x, k) => { const q = `blocchi.${i}.rate.${k}`; return `<div class="rata" style="flex:${x.peso} 1 0"><i>${T(`${q}.quota`, 'Quota', { mostra: x.etichetta })}</i><h3>${T(`${q}.nome`, 'Nome')}${x.perc && x.importo ? ` ${euro(x.importo)}` : ''}</h3><p>${T(`${q}.quando`)}</p></div>`; }).join('')}</div>${testo ? `<div style="margin-top:5mm">${testo}</div>` : ''}`);
+    return due(i, `<div class="rate ${b.tipo === 'rate' || r.righe.length > 2 ? 'fila-rate' : ''}" ${r.righe.length ? '' : 'hidden'}>${r.righe.map((x, k) => { const q = `blocchi.${i}.rate.${k}`; return `<div class="rata" style="flex:${x.peso} 1 0"><i>${T(`${q}.quota`, 'Quota', { mostra: x.etichetta })}</i><div><h3>${T(`${q}.nome`, 'Nome')}${x.perc && x.importo ? ` ${euro(x.importo)}` : ''}</h3><p>${T(`${q}.quando`)}</p></div></div>`; }).join('')}</div>${testo ? `<div style="margin-top:5mm">${testo}</div>` : ''}`);
   },
   revisioni(b, i) {
     const n = S(b.round);
@@ -1078,18 +1155,19 @@ function copertina() {
 function offerta() {
   const q = via('prezzo');
   const b = blocco('prezzo');
-  const pag = blocco('pagamento');
+  const modo = blocco('rate').on ? 'rate' : 'pagamento';
+  const pag = blocco(modo);
   const c = conti();
   if (!b.voci.length) mancanti.push(['Almeno un servizio nel prezzo', `${q}.aggiungi`]);
   const r = rate(pag);
-  if (r.errore) mancanti.push([r.errore, `${via('pagamento')}.rate.0.quota`]);
-  const righe = r.righe.map((x, k) => { const v = `${via('pagamento')}.rate.${k}`; return `${T(`${v}.nome`)} ${T(`${v}.quota`, 'Quota', { mostra: x.importo !== null ? euro(x.importo) : x.etichetta })}`; }).join('<br>');
+  if (r.errore) mancanti.push([r.errore, `${via(modo)}.rate.0.quota`]);
+  const righe = r.righe.map((x, k) => { const v = `${via(modo)}.rate.${k}`; return `${T(`${v}.nome`)} ${T(`${v}.quota`, 'Quota', { mostra: x.importo !== null ? euro(x.importo) : x.etichetta })}`; }).join('<br>');
   const costi = blocco('esterni').voci.map(v => S(v.nome)).filter(Boolean).join(', ');
   const p = document.createElement('section');
   p.className = 'pagina offerta';
   p.innerHTML = `${segno()}<h1 class="titolo"><div>${X('titoloOfferta')}</div><div>${T('cliente', 'Nome attività')}</div></h1>
   <div class="comprende" data-blocco="${stato.blocchi.indexOf(b)}"><h2>${T('progetto', 'Nome del progetto')}</h2><ul>${b.voci.map((v, k) => `<li>${esito(true)}<div><h3>${T(`${q}.voci.${k}.nome`, 'Nome del servizio')}${quantita(v.qta) !== 1 ? ' ' + T(`${q}.voci.${k}.qta`, '', { mostra: `× ${esc(S(v.qta))}` }) : ''}</h3><p>${T(`${q}.voci.${k}.testo`)}</p></div></li>`).join('') || '<li class="ph"><span></span>Servizi compresi</li>'}</ul><p class="esclusi">${[costi && X('offertaEsclusi', { costi: esc(costi) }), nota(), X('offertaTermini')].filter(Boolean).join(' ')}</p></div>
-  <div class="fascia"><div><div class="cifra">${totale(c)}</div>${c.frase ? `<p class="sconto">${c.frase}</p>` : ''}</div><div class="dati"><div><strong>${X('offertaPagamento')}</strong>${righe || P(`${via('pagamento')}.testo`)}</div><div>${scadenza() ? `<strong>${X('valida')}</strong>${quandoScade()}` : ''}</div><div><strong>${X('offertaAccettare')}</strong>${X('offertaScrivi', { nome: esc(S(stato.studio.nome)) })}<br>${T('studio.telefono')}</div></div></div>`;
+  <div class="fascia"><div><div class="cifra">${totale(c)}</div>${c.frase ? `<p class="sconto">${c.frase}</p>` : ''}</div><div class="dati"><div><strong>${X('offertaPagamento')}</strong>${righe || P(`${via(modo)}.testo`)}</div><div>${scadenza() ? `<strong>${X('valida')}</strong>${quandoScade()}` : ''}</div><div><strong>${X('offertaAccettare')}</strong>${X('offertaScrivi', { nome: esc(S(stato.studio.nome)) })}<br>${T('studio.telefono')}</div></div></div>`;
   return p;
 }
 function adattaTesto(e, da, a, entra) {
@@ -1164,21 +1242,39 @@ function impagina() {
   tutte.forEach((p, i) => { const n = p.querySelector('.numero'); if (n) n.innerHTML = X('pagina', { n: i + 1, totale: tutte.length }); });
   adatta();
   $('#foglio').scrollTop = alto;
-  segna();
+  segna(true);
   avvisi();
+  if (meta) { const p = meta; meta = ''; mostra(p); }
 }
-function mostra(i) {
-  if (innerWidth <= 900) return;
-  document.querySelector(`[data-blocco="${i}"]`)?.scrollIntoView({ block: 'center' });
+let meta = '';
+function bersaglio(p) {
+  if (p === 'cliente') return $('#pagine .pagina');
+  if (p === 'pagine') return $('#pagine .piede');
+  if (p === 'studio') return $('#pagine [data-t^="studio."]');
+  for (let q = p; q; q = genitore(q)[0]) {
+    if (/^blocchi\.\d+$/.test(q)) return document.querySelector(`#pagine [data-blocco="${q.split('.')[1]}"]`);
+    const e = document.querySelector(`#pagine [data-t="${CSS.escape(q)}"], #pagine [data-t^="${CSS.escape(q)}."]`);
+    if (e) return e;
+  }
+  return null;
+}
+function porta(e, inCima) {
+  if (!e || innerWidth <= 900) return;
+  const f = $('#foglio'), r = e.getBoundingClientRect(), su = f.getBoundingClientRect().top;
+  if (inCima) f.scrollTop += r.top - su - 40;
+  else if (r.top < su + 40 || r.bottom > su + f.clientHeight - 40) f.scrollTop += r.top - su - (f.clientHeight - Math.min(r.height, f.clientHeight - 80)) / 2;
+}
+function mostra(p) {
+  const e = bersaglio(p);
+  porta(e, true);
+  e?.animate?.([{ boxShadow: '0 0 0 3mm rgba(59, 125, 216, .22)' }, { boxShadow: '0 0 0 3mm rgba(59, 125, 216, 0)' }], 1200);
 }
 function segna(vai) {
   document.querySelectorAll('#pagine .scelto').forEach(e => e.classList.remove('scelto'));
   if (!seguito) return;
   const tutti = document.querySelectorAll(`#pagine [data-t="${CSS.escape(seguito)}"]`);
   tutti.forEach(e => e.classList.add('scelto'));
-  if (!vai || !tutti.length || innerWidth <= 900) return;
-  const r = tutti[0].getBoundingClientRect();
-  if (r.top < 40 || r.bottom > innerHeight - 40) tutti[0].scrollIntoView({ block: 'center' });
+  if (vai) porta(tutti[0] || bersaglio(seguito));
 }
 function adatta() {
   const area = $('#pagine');
@@ -1188,7 +1284,9 @@ function adatta() {
   area.style.zoom = Math.min(1.25, spazio / area.offsetWidth);
 }
 function avvisi() {
-  const visti = mancanti.filter((m, i) => mancanti.findIndex(x => x[1] === m[1]) === i);
+  const qui = aperto === -1 ? '' : typeof aperto === 'number' ? `blocchi.${aperto}.` : '-';
+  const visti = mancanti.filter((m, i) => m[1].startsWith(qui) && mancanti.findIndex(x => x[1] === m[1]) === i);
+  $('#mancanti').hidden = !!qui && !visti.length;
   const altri = visti.length - 1;
   $('#mancanti').innerHTML = visti.length ? `<button type="button" data-vai="${visti[0][1]}">Da completare: ${esc(visti[0][0])}</button>${altri ? `<span>e altr${altri > 1 ? `e ${altri} cose` : 'a cosa'}</span>` : ''}` : '<span>Tutto completo</span>';
 }
@@ -1228,6 +1326,7 @@ const SCRITTE = {
   prezzo: () => [...(stato.tipo === 'offerta' ? [] : ['totale']), 'sconto', 'scontoPercento', 'scontoImporto', ...(stato.tipo === 'preventivo' && blocco('prezzo').dettagli ? ['somma', 'scontoRiga'] : []), 'iva'],
   extra: () => ['extra'],
   pagamento: () => ['resto'],
+  rate: () => ['resto'],
   revisioni: () => [...(stato.tipo === 'confronto' ? ['revisioniConfronto'] : ['revisioniUno', 'revisioniPiu']), 'revisioniCosa', 'revisioniExtra'],
   compreso: () => ['compreso', 'nonCompreso'],
   esterni: () => stato.tipo === 'offerta' ? [] : ['esterni'],
@@ -1256,6 +1355,7 @@ const MODULI = {
   },
   extra: p => elenco(`${p}.voci`, servizio, 'Aggiungi un extra tuo') + dalListino(p),
   pagamento: p => elenco(`${p}.rate`, q => `<div class="riga">${input(`${q}.nome`, 'Rata')}${input(`${q}.quota`, '50, 250 € o resto')}</div>` + input(`${q}.quando`, 'Quando'), 'Aggiungi una rata') + '<div style="height:12px"></div>' + area(`${p}.testo`, 'Testo sotto le rate, se serve', 2),
+  rate: p => `<p class="aiuto">Quando la accendi prende il posto di «Pagamento».</p><div class="quante" role="group" aria-label="Quante rate">${[2, 3, 4].map(n => `<button type="button" class="tasto" data-rate="${n}" data-dove="${p}" aria-pressed="${leggi(p).rate.length === n}">${n} rate</button>`).join('')}</div>` + leggi(`${p}.rate`).map((_, k, tutte) => { const q = `${p}.rate.${k}`; return `<div class="voce"><div class="riga">${input(`${q}.nome`, 'Rata')}${input(`${q}.quota`, '30% oppure 250 €', 'placeholder="Parti uguali"')}</div>${input(`${q}.quando`, 'Quando')}${comandi(`${p}.rate`, k, tutte.length)}</div>`; }).join('') + '<div style="height:12px"></div>' + area(`${p}.testo`, 'Testo sotto le rate, se serve', 2),
   revisioni: p => `<div class="riga">${input(`${p}.round`, 'Round compresi', 'inputmode="numeric"')}${input(`${p}.extra`, 'Prezzo round in più', 'inputmode="decimal"')}</div>` + area(`${p}.tempi`, 'Tempi', 5),
   compreso: p => '<p style="margin-bottom:8px">Compreso</p>' + elenco(`${p}.si`, q => input(`${q}.testo`, 'Voce'), 'Aggiungi') + '<p style="margin:20px 0 8px">Non compreso</p>' + elenco(`${p}.no`, q => input(`${q}.testo`, 'Voce'), 'Aggiungi'),
   esterni: p => elenco(`${p}.voci`, q => input(`${q}.nome`, 'Costo') + area(`${q}.testo`, 'Spiegazione', 3), 'Aggiungi un costo'),
@@ -1264,28 +1364,45 @@ const MODULI = {
 };
 const ASPETTO = { colore: 'Fasce e logo', suColore: 'Testo sulle fasce', testo: 'Testo', descrizioni: 'Descrizioni', secondario: 'Testi piccoli', linee: 'Linee', carta: 'Sfondo' };
 const SEZIONI = {
+  cliente: ['Cliente e copertina', () => input('cliente', 'Nome attività') + input('referente', 'Referente') + input('progetto', 'Nome del progetto') + `<div class="riga">${input('data', 'Data', 'type="date"')}${input('validita', 'Validità in giorni', 'inputmode="numeric"')}</div>` + input('numero', 'Numero, se lo usi') + scritte('copertina', stato.tipo === 'offerta' ? 'Scritte fisse dell’offerta' : 'Scritte fisse della copertina')],
+  studio: ['I tuoi dati', () => input('studio.nome', 'Nome') + input('studio.email', 'Email') + input('studio.telefono', 'WhatsApp') + input('studio.sito', 'Sito')],
   pagine: ['Piè di pagina', () => campiScritte('pagine')],
   aspetto: ['Aspetto', () => `<div class="riga">${Object.entries(ASPETTO).map(([k, n]) => input(`aspetto.${k}`, n, 'type="color"')).join('')}</div>` + input('aspetto.font', 'Carattere, tra quelli del computer') + `<div class="riga" style="grid-template-columns:1fr 1fr 1fr">${input('aspetto.corpo', 'Testo, pt')}${input('aspetto.titoli', 'Titoli, pt')}${input('aspetto.spazio', 'Spazi, mm')}</div><button type="button" class="togli" id="originale">Torna all’aspetto originale</button>`],
   catalogo: ['Listino e descrizioni', () => '<p style="margin-bottom:12px">Descrizioni usate quando importi dal CRM.</p>' + `<div class="voce">${input('catalogo.sito.nome', 'Sito')}${input('catalogo.sito.testo', 'Descrizione')}</div>` + stato.catalogo.funzioni.map((_, k) => `<div class="voce"><div class="riga">${input(`catalogo.funzioni.${k}.nome`, 'Nome')}${input(`catalogo.funzioni.${k}.singolare`, 'Nome se è una sola')}</div>${area(`catalogo.funzioni.${k}.testo`, 'Descrizione', 2)}</div>`).join('') + '<p style="margin:20px 0 12px">Voci del menu «Aggiungi dal listino».</p>' + elenco('catalogo.listino', q => input(`${q}.nome`, 'Nome') + area(`${q}.testo`, 'Descrizione', 2) + `<div class="riga">${input(`${q}.gruppo`, 'Gruppo')}${input(`${q}.prezzo`, 'Prezzo', 'inputmode="decimal"')}</div>`, 'Aggiungi al listino')]
 };
 
+const COPERTINA = ['cliente', 'referente', 'progetto', 'data', 'validita', 'numero'];
+const nomeBlocco = b => b.tipo === 'testo' && S(b.titolo) ? b.titolo : NOMI[b.tipo];
+const riga = (k, nome) => `<div class="blocco"><div class="testa"><button type="button" class="apri" data-apri="${k}">${esc(nome)}</button></div></div>`;
+function dettaglio(offre) {
+  if (typeof aperto !== 'number') return `<h1>${SEZIONI[aperto][0]}</h1><div id="mancanti" hidden></div><div class="corpo">${SEZIONI[aperto][1]()}</div>`;
+  const b = stato.blocchi[aperto], p = `blocchi.${aperto}`;
+  return `<h1>${esc(nomeBlocco(b))}</h1>${offre && b.tipo !== 'rate' ? '' : spunta(`${p}.${interruttore()}`, 'Mostra nel documento')}<div id="mancanti" hidden></div><div class="corpo">${offre ? '' : input(`${p}.titolo`, 'Titolo')}${MODULI[b.tipo](p, aperto)}${scritte(b.tipo)}${offre ? '' : '<div style="height:16px"></div>' + spunta(`${p}.nuovaPagina`, 'Comincia su una pagina nuova')}</div>`;
+}
+let vistaPrima = -1, altoElenco = 0;
 function pannello() {
-  const alto = $('#pannello').scrollTop;
+  const cambiata = vistaPrima !== aperto;
+  if (cambiata && vistaPrima === -1) altoElenco = $('#pannello').scrollTop;
+  const alto = !cambiata ? $('#pannello').scrollTop : aperto === -1 ? altoElenco : 0;
+  vistaPrima = aperto;
   const detto = $('#stato')?.textContent || '';
   const offre = stato.tipo === 'offerta';
+  if (aperto !== -1) {
+    $('#pannello').innerHTML = `<div class="cima"><button type="button" class="indietro" id="indietro">‹ Tutte le sezioni</button><button type="button" class="togli" id="annulla" ${storia.length ? '' : 'disabled'}>Annulla</button></div><p id="stato" role="status">${esc(detto)}</p>${dettaglio(offre)}`;
+    $('#pannello').scrollTop = alto;
+    return;
+  }
   $('#pannello').innerHTML = `<div class="cima"><h1>Preventivo</h1><button type="button" class="togli" id="annulla" ${storia.length ? '' : 'disabled'}>Annulla</button></div>
   <label class="campo" style="margin-top:14px"><span>Documento</span><select id="tipo">${Object.entries(TIPI).map(([k, v]) => `<option value="${k}" ${stato.tipo === k ? 'selected' : ''}>${v[0]}: ${v[1]}</option>`).join('')}</select></label>
   <div class="azioni"><button type="button" class="tasto primario" id="pdf">Crea il PDF</button><label class="tasto importa">Importa JSON<input type="file" id="importa" accept=".json,application/json"></label><button type="button" class="tasto" id="esporta">Salva JSON</button><button type="button" class="tasto" id="salva">Salva una copia</button><button type="button" class="tasto" id="nuovo">Nuovo</button></div>
   <p id="stato" role="status">${esc(detto)}</p>${vecchiaBozza ? '<button type="button" class="tasto largo" id="riprendi">Riprendi la mia bozza</button>' : ''}<div id="mancanti"></div>
-  <h2>Cliente</h2>
-  ${input('cliente', 'Nome attività')}${input('referente', 'Referente')}${input('progetto', 'Nome del progetto')}
-  <div class="riga">${input('data', 'Data', 'type="date"')}${input('validita', 'Validità in giorni', 'inputmode="numeric"')}</div>${input('numero', 'Numero, se lo usi')}${scritte('copertina', offre ? 'Scritte fisse dell’offerta' : 'Scritte fisse della copertina')}
-  <h2>Blocchi</h2>
-  <div>${stato.blocchi.map((b, i) => offre && !['prezzo', 'pagamento', 'esterni'].includes(b.tipo) ? '' : `<div class="blocco ${visibile(b) || offre ? '' : 'spento'}"><div class="testa"><input type="checkbox" data-p="blocchi.${i}.${interruttore()}" ${offre ? 'hidden' : ''} aria-label="Mostra ${esc(NOMI[b.tipo])}" ${visibile(b) ? 'checked' : ''}><button type="button" class="apri" data-apri="${i}" aria-expanded="${aperto === i}">${esc(b.tipo === 'testo' && b.titolo ? b.titolo : NOMI[b.tipo])}</button><button type="button" class="mini" data-ordina="blocchi.${i},-1" aria-label="Sposta su" ${i ? '' : 'disabled'}>↑</button><button type="button" class="mini" data-ordina="blocchi.${i},1" aria-label="Sposta giù" ${i < stato.blocchi.length - 1 ? '' : 'disabled'}>↓</button></div>${aperto === i ? `<div class="corpo">${offre ? '' : input(`blocchi.${i}.titolo`, 'Titolo')}${MODULI[b.tipo](`blocchi.${i}`, i)}${scritte(b.tipo)}${offre ? '' : '<div style="height:16px"></div>' + spunta(`blocchi.${i}.nuovaPagina`, 'Comincia su una pagina nuova')}</div>` : ''}</div>`).join('')}</div>
+  <p class="guida">Clicca una sezione qui sotto, oppure un punto del foglio.</p>
+  ${riga('cliente', SEZIONI.cliente[0])}
+  <h2>Sezioni</h2>
+  <div>${stato.blocchi.map((b, i) => offre && !['prezzo', 'pagamento', 'rate', 'esterni'].includes(b.tipo) ? '' : `<div class="blocco ${visibile(b) || offre ? '' : 'spento'}"><div class="testa"><input type="checkbox" data-p="blocchi.${i}.${interruttore()}" ${offre && b.tipo !== 'rate' ? 'hidden' : ''} aria-label="Mostra ${esc(NOMI[b.tipo])}" ${visibile(b) ? 'checked' : ''}><button type="button" class="apri" data-apri="${i}">${esc(nomeBlocco(b))}</button><button type="button" class="mini" data-ordina="blocchi.${i},-1" aria-label="Sposta su" ${i ? '' : 'disabled'}>↑</button><button type="button" class="mini" data-ordina="blocchi.${i},1" aria-label="Sposta giù" ${i < stato.blocchi.length - 1 ? '' : 'disabled'}>↓</button></div></div>`).join('')}</div>
   <button type="button" class="tasto largo" id="libero">Aggiungi un testo libero</button>
-  <h2>I tuoi dati</h2>${input('studio.nome', 'Nome')}${input('studio.email', 'Email')}${input('studio.telefono', 'WhatsApp')}${input('studio.sito', 'Sito')}
-  <h2>Tutto il resto</h2>
-  <div>${Object.entries(SEZIONI).map(([k, [nome, corpo]]) => offre && k === 'pagine' ? '' : `<div class="blocco"><div class="testa"><button type="button" class="apri" data-apri="${k}" aria-expanded="${aperto === k}">${nome}</button></div>${aperto === k ? `<div class="corpo">${corpo()}</div>` : ''}</div>`).join('')}</div>`;
+  <h2>In tutto il documento</h2>
+  <div>${Object.entries(SEZIONI).map(([k, [nome]]) => k === 'cliente' || (offre && k === 'pagine') ? '' : riga(k, nome)).join('')}</div>`;
   $('#pannello').scrollTop = alto;
 }
 
@@ -1328,8 +1445,16 @@ function forma(p) {
   return copia(nome === 'voci' && FORME[tipo] || FORME[nome] || {});
 }
 const colonne = (p, fai) => { if (genitore(p)[1] === 'offerte') leggi(genitore(p)[0]).righe.forEach(r => fai(r.valori)); };
+const MASSIMO_RATE = 4;
+function quanteRate(p, n) {
+  const b = leggi(p), pronte = stato.catalogo.rate, vecchie = b.rate;
+  const scelte = n === 2 ? [pronte[0], pronte[2]] : pronte.slice(0, n);
+  const mio = (v, k) => S(v) && !pronte.some(r => r[k] === v);
+  b.rate = scelte.map((r, k) => ({ quota: '', nome: mio(vecchie[k]?.nome, 'nome') ? vecchie[k].nome : pronte[k].nome, quando: mio(vecchie[k]?.quando, 'quando') ? vecchie[k].quando : r.quando }));
+}
 function aggiungiIn(p, valore, posto) {
   const l = lista(p);
+  if (genitore(p)[1] === 'rate' && leggi(genitore(p)[0]).tipo === 'rate' && l.length >= MASSIMO_RATE) throw new Error(`Al massimo ${MASSIMO_RATE} rate.`);
   const k = Math.min(Math.max(posto ?? l.length, 0), l.length);
   const nuovo = { ...forma(p), ...pulisci(typeof valore === 'object' && valore ? valore : valore === undefined ? {} : { [LISTE[genitore(p)[1]] || 'nome']: valore }) };
   l.splice(k, 0, nuovo);
@@ -1356,12 +1481,42 @@ function spostaIn(p, a) {
   if (su === 'blocchi' && typeof aperto === 'number') { const era = stato.blocchi.length && aperto; aperto = era === +k ? +a : era > +k && era <= +a ? era - 1 : era < +k && era >= +a ? era + 1 : era; }
   return `${su}.${a}`;
 }
-function vai(p) {
+const campoDi = p => document.querySelector(`#pannello [data-p="${CSS.escape(p)}"], #pannello [data-p-vai="${CSS.escape(p)}"]`);
+const VALORE = { sconto: ['prezzo', 'sconto'], iva: ['prezzo', 'iva'], revisioniUno: ['revisioni', 'round'], revisioniPiu: ['revisioni', 'round'], revisioniExtra: ['revisioni', 'extra'], whatsapp: 'studio.telefono', contatto: 'studio.nome' };
+function apri(a) {
+  if (aperto === a) return;
+  aperto = a;
+  stileDi = '';
+  pannello();
+  avvisi();
+}
+function raggiungi(p, qui) {
   const m = p.match(/^blocchi\.(\d+)/);
-  if (m && aperto !== +m[1]) { aperto = +m[1]; pannello(); avvisi(); mostra(aperto); }
-  const e = document.querySelector(`#pannello [data-p="${p}"], #pannello [data-p-vai="${p}"]`);
-  e?.scrollIntoView({ block: 'center' });
-  e?.focus({ preventScroll: true });
+  let campo = p;
+  if (m) apri(+m[1]);
+  else if (p in SEZIONI && p !== 'cliente') { apri(p); return; }
+  else if (COPERTINA.includes(p)) apri('cliente');
+  else if (p.startsWith('studio.')) apri('studio');
+  else if (p.startsWith('testi.')) {
+    const k = p.slice(6), v = VALORE[k];
+    const gruppi = Object.keys(SCRITTE).filter(g => SCRITTE[g]().includes(k));
+    const g = gruppi.includes(stato.blocchi[qui]?.tipo) ? stato.blocchi[qui].tipo : gruppi[0];
+    if (typeof v === 'string') { apri('studio'); campo = v; }
+    else if (g === 'copertina') apri('cliente');
+    else if (g === 'pagine') apri('pagine');
+    else if (g) apri(+via(g).split('.')[1]);
+    else return;
+    if (Array.isArray(v) && campoDi(`${via(v[0])}.${v[1]}`)) campo = `${via(v[0])}.${v[1]}`;
+    if (campo === p && g !== 'pagine' && !scritteAperte.has(g)) { scritteAperte.add(g); pannello(); avvisi(); }
+  }
+  const e = campoDi(campo);
+  if (!e) return;
+  e.scrollIntoView({ block: 'center' });
+  e.focus({ preventScroll: true });
+}
+function vai(p) {
+  raggiungi(p);
+  if (!seguito) mostra(p);
 }
 const nomeFile = () => `${TIPI[stato.tipo][0]} - ${(S(stato.cliente) || 'senza nome').replace(/[\\/:*?"<>|]/g, '')} - ${stato.data}`;
 
@@ -1464,10 +1619,21 @@ function cambiaStile(p, nuovo) {
   if (Object.keys(altri).length) o.stile = altri; else delete o.stile;
 }
 
+$('#foglio').addEventListener('click', e => {
+  if (getComputedStyle($('#pannello')).display === 'none' || !getSelection().isCollapsed) return;
+  const pagina = e.target.closest('.pagina');
+  if (!pagina) return;
+  const sezione = e.target.closest('[data-blocco]');
+  let testo = e.target.closest('[data-t]');
+  for (let n = e.target; !testo && n && n !== sezione && n !== pagina; n = n.parentElement) testo = n.querySelector('[data-t]');
+  const p = testo?.dataset.t || (sezione ? `blocchi.${sezione.dataset.blocco}` : pagina.matches('.copertina, .offerta') ? 'cliente' : 'pagine');
+  raggiungi(p, sezione?.dataset.blocco);
+});
 $('#pannello').addEventListener('focusin', e => {
   const p = e.target.dataset.p || e.target.dataset.stile || (e.target.closest('.stile') && stileDi) || '';
   if (p === seguito) return;
   seguito = p;
+  quando = 0;
   segna(true);
 });
 $('#pannello').addEventListener('focusout', e => { if (!e.relatedTarget && document.hasFocus()) { seguito = ''; segna(); } });
@@ -1483,6 +1649,7 @@ $('#pannello').addEventListener('input', e => {
   }
   if (!p) return;
   scrivi(p, e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+  if (e.target.type === 'checkbox' && e.target.checked) meta = genitore(p)[0];
   dopo(e.target.type === 'checkbox');
 });
 $('#pannello').addEventListener('change', async e => {
@@ -1528,7 +1695,7 @@ $('#pannello').addEventListener('click', e => {
   else if (t.id === 'annulla') annulla();
   else if (t.id === 'riprendi') { stato = vecchiaBozza; vecchiaBozza = null; aperto = -1; messaggio('Bozza ripresa. «Annulla» torna ai dati del file.'); dopo(true); }
   else if (t.id === 'originale') { stato.aspetto = copia(BASE.aspetto); dopo(true); }
-  else if (t.id === 'libero') { const k = stato.blocchi.length - 1; aggiungiIn('blocchi', undefined, k); aperto = k; dopo(true); }
+  else if (t.id === 'libero') { const k = stato.blocchi.length - 1; aggiungiIn('blocchi', undefined, k); aperto = k; meta = `blocchi.${k}`; dopo(true); }
   else if (t.id === 'nuovo') {
     if (d.certo) { stato = svuota(stato); aperto = -1; messaggio('Testi, aspetto e listino restano i tuoi. «Annulla» riporta il documento di prima.'); dopo(true); }
     else { d.certo = 1; t.textContent = 'Svuota i dati?'; setTimeout(() => { if (t.isConnected) { delete d.certo; t.textContent = 'Nuovo'; } }, 5000); }
@@ -1543,7 +1710,9 @@ $('#pannello').addEventListener('click', e => {
   else if (t.id === 'stile-originale') { cambiaStile(stileDi); clearTimeout(attesa); impagina(); dopo(true); $(`[data-stile="${stileDi}"]`)?.focus({ preventScroll: true }); }
   else if (d.scritte) { if (!scritteAperte.delete(d.scritte)) scritteAperte.add(d.scritte); pannello(); avvisi(); $(`[data-scritte="${d.scritte}"]`).focus({ preventScroll: true }); }
   else if (d.vai) vai(d.vai);
-  else if (d.apri) { const a = d.apri in SEZIONI ? d.apri : +d.apri; aperto = aperto === a ? -1 : a; pannello(); avvisi(); if (typeof aperto === 'number') mostra(aperto); }
+  else if (d.apri) { apri(d.apri in SEZIONI ? d.apri : +d.apri); mostra(typeof aperto === 'number' ? `blocchi.${aperto}` : aperto); $('#indietro').focus({ preventScroll: true }); }
+  else if (t.id === 'indietro') { const era = aperto; apri(-1); document.querySelector(`[data-apri="${era}"]`)?.focus({ preventScroll: true }); }
+  else if (d.rate) { quanteRate(d.dove, +d.rate); dopo(true); document.querySelector(`[data-rate="${d.rate}"]`)?.focus({ preventScroll: true }); }
   else if (d.ordina) {
     const [p, v] = d.ordina.split(',');
     stileDi = '';
@@ -1551,7 +1720,7 @@ $('#pannello').addEventListener('click', e => {
     dopo(true);
     document.querySelector(`[data-ordina="${dopoSpostato},${v}"]`)?.focus();
   }
-  else if (d.piu) { aggiungiIn(d.piu); dopo(true); }
+  else if (d.piu) { const nuovo = aggiungiIn(d.piu); dopo(true); const e = document.querySelector(`#pannello [data-p^="${nuovo}."]`); e?.scrollIntoView({ block: 'center' }); e?.focus({ preventScroll: true }); }
   else if (d.togli) { try { togliDa(d.togli); stileDi = ''; dopo(true); } catch (x) { messaggio(x.message); } }
 });
 

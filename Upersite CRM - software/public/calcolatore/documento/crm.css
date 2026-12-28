@@ -17,6 +17,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .azioni .tasto:disabled { opacity: .4; cursor: default; }
 @media (max-width: 900px) {
   #pannello { padding: 16px 14px 24px; }
+  .cima { top: 0; margin: -16px -14px 14px; padding: 12px 14px; }
   #pannello { padding-bottom: 90px; }
   #foglio { position: absolute; left: -10000px; top: 0; width: 100%; padding-bottom: 90px; }
   .vede-foglio #foglio { left: 0; }

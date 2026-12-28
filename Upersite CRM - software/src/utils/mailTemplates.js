@@ -152,6 +152,16 @@ export function withQuote(attachments, customer) {
   return attachments.filter(a => a.path !== file.storedPath).map(a => (a.quote && !a.path ? { quote: true, name: file.name, path: file.storedPath } : a));
 }
 
+export const quoteDocs = (docs) => (Array.isArray(docs) ? docs : []).filter(d => d.inPackage && d.path);
+
+export const carriesQuote = (attachments, customer) => (attachments || []).some(a => a.quote || (!!a.path && (customer?.files || []).some(f => f.isQuote && f.storedPath === a.path)));
+
+export function withQuoteDocs(attachments, docs, customer) {
+  const list = attachments || [];
+  if (!carriesQuote(list, customer)) return list;
+  return [...list, ...quoteDocs(docs).filter(d => !list.some(a => a.doc === d.id || a.path === d.path)).map(d => ({ name: d.name, path: d.path, doc: d.id }))];
+}
+
 const valueOfField = (field, data) => {
   const value = field?.value({ ...data, customer: data?.customer || {} });
   return value === undefined || value === null ? '' : String(value).trim();
@@ -328,7 +338,7 @@ export const templatesOf = (settings) => (Array.isArray(settings?.mailTemplates)
 // ── Preparare un'email ──
 
 // template: modello di partenza (facoltativo) · reply: email ricevuta a cui si risponde · previous: email a cui segue un sollecito
-export function draftFrom({ customer, account, template, reply, previous, to }) {
+export function draftFrom({ customer, account, template, reply, previous, to, docs }) {
     const packageId = template?.packageId || '';
     const data = { customer, packageId, signature: account.signature, me: account.me };
     const subject = String(reply?.subject || '').trim();
@@ -338,7 +348,7 @@ export function draftFrom({ customer, account, template, reply, previous, to }) 
         cc: template?.kind === 'followup' && previous ? previous.cc || '' : '',
         subject: reply ? (/^re\s*:/i.test(subject) ? subject : `Re: ${subject}`.trim()) : fillTemplate(template?.subject, data),
         body: fillTemplate(template?.body, data),
-        attachments: withQuote(template?.attachments, customer), templateId: template?.id || '', templateName: template?.name || '',
+        attachments: withQuoteDocs(withQuote(template?.attachments, customer), docs, customer), templateId: template?.id || '', templateName: template?.name || '',
         kind: template?.kind || 'other', packageId,
         ...(reply ? { replyTo: reply.id } : {}),
         ...(template?.kind === 'followup' && previous ? { afterId: previous.id, stopOnReply: true } : {}),

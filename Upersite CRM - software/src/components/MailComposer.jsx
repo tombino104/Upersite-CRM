@@ -5,7 +5,7 @@ import MailEditor from './MailEditor';
 import ConfirmLink from './ConfirmLink';
 import MailMenu from './MailMenu';
 import { mailCall, notifyMailChanged, clockLabel } from '../utils/mailClient';
-import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress, mailAddresses, MAX_CC, asksQuote, customerQuote, needsQuote, withQuote } from '../utils/mailTemplates';
+import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress, mailAddresses, MAX_CC, asksQuote, customerQuote, needsQuote, withQuote, carriesQuote, quoteDocs, withQuoteDocs } from '../utils/mailTemplates';
 
 const FOLLOWUP_DAYS = 5;
 
@@ -90,7 +90,8 @@ export default function MailComposer({ item: stored, form, templates, account, t
 
     const draft = useAutosave({ id: item.id, ...fields, subject, body, attachments });
     const change = changes => {
-        setFields(prev => ({ ...prev, ...changes }));
+        const joined = changes.attachments && !carriesQuote(attachments, form) ? { ...changes, attachments: withQuoteDocs(changes.attachments, docs, form) } : changes;
+        setFields(prev => ({ ...prev, ...joined }));
         setSaved(false);
         setError('');
         draft.later(() => setSaved(true), e => setError(`Bozza non salvata: ${e.message}`));
@@ -105,7 +106,7 @@ export default function MailComposer({ item: stored, form, templates, account, t
         setAskReplace(null);
         change({
             // Rispondendo l'oggetto resta quello della conversazione
-            ...(item.replyTo ? {} : { subject: template.subject }), body: template.body, attachments: template.attachments || [],
+            ...(item.replyTo ? {} : { subject: template.subject }), body: template.body, attachments: withQuoteDocs(template.attachments, docs, form),
             templateId: template.id, templateName: template.name, kind: template.kind, packageId: template.packageId || '',
         });
     };
@@ -213,6 +214,7 @@ export default function MailComposer({ item: stored, form, templates, account, t
             )}
 
             {noQuote && <div className="cm-missing" role="status">Manca il preventivo di {form.name || 'questo cliente'}. <button type="button" className="cm-link" onClick={onNeedQuote}>Crealo adesso</button></div>}
+            {carriesQuote(attachments, form) && !quoteDocs(docs).length && <p className="cm-hint">Vuoi mandare anche Termini e Privacy insieme al preventivo? <button type="button" className="cm-link" onClick={() => onOpenMail('docs')}>Scegli i documenti</button></p>}
             {missingPics.length > 0 && <div className="cm-missing" role="status">Manca la foto per <b>{missingPics.join(', ')}</b>: aggiungila o togli il segno dal testo.</div>}
 
             {showWhen && (<div className="cm-when">

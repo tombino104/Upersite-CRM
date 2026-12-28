@@ -22,7 +22,7 @@ import { acceptedQuoteUpdates, chooseOffer } from '../src/utils/calcQuotes.js'
 import { acceptReply, acceptedQuote, offerNames, quoteIn, quoteToAccept } from './mailQuotes.js'
 import { createSequences, laterTry } from './mailSequences.js'
 import { isInPipeline, stageOf, stageProbability } from '../src/utils/leads.js'
-import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, mailAddresses, MAX_CC, missingPhotos, unfilledFields, withCurrentDoc, withQuote } from '../src/utils/mailTemplates.js'
+import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, mailAddresses, MAX_CC, missingPhotos, unfilledFields, withCurrentDoc, withQuote, withQuoteDocs } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
 const UNDO_MS = 10 * 1000 // "Invia" aspetta qualche secondo: c'è il tempo di annullare
@@ -523,7 +523,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       const { signature, me } = publicAccount()
       const fill = (text) => fillAllButDates(text, { customer, packageId: '', signature, me })
       const now = iso(Date.now())
-      return { id: crypto.randomUUID(), customerId: customer.id, ...cleanFields({ to: customer.email, subject: fill(subject), body: fill(body), attachments: withQuote(attachments, customer) }), status: 'draft', createdAt: now, updatedAt: now }
+      return { id: crypto.randomUUID(), customerId: customer.id, ...cleanFields({ to: customer.email, subject: fill(subject), body: fill(body), attachments: withQuoteDocs(withQuote(attachments, customer), readData()?.settings?.mailDocs, customer) }), status: 'draft', createdAt: now, updatedAt: now }
     },
   })
   function startSequence(input) {

@@ -176,7 +176,7 @@ export default function MailModal({ initialTab = 'inbox', initialCustomer = null
                             {tab === 'inbox' && (
                                 <MailInbox
                                     state={state} customers={customers} settings={settings} customerId={customerId} onSelect={setCustomerId} action={action} onActionDone={() => setAction('')} onCustomizeQuote={onCustomizeQuote}
-                                    onOpenCustomer={onOpenCustomer} onOpenAccount={() => setTab('account')} onUpdateCustomer={onUpdateCustomer}
+                                    onOpenCustomer={onOpenCustomer} onOpenAccount={to => setTab(to)} onUpdateCustomer={onUpdateCustomer}
                                     onAddCustomer={onAddCustomer} onWrite={(id, address) => { setAction(`to:${address}`); setCustomerId(id); }}
                                 />
                             )}

@@ -112,6 +112,8 @@ const MAIL_CSS = `
 .md-name { flex: 1 1 240px; min-width: 0; }
 .md-name .cm-field { width: 100%; box-sizing: border-box; font-weight: 600; }
 .md-name small { display: block; margin-top: 4px; font-size: .78rem; color: var(--text-secondary); }
+.md-name .cm-check { margin-top: 8px; }
+.cm-hint { flex-shrink: 0; margin: 0 16px 10px; font-size: .8rem; color: var(--text-secondary); }
 .md-tools { display: flex; align-items: center; gap: 4px; }
 .md-tools .btn { display: inline-flex; align-items: center; gap: 7px; }
 .mb-plus { background: var(--primary); color: #fff; }
