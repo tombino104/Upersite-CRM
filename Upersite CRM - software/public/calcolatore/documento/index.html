@@ -169,6 +169,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .scelte > div { display: flex; gap: 3mm; align-items: center; font-weight: 700; }
 .firme { display: grid; grid-template-columns: 38mm 1fr; column-gap: 6mm; margin-top: 14mm; }
 .firme > div { border-top: .4mm solid var(--c); padding-top: 1.6mm; font-size: 9pt; }
+.subito { display: grid; grid-template-columns: 6mm 1fr; column-gap: 4mm; margin-top: 7mm; font-size: 9pt; line-height: 1.45; color: var(--d); }
 .clausole { margin-top: 9mm; font-size: 9pt; line-height: 1.45; color: var(--d); }
 .contatti { margin-top: 7mm; display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 8mm; }
 
@@ -489,7 +490,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
       "onConfronto": true,
       "nuovaPagina": false,
       "titolo": "Accettazione",
-      "testo": "Per accettare rispondi via email oppure rimandami questo documento firmato. Accettando, approvi anche i Termini e Condizioni e la Privacy Policy allegati.",
+      "testo": "Per accettare rispondi via email oppure rimandami questo documento firmato. Accettando, approvi anche i Termini e Condizioni e la Privacy Policy allegati.\nSe sei un’azienda o un professionista, rimandamelo con tutte e due le firme.",
+      "subito": true,
       "clausole": true
     }
   ],
@@ -533,6 +535,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
     "scegli": "Segna l’offerta che scegli:",
     "firmaData": "Data",
     "firma": "Firma del cliente",
+    "subito": "Solo per i privati: chiedo di iniziare i lavori subito, senza aspettare i 14 giorni del recesso. Se recedo pago solo la parte già fatta; a lavoro finito non potrò più recedere.",
     "clausole": "Solo per aziende e professionisti: ai sensi degli articoli 1341 e 1342 del Codice Civile approvo specificamente i punti 7, 10, 12 e 15 dei Termini e Condizioni.",
     "contatto": "{nome}, {marchio}",
     "offertaEsclusi": "Costi esterni non compresi: {costi}.",
@@ -1138,7 +1141,7 @@ const DISEGNA = {
     const scelte = conti().tre ? `<p style="margin-top:6mm">${X('scegli')}</p><div class="scelte">${offerte}</div>` : '';
     const firme = `<div class="firme"><div>${X('firmaData')}</div><div>${X('firma')}</div></div>`;
     const clausole = b.clausole ? `<div><p class="clausole">${X('clausole')}</p>${firme}</div>` : '';
-    return due(i, `${P(`blocchi.${i}.testo`, 'Come si accetta')}${scelte}${firme}${clausole}<div class="contatti"><strong>${contatto()}</strong><div>${telefono()}</div><div>${T('studio.email')}</div><div>${T('studio.sito')}</div></div>`);
+    return due(i, `${P(`blocchi.${i}.testo`, 'Come si accetta')}${scelte}${b.subito && S(stato.testi.subito) ? `<div class="subito"><span class="casella"></span><p>${X('subito')}</p></div>` : ''}${firme}${clausole}<div class="contatti"><strong>${contatto()}</strong><div>${telefono()}</div><div>${T('studio.email')}</div><div>${T('studio.sito')}</div></div>`);
   }
 };
 const telefono = () => S(stato.studio.telefono) ? X('whatsapp', { telefono: esc(S(stato.studio.telefono)) }) : '';
@@ -1330,7 +1333,7 @@ const SCRITTE = {
   revisioni: () => [...(stato.tipo === 'confronto' ? ['revisioniConfronto'] : ['revisioniUno', 'revisioniPiu']), 'revisioniCosa', 'revisioniExtra'],
   compreso: () => ['compreso', 'nonCompreso'],
   esterni: () => stato.tipo === 'offerta' ? [] : ['esterni'],
-  accettazione: () => [...(stato.tipo === 'confronto' ? ['scegli'] : []), 'firmaData', 'firma', 'clausole', 'contatto']
+  accettazione: () => [...(stato.tipo === 'confronto' ? ['scegli'] : []), 'subito', 'firmaData', 'firma', 'clausole', 'contatto']
 };
 const CHIARE = { scontoPercento: 'Sconto in percentuale', scontoImporto: 'Sconto in euro', resto: 'Quota «resto», quando manca il prezzo', revisioniUno: 'Con 1 round', revisioniPiu: 'Con 2 o più round', revisioniConfronto: 'Nella scheda confronto', pagina: 'Numero di pagina', segue: 'Quando un elenco continua' };
 const campiScritte = g => '<p class="aiuto">Se svuoti una scritta, non si vede. Le parole tra { } si riempiono da sole.</p>' + SCRITTE[g]().map(k => { const v = BASE.testi[k], nome = CHIARE[k] || esc(v.length > 40 ? v.slice(0, 38) + '…' : v); return (v.length > 40 ? area : input)(`testi.${k}`, nome); }).join('');
@@ -1360,7 +1363,7 @@ const MODULI = {
   compreso: p => '<p style="margin-bottom:8px">Compreso</p>' + elenco(`${p}.si`, q => input(`${q}.testo`, 'Voce'), 'Aggiungi') + '<p style="margin:20px 0 8px">Non compreso</p>' + elenco(`${p}.no`, q => input(`${q}.testo`, 'Voce'), 'Aggiungi'),
   esterni: p => elenco(`${p}.voci`, q => input(`${q}.nome`, 'Costo') + area(`${q}.testo`, 'Spiegazione', 3), 'Aggiungi un costo'),
   lavori: p => elenco(`${p}.voci`, q => input(`${q}.nome`, 'Nome') + input(`${q}.link`, 'Indirizzo del sito') + `<label class="campo"><span>${leggi(`${q}.foto`) ? 'Cambia foto' : 'Foto'}</span><input type="file" accept="image/*" data-foto="${q}.foto" data-p-vai="${q}.foto"></label>`, 'Aggiungi un lavoro'),
-  accettazione: p => area(`${p}.testo`, 'Testo', 5) + spunta(`${p}.clausole`, 'Seconda firma per aziende e professionisti')
+  accettazione: p => area(`${p}.testo`, 'Testo', 5) + spunta(`${p}.subito`, 'Casella per i privati: iniziare subito') + spunta(`${p}.clausole`, 'Seconda firma per aziende e professionisti')
 };
 const ASPETTO = { colore: 'Fasce e logo', suColore: 'Testo sulle fasce', testo: 'Testo', descrizioni: 'Descrizioni', secondario: 'Testi piccoli', linee: 'Linee', carta: 'Sfondo' };
 const SEZIONI = {
