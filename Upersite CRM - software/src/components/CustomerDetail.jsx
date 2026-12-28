@@ -2681,9 +2681,9 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
                                         </a>
                                     )}
                                     {mail.includes('@') && (
-                                        <a className="btn btn-ghost btn-icon detail-quick" href={`mailto:${mail}`} title="Scrivi una mail" aria-label="Scrivi una mail">
+                                        <button type="button" className="btn btn-ghost btn-icon detail-quick" onClick={() => { if (isNew || mail !== String(live?.email || '').trim()) setActiveTab('mail'); else onOpenMail('inbox', customer.id); }} title="Apri le email" aria-label="Apri le email">
                                             <Mail size={18} strokeWidth={1.75} aria-hidden="true" />
-                                        </a>
+                                        </button>
                                     )}
                                 </>
                             );

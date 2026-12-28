@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CircleCheck, Clock, ExternalLink, FileText, Mail, MessageCircleReply, PenLine, Reply, TriangleAlert, UserPlus } from 'lucide-react';
+import { ArrowLeft, CircleCheck, Clock, Ellipsis, ExternalLink, FileText, Mail, MessageCircleReply, PenLine, Reply, TriangleAlert, UserPlus } from 'lucide-react';
 import ConfirmLink from './ConfirmLink';
 import MailComposer from './MailComposer';
+import MailMenu from './MailMenu';
 import MailText from './MailText';
 import QuickQuote from './QuickQuote';
 import { SequenceRun, SequenceStart } from './SequenceParts';
@@ -80,6 +81,8 @@ function suggestionsFor({ customer, templates, items, lastIn, lastSent, replied 
     return lastSent && !replied && followup && !waiting ? [followup] : [];
 }
 
+const suggestionName = template => (template.kind === 'followup' ? 'Prepara un sollecito' : template.name);
+
 // action: 'quote' = apre subito l'email con il preventivo (dal calcolatore) · onCustomizeQuote(cliente): apre il calcolatore vero
 export default function MailConversation({ customer, settings, embedded = false, action = '', onActionDone, onBack, onOpenCustomer, onOpenAccount, onUpdateCustomer, onCustomizeQuote }) {
     const { state, error, reload } = useMail(customer.id);
@@ -154,6 +157,9 @@ export default function MailConversation({ customer, settings, embedded = false,
     const visible = entries.filter(e => e.id !== current?.id);
     const waitingDrafts = drafts.filter(d => d.id !== current?.id);
 
+    const writing = !!current && !quoting && !starting;
+    const alone = writing && !activeRun && !visible.length && !waitingDrafts.length;
+
     const known = [customer.email, ...(customer.extraEmails || [])].filter(Boolean);
     // who: la scheda con quello che è appena cambiato
     const create = (template, reply, who = customer) => {
@@ -170,6 +176,12 @@ export default function MailConversation({ customer, settings, embedded = false,
     const threadId = [...entries].reverse().find(e => e.threadId)?.threadId;
     const inGmail = state?.account.email && threadId ? gmailUrl(state.account.email, threadId) : '';
     const suggestions = activeRun ? [] : suggestionsFor({ customer, templates, items: state?.items || [], lastIn, lastSent, replied });
+    const more = [
+        ...(lastIn ? [{ key: 'new', text: 'Nuova email', onPick: () => create(null, null) }, ...suggestions.map(t => ({ key: `s-${t.id}`, text: suggestionName(t), onPick: () => create(t, lastIn) }))] : []),
+        ...(lastSent && !replied ? [{ key: 'replied', text: 'Mi ha risposto a voce o su WhatsApp', onPick: () => run('reply', { customerId: customer.id }) }] : []),
+        ...(templates.length ? [{ key: 'templates', text: 'Scrivi da un modello' }, ...templates.map(t => ({ key: `t-${t.id}`, text: t.name, onPick: () => create(t, lastIn) }))] : []),
+        ...(!activeRun && sequences.length && !customer.archivedAt ? [{ key: 'sequences', text: 'Avvia una sequenza' }, ...sequences.map(q => ({ key: `q-${q.id}`, text: q.name || 'Senza nome', onPick: () => setStarting(q) }))] : []),
+    ];
     const writeQuote = () => setQuoting({ label: 'Crea e prepara l\'email', then: updated => create(quoteTemplateFor(updated, templates), lastIn, updated) });
     const writeTo = async to => {
         setBusy(true);
@@ -225,7 +237,7 @@ export default function MailConversation({ customer, settings, embedded = false,
                 </div>
             )}
 
-            <div className="mb-thread" ref={thread}>
+            <div className={`mb-thread${alone ? ' away' : ''}`} ref={thread}>
                 {!state ? <p className="mb-empty">{error || 'Carico la conversazione…'}</p> : (
                     <>
                         {!visible.length && !waitingDrafts.length && <p className="mb-empty">Nessuna email con {customer.name || 'questo cliente'}.{!known.length && ' Nella scheda manca il suo indirizzo.'}</p>}
@@ -240,7 +252,7 @@ export default function MailConversation({ customer, settings, embedded = false,
             </div>
 
             {state && (
-                <div className="mb-foot">
+                <div className={`mb-foot${writing ? ' writing' : ''}${alone ? ' alone' : ''}`}>
                     {actionError && <div className="cm-error" role="alert">{actionError}</div>}
                     {activeRun && !starting && !quoting && <SequenceRun key={activeRun.id} run={activeRun} tz={state.tz} onEdit={mail => run('cancel', { id: mail.id }, () => edit(mail.id, mail.sendAt))} />}
                     {quoting ? (
@@ -261,21 +273,11 @@ export default function MailConversation({ customer, settings, embedded = false,
                         />
                     ) : (
                         <div className="mb-actions">
-                            {lastIn && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => create(null, lastIn)}><Reply size={16} /> Rispondi</button>}
-                            {suggestions.map((t, i) => <button key={t.id} type="button" className={`btn ${lastIn || i ? 'btn-secondary' : 'btn-primary'}`} disabled={busy} onClick={() => create(t, lastIn)}>{t.kind === 'followup' ? 'Prepara un sollecito' : t.name}</button>)}
-                            <button type="button" className={`btn ${lastIn ? 'btn-secondary mb-new' : suggestions.length ? 'btn-secondary' : 'btn-primary'}`} disabled={busy} aria-label={lastIn ? 'Nuovo oggetto' : undefined} onClick={() => create(null, null)}><PenLine size={16} /> <span>{lastIn ? 'Nuovo oggetto' : 'Scrivi'}</span></button>
+                            {lastIn ? <button type="button" className="btn btn-primary" disabled={busy} onClick={() => create(null, lastIn)}><Reply size={16} /> Rispondi</button>
+                                : <button type="button" className="btn btn-primary" disabled={busy} onClick={() => create(null, null)}><PenLine size={16} /> Scrivi</button>}
+                            {!lastIn && suggestions.length === 1 && <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => create(suggestions[0], null)}>{suggestionName(suggestions[0])}</button>}
                             <button type="button" className="btn btn-secondary" disabled={busy} title="Crea o scegli il preventivo e prepara l'email" onClick={writeQuote}><FileText size={16} /> Preventivo</button>
-                            <select className="cm-field cm-pick" value="" disabled={busy} aria-label="Scrivi da un modello" onChange={e => create(templates.find(t => t.id === e.target.value), lastIn)}>
-                                <option value="" disabled>Da un modello…</option>
-                                {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                            </select>
-                            {!activeRun && sequences.length > 0 && !customer.archivedAt && (
-                                <select className="cm-field cm-pick" value="" disabled={busy} aria-label="Avvia una sequenza" onChange={e => setStarting(sequences.find(s => s.id === e.target.value))}>
-                                    <option value="" disabled>Avvia sequenza…</option>
-                                    {sequences.map(s => <option key={s.id} value={s.id}>{s.name || 'Senza nome'}</option>)}
-                                </select>
-                            )}
-                            {lastSent && !replied && <button type="button" className="cm-link muted" disabled={busy} title="Ti ha risposto a voce o su WhatsApp: i solleciti si fermano" onClick={() => run('reply', { customerId: customer.id })}>Segna che ha risposto</button>}
+                            <MailMenu icon={Ellipsis} label="Altro" text items={more} disabled={busy} />
                             {embedded && inGmail && <a className="mb-icon mb-gmail" href={inGmail} target="_blank" rel="noopener noreferrer" title="Apri in Gmail" aria-label="Apri in Gmail"><ExternalLink size={16} /></a>}
                         </div>
                     )}

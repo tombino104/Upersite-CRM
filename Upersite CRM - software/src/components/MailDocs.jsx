@@ -66,7 +66,7 @@ export default function MailDocs({ docs, settings, onChange }) {
 
     return (
         <div className="md">
-            <p className="sq-intro">Privacy policy, contratti, listini: li carichi una volta e li alleghi alle email da <b>Documento…</b>, anche nei modelli e nelle sequenze. Quando ne cambia uno, carichi la nuova versione qui.</p>
+            <p className="sq-intro">Privacy policy, contratti, listini: li carichi una volta e li alleghi alle email con la graffetta, anche nei modelli e nelle sequenze. Quando ne cambia uno, carichi la nuova versione qui.</p>
             {docs.map(doc => (
                 <DocRow key={`${doc.id}-${doc.name}`} doc={doc} busy={busy} onRename={name => { if (name !== doc.name) change(doc.id, { name }); }} onReplace={file => upload([file], doc)} onRemove={() => remove(doc)} onOpen={() => viewMailFiles(docs, doc)} />
             ))}

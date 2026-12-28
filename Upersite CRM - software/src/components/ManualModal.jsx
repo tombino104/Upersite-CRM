@@ -226,19 +226,21 @@ Il pulsante **Email** in basso apre la posta: a sinistra i clienti con cui ti sc
 - **Conversazioni passate:** al primo collegamento il CRM copia quelle dell'ultimo anno, senza spostarle.
 
 ### Scrivere a un cliente
-1. Apri la scheda del cliente, tab **Email**.
-2. Premi **Manda Brief…**: il pacchetto è quello della scheda. Se manca, lo scegli tu.
+1. Nella scheda del cliente premi la busta in alto a destra, oppure il tab **Email**.
+2. Premi **Scrivi**, oppure il brief già proposto: è quello del pacchetto della scheda. Gli altri modelli sono in **Altro**.
 3. Rileggi e correggi il testo. Se manca un dato, il CRM ti dice quale.
-4. Premi **Invia**, oppure scegli un giorno e premi **Programma**. Dopo **Invia** hai 10 secondi per annullare.
+4. Premi **Invia**. Per mandarla più tardi premi l'orologio, scegli il giorno e premi **Programma**. Dopo **Invia** hai 10 secondi per annullare.
 
-- **CC:** premi **Aggiungi CC** e scrivi uno o più indirizzi, separati da una virgola (al massimo 10). Gli indirizzi della scheda e di chi è già nella conversazione li aggiungi con un clic. Nel sollecito restano le stesse persone in CC.
-- **Foto:** premi **Foto**, incollala o trascinala nel testo. Nel punto scelto compare **[foto 1]**; con **Anteprima** vedi il risultato.
-- **Sollecito:** dopo un'email il CRM ti propone il sollecito a 5 giorni. Se il cliente risponde via email, i solleciti in programma si fermano da soli. Se ti risponde a voce o su WhatsApp premi **Ha risposto**.
+- **Barra sotto il testo:** l'orologio programma, la graffetta allega (file dal computer, preventivo, documenti, file della scheda), poi foto, AI, anteprima e modelli. Il cestino elimina la bozza; la **X** in alto chiude e la bozza resta.
+- **A chi parte:** l'indirizzo è scritto sopra **Invia**. Se non è nella scheda del cliente diventa rosso.
+- **CC:** premi **Cc** e scrivi uno o più indirizzi, separati da una virgola (al massimo 10). Gli indirizzi della scheda e di chi è già nella conversazione li aggiungi con un clic. Nel sollecito restano le stesse persone in CC.
+- **Foto:** premi l'icona della foto, incollala o trascinala nel testo. Nel punto scelto compare **[foto 1]**; con l'occhio vedi il risultato.
+- **Sollecito:** dopo un'email il CRM ti propone il sollecito a 5 giorni. Se il cliente risponde via email, i solleciti in programma si fermano da soli. Se ti risponde a voce o su WhatsApp premi **Altro → Mi ha risposto a voce o su WhatsApp**.
 - **Orari:** valgono quelli del server, e le email partono anche con il CRM chiuso. Se il server era spento e sono passate più di 3 ore, l'email resta ferma e ti chiede conferma.
 - **Da controllare:** Gmail non ha confermato l'invio. Guarda in Posta inviata e premi **È partita** o **Non è partita**: il CRM non la rimanda da solo, per non mandarla due volte.
 
 ### Scrivere con l'AI
-Il pulsante **AI** sotto il testo c'è nelle email, nei modelli e nelle sequenze.
+L'icona con le stelline sotto il testo c'è nelle email, nei modelli e nelle sequenze.
 1. Scrivi in poche parole cosa vuoi dire e premi **Scrivi**.
 2. Rileggi. Con **Più breve**, **Più cordiale**, **Più formale** e **Correggi** la sistemi, oppure scrivi cosa cambiare. **Torna a prima** rimette il testo di prima.
 
@@ -258,7 +260,7 @@ Prezzi, voci e PDF sono quelli del calcolatore. Il preventivo finisce anche nell
 - **Trattativa:** quando l'email parte, un prospect passa da solo a **Preventivo inviato**. Se era già più avanti non cambia.
 - **Nei tuoi modelli** il pulsante si mette scrivendo **[accetta]**.
 - **Se c'è già un preventivo** puoi mandare quello, con **Usa questo**, o crearne uno nuovo.
-- **Nei modelli e nelle sequenze** il pulsante **Preventivo** allega l'ultimo preventivo di ogni cliente, esclusi quelli rifiutati. Se manca, l'email non parte e il CRM ti propone di crearlo.
+- **Nei modelli e nelle sequenze** la graffetta, con **Il preventivo del cliente**, allega l'ultimo preventivo di ogni cliente, esclusi quelli rifiutati. Se manca, l'email non parte e il CRM ti propone di crearlo.
 
 ### Sequenze
 Una fila di email già pronte che partono da sole, a distanza di giorni. Le trovi in **Email → Sequenze**: ce ne sono alcune da cui partire, e puoi crearne altre. **Invia preventivo** manda il preventivo e poi due solleciti. Se non la vedi, scegli **Aggiungi un esempio…**.
@@ -266,7 +268,7 @@ Una fila di email già pronte che partono da sole, a distanza di giorni. Le trov
 2. Premi **Avvia** e scegli uno o più clienti. Prima di confermare vedi cosa riceve il cliente e quando.
 3. Da lì in poi non devi fare altro.
 
-- **Dalla scheda del cliente:** tab **Email**, poi **Avvia sequenza…**. Per un cliente nuovo la scegli mentre lo crei.
+- **Dalla scheda del cliente:** tab **Email**, poi **Altro** e la sequenza. Per un cliente nuovo la scegli mentre lo crei.
 - **Se il cliente risponde** la sequenza si ferma da sola e ti arriva l'avviso. Per ogni sequenza puoi decidere di farla continuare lo stesso.
 - **Una sola email diversa:** apri la sequenza in corso nella conversazione e premi **Modifica questa email**.
 - **Fermarla:** premi **Ferma**. Le email già partite restano nella conversazione.
@@ -280,7 +282,7 @@ Il numero rosso su **Email** dice quante email devi leggere o controllare; quell
 - Gli avvisi riguardano solo i clienti che hai nel CRM.
 
 ### Documenti
-In **Email → Documenti** carichi privacy policy, contratti e listini. Li alleghi con **Documento…** alle email, ai modelli e alle sequenze.
+In **Email → Documenti** carichi privacy policy, contratti e listini. Li alleghi con la graffetta alle email, ai modelli e alle sequenze.
 - **Carica nuova versione** sostituisce il file: modelli, bozze ed email programmate usano subito quella nuova. Le email già inviate restano com'erano.
 - Il nome si cambia nel campo; è quello che vede il cliente.
 

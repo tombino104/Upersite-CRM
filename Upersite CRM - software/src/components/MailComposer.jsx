@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Send } from 'lucide-react';
+import { Clock, LayoutTemplate, Send, Trash2, X } from 'lucide-react';
 import FieldText from './FieldText';
 import MailEditor from './MailEditor';
 import ConfirmLink from './ConfirmLink';
+import MailMenu from './MailMenu';
 import { mailCall, notifyMailChanged, clockLabel } from '../utils/mailClient';
 import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress, mailAddresses, MAX_CC, asksQuote, customerQuote, needsQuote, withQuote } from '../utils/mailTemplates';
 
@@ -75,7 +76,6 @@ export default function MailComposer({ item: stored, form, templates, account, t
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [askReplace, setAskReplace] = useState(null);
-    const [showDetails, setShowDetails] = useState(() => !isMailAddress(item.to) || !item.subject.trim());
     const [showCc, setShowCc] = useState(() => !!item.cc);
     const [showWhen, setShowWhen] = useState(() => !!initialAt || item.kind === 'followup');
 
@@ -124,7 +124,7 @@ export default function MailComposer({ item: stored, form, templates, account, t
     const ccProblem = wrongCc ? `Indirizzo non valido: ${wrongCc}` : cc.length > MAX_CC ? `Al massimo ${MAX_CC} indirizzi` : '';
     const used = [fields.to, account.email, ...cc].map(a => String(a || '').trim().toLowerCase());
     const ccIdeas = [...new Set([...addresses, ...people].map(a => a.toLowerCase()))].filter(a => isMailAddress(a) && !used.includes(a)).slice(0, 4);
-    const openCc = () => { setShowDetails(true); setShowCc(true); };
+    const title = item.replyTo ? 'Rispondi' : isFollowup ? 'Sollecito' : 'Nuovo messaggio';
     const ready = account.ready && isMailAddress(fields.to.trim()) && !ccProblem && subject.trim() && body.trim() && !missing.length && !missingPics.length && !noQuote;
 
     const submit = async () => {
@@ -148,6 +148,11 @@ export default function MailComposer({ item: stored, form, templates, account, t
 
     return (
         <div className="cm-compose">
+            <header className="cm-top">
+                <b>{title}</b>
+                <span className="cm-saved" role="status">{saved ? 'Bozza salvata' : 'Salvo…'}</span>
+                <button type="button" className="me-ico" title="Chiudi: la bozza resta" aria-label="Chiudi" onClick={onClose}><X size={18} aria-hidden="true" /></button>
+            </header>
             {item.seq && <div className="cm-seq">Sequenza «{item.seq.name}», email {item.seq.step} di {item.seq.total}{item.seq.step < item.seq.total ? ': le successive aspettano questa' : ''}</div>}
             {askReplace && (
                 <div className="cm-missing" role="alert">
@@ -159,30 +164,42 @@ export default function MailComposer({ item: stored, form, templates, account, t
                 </div>
             )}
 
-            {!showDetails ? (
-                <div className="cm-summary"><span>A <b>{fields.to}</b>{cc.length > 0 && <> · CC <b>{cc.join(', ')}</b></>} · {subject}</span>{!cc.length && <button type="button" className="cm-link" onClick={openCc}>Aggiungi CC</button>}<button type="button" className="cm-link" onClick={() => setShowDetails(true)}>Modifica</button></div>
-            ) : (<>
-            <label className="cm-label" htmlFor={`to-${item.id}`}>A</label>
-            <input id={`to-${item.id}`} className="cm-field" type="email" list={`to-list-${item.id}`} value={fields.to} placeholder="nome@azienda.it" onChange={e => change({ to: e.target.value })} />
-            <datalist id={`to-list-${item.id}`}>{addresses.map(a => <option key={a} value={a} />)}</datalist>
-
-            {!showCc ? <button type="button" className="cm-link cm-add-cc" onClick={openCc}>Aggiungi CC</button> : (<>
-                <label className="cm-label" htmlFor={`cc-${item.id}`}>CC</label>
-                <input id={`cc-${item.id}`} className="cm-field" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus={!item.cc} value={fields.cc} placeholder="Più indirizzi separati da una virgola" aria-invalid={!!ccProblem} onChange={e => change({ cc: e.target.value })} />
-                {ccIdeas.length > 0 && <div className="cm-cc-ideas">{ccIdeas.map(a => <button key={a} type="button" className="cm-chip" onClick={() => change({ cc: [...cc, a].join(', ') })}>+ {a}</button>)}</div>}
-                {ccProblem && <p className="cm-cc-problem">{ccProblem}</p>}
-            </>)}
-
-            <label className="cm-label" htmlFor={`subject-${item.id}`}>Oggetto</label>
-            <FieldText id={`subject-${item.id}`} single value={subject} onChange={text => change({ subject: text })} actualValue={f => fieldValue(f, data)} />
-
-            </>)}
+            <div className="cm-line">
+                <label htmlFor={`to-${item.id}`}>A</label>
+                <input id={`to-${item.id}`} type="email" list={`to-list-${item.id}`} value={fields.to} placeholder="nome@azienda.it" onChange={e => change({ to: e.target.value })} />
+                <datalist id={`to-list-${item.id}`}>{addresses.map(a => <option key={a} value={a} />)}</datalist>
+                {!showCc && <button type="button" className="cm-link muted" aria-label="Aggiungi CC" onClick={() => setShowCc(true)}>Cc</button>}
+            </div>
+            {showCc && (
+                <div className="cm-line">
+                    <label htmlFor={`cc-${item.id}`}>Cc</label>
+                    <input id={`cc-${item.id}`} type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus={!item.cc} value={fields.cc} placeholder="Più indirizzi separati da una virgola" aria-invalid={!!ccProblem} onChange={e => change({ cc: e.target.value })} />
+                    {ccIdeas.length > 0 && <div className="cm-cc-ideas">{ccIdeas.map(a => <button key={a} type="button" className="cm-chip" onClick={() => change({ cc: [...cc, a].join(', ') })}>+ {a}</button>)}</div>}
+                    {ccProblem && <p className="cm-cc-problem">{ccProblem}</p>}
+                </div>
+            )}
+            <div className="cm-line">
+                <FieldText id={`subject-${item.id}`} single aria-label="Oggetto" placeholder="Oggetto" value={subject} onChange={text => change({ subject: text })} actualValue={f => fieldValue(f, data)} />
+            </div>
 
             <MailEditor
                 id={`body-${item.id}`} body={body} files={attachments} customerFiles={customerFiles} docs={docs}
-                className="short" placeholder="Scrivi… ( [ per inserire un dato )" onChange={change} actualValue={f => fieldValue(f, data)}
+                className="fill" placeholder="Scrivi… ( [ per inserire un dato )" onChange={change} actualValue={f => fieldValue(f, data)}
                 ai={{ data, subject, reply: !!item.replyTo, previous: isFollowup ? previous?.body : '', about: isFollowup ? 'sollecito, il cliente non ha risposto a <precedente>' : fields.templateName }}
-            />
+                bar={tools => (
+                    <div className="me-bar">
+                        {isMailAddress(fields.to) && <p className={`cm-to${stranger ? ' bad' : ''}`} role="status">Parte per <b>{fields.to.trim()}</b>{cc.length > 0 && ` e ${cc.length} in CC`}{stranger && ` · non è un indirizzo di ${form.name || 'questo cliente'}`}</p>}
+                        <button type="button" className={`btn btn-primary${when ? ' later' : ''}`} disabled={busy || !ready} onClick={submit}>
+                            {when ? <Clock size={16} /> : <Send size={16} />} {when ? `Programma per ${clockLabel(when)}` : 'Invia'}
+                        </button>
+                        <button type="button" className={`me-ico${showWhen ? ' on' : ''}`} aria-expanded={showWhen} title="Programma l'invio" aria-label="Programma l'invio" onClick={() => setShowWhen(!showWhen)}><Clock size={18} aria-hidden="true" /></button>
+                        <i aria-hidden="true" />
+                        {tools}
+                        {templates.length > 0 && <MailMenu icon={LayoutTemplate} label="Usa un modello" items={templates.map(t => ({ key: t.id, text: t.name, on: t.id === fields.templateId, onPick: () => chooseTemplate(t) }))} />}
+                        <ConfirmLink icon={Trash2} label="Elimina bozza" confirm="Elimina davvero" onConfirm={remove} />
+                    </div>
+                )}
+            >
 
             {missing.length > 0 && (
                 <div className="cm-missing" role="status">
@@ -198,8 +215,7 @@ export default function MailComposer({ item: stored, form, templates, account, t
             {noQuote && <div className="cm-missing" role="status">Manca il preventivo di {form.name || 'questo cliente'}. <button type="button" className="cm-link" onClick={onNeedQuote}>Crealo adesso</button></div>}
             {missingPics.length > 0 && <div className="cm-missing" role="status">Manca la foto per <b>{missingPics.join(', ')}</b>: aggiungila o togli il segno dal testo.</div>}
 
-            {showWhen && (<>
-            <span className="cm-label">Quando</span>
+            {showWhen && (<div className="cm-when">
             <div className="cm-chips" role="group" aria-label="Quando inviarla">
                 <button type="button" className={`cm-chip${!when && !custom ? ' on' : ''}`} onClick={() => { setWhen(''); setCustom(false); }}>Subito</button>
                 {dayChoices.map(c => (
@@ -216,23 +232,10 @@ export default function MailComposer({ item: stored, form, templates, account, t
                     Non inviarla se prima il cliente risponde
                 </label>
             )}
-            </>)}
+            </div>)}
 
             {error && <div className="cm-error" role="alert">{error}</div>}
-            <div className="cm-send">
-                {isMailAddress(fields.to) && <p className={`cm-to${stranger ? ' bad' : ''}`} role="status">Parte per <b>{fields.to.trim()}</b>{cc.length > 0 && ` e ${cc.length} in CC`}{stranger && ` · non è un indirizzo di ${form.name || 'questo cliente'}`}</p>}
-                <button type="button" className="btn btn-primary" disabled={busy || !ready} onClick={submit}>
-                    {when ? <Clock size={16} /> : <Send size={16} />} {when ? `Programma per ${clockLabel(when)}` : 'Invia'}
-                </button>
-                {!showWhen && <button type="button" className="btn btn-secondary btn-icon-sm cm-later" title="Programma l'invio" aria-label="Programma l'invio" onClick={() => setShowWhen(true)}><Clock size={16} /></button>}
-                <select className="cm-field cm-pick" aria-label="Usa un modello" value={current ? fields.templateId : ''} onChange={e => chooseTemplate(templates.find(t => t.id === e.target.value))}>
-                    <option value="" disabled>Modello…</option>
-                    {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-                <button type="button" className="cm-link muted" onClick={onClose}>Chiudi</button>
-                <ConfirmLink label="Elimina bozza" confirm="Elimina davvero" onConfirm={remove} />
-                <span className="cm-saved" role="status">{saved ? 'Bozza salvata' : 'Salvo…'}</span>
-            </div>
+            </MailEditor>
         </div>
     );
 }
