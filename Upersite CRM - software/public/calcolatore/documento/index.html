@@ -129,8 +129,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .fila.prezzi { background: var(--c); color: var(--su); margin: 3mm -14mm 0; padding: 9mm 14mm; min-height: var(--modulo); }
 .fila.prezzi b { font-size: 25pt; line-height: 1; letter-spacing: -.045em; font-weight: 500; }
 .fila.prezzi .parola { font-size: 17pt; letter-spacing: -.025em; font-weight: 500; }
-.quadro { display: inline-block; width: 3.4mm; height: 3.4mm; background: var(--c); }
-.quadro.vuoto { height: .5mm; background: var(--g); vertical-align: 1.2mm; }
+.esito { display: inline-block; width: 3.8mm; height: 3.8mm; vertical-align: -.5mm; fill: none; stroke: var(--c); stroke-width: 1.7; }
+.esito.no { stroke: var(--g); stroke-width: 1.3; }
 
 .rate { display: flex; gap: 1.4mm; }
 [hidden] { display: none !important; }
@@ -142,8 +142,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .liste { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
 .liste ul { list-style: none; padding: 0; margin-top: 3mm; }
 .liste li { display: grid; grid-template-columns: 3.4mm 1fr; column-gap: 3mm; margin-bottom: 2.6mm; line-height: 1.35; }
-.liste li .quadro { margin-top: .7mm; }
-.liste li .quadro.vuoto { margin-top: 2.2mm; }
+.liste li .esito { margin-top: .5mm; }
 
 .extra { display: grid; grid-template-columns: 6mm 1fr auto; column-gap: 5mm; padding-bottom: 6mm; }
 .casella { width: 6mm; height: 6mm; border: .8mm solid var(--c); display: block; }
@@ -167,7 +166,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .comprende h2 { font-size: 17pt; line-height: 1.15; letter-spacing: -.02em; font-weight: 500; margin-bottom: 7mm; }
 .comprende ul { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 8mm; }
 .comprende li { display: grid; grid-template-columns: 3.4mm 1fr; column-gap: 3mm; line-height: 1.35; }
-.comprende li .quadro { margin-top: .9mm; }
+.comprende li .esito { margin-top: .7mm; }
 .comprende li p { color: var(--d); font-size: 9.5pt; }
 .comprende.stretta li p { display: none; }
 .comprende .esclusi { font-size: 8.5pt; line-height: 1.45; color: var(--g); margin-top: 7mm; }
@@ -955,6 +954,7 @@ function X(k, valori = {}) {
 }
 const P = (p, segnaposto) => T(p, segnaposto, { righe: true });
 const soldi = (p, c) => T(p, 'Prezzo', { mostra: euro(c) });
+const esito = (si, nome = '') => `<svg class="esito ${si ? 'si' : 'no'}" viewBox="0 0 12 12" ${nome ? `role="img" aria-label="${nome}"` : 'aria-hidden="true"'}>${(si ? ['1,6.5 4.5,10 11,2.5'] : ['2,2 10,10', '10,2 2,10']).map(p => `<polyline points="${p}"/>`).join('')}</svg>`;
 const segno = (pieni = PIXEL.length) => `<svg class="segno" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true">${PIXEL.map(([x, y], i) => `<rect x="${x}" y="${y}" width="1.004" height="1.004" style="fill:var(${i < pieni ? '--c' : '--l'})"/>`).join('')}</svg>`;
 
 const blocco = (t, s = stato) => s.blocchi.find(b => b.tipo === t);
@@ -1020,7 +1020,7 @@ const DISEGNA = {
     const c = conti();
     if (c.tre) {
       const col = `style="grid-template-columns:52mm repeat(${b.offerte.length},1fr)"`;
-      const valore = p => { const v = S(leggi(p)); return /^s[iì]$/i.test(v) ? T(p, '', { mostra: '<span class="quadro" role="img" aria-label="Sì"></span>' }) : /^(no|)$/i.test(v) ? T(p, '', { mostra: '<span class="quadro vuoto" role="img" aria-label="No"></span>' }) : T(p); };
+      const valore = p => { const v = S(leggi(p)); return /^s[iì]$/i.test(v) ? T(p, '', { mostra: esito(true, 'Sì') }) : /^(no|)$/i.test(v) ? T(p, '', { mostra: esito(false, 'No') }) : T(p); };
       return `${titolo(i)}<div class="confronto"><div class="fila nomi" ${col}><span></span>${b.offerte.map((_, k) => `<span>${T(`${q}.offerte.${k}.nome`, 'Nome offerta')}</span>`).join('')}</div><div data-dividi>${b.righe.map((r, k) => `<div class="fila" ${col}><span>${T(`${q}.righe.${k}.nome`, 'Funzione')}</span>${r.valori.map((_, j) => `<span>${valore(`${q}.righe.${k}.valori.${j}.testo`)}</span>`).join('')}</div>`).join('')}</div><div class="fila prezzi" data-coda ${col}><span class="parola">${X('totale')}</span>${b.offerte.map((o, k) => `<b>${S(o.prezzo) ? soldi(`${q}.offerte.${k}.prezzo`, centesimi(o.prezzo)) : T(`${q}.offerte.${k}.prezzo`, 'Prezzo')}</b>`).join('')}</div></div>${c.frase ? `<p class="nota" data-coda>${c.frase}</p>` : ''}${coda}`;
     }
     if (!b.voci.length) mancanti.push(['Almeno un servizio nel prezzo', `${q}.aggiungi`]);
@@ -1051,8 +1051,8 @@ const DISEGNA = {
     return due(i, `<p>${[quanti, X('revisioniCosa'), S(b.extra) ? X('revisioniExtra', { prezzo: euro(centesimi(b.extra)) }) : ''].filter(Boolean).join(' ')}</p>${tempi ? `<div style="margin-top:3mm">${tempi}</div>` : ''}`);
   },
   compreso(b, i) {
-    const lista = (k, vuoto) => b[k].map((_, j) => `<li><span class="quadro ${vuoto}"></span>${T(`blocchi.${i}.${k}.${j}.testo`, 'Voce')}</li>`).join('');
-    return due(i, `<div class="liste"><div><h3>${X('compreso')}</h3><ul>${lista('si', '')}</ul></div><div><h3>${X('nonCompreso')}</h3><ul>${lista('no', 'vuoto')}</ul></div></div>`);
+    const lista = (k, si) => b[k].map((_, j) => `<li>${esito(si)}${T(`blocchi.${i}.${k}.${j}.testo`, 'Voce')}</li>`).join('');
+    return due(i, `<div class="liste"><div><h3>${X('compreso')}</h3><ul>${lista('si', true)}</ul></div><div><h3>${X('nonCompreso')}</h3><ul>${lista('no', false)}</ul></div></div>`);
   },
   esterni: (b, i) => due(i, `<p>${X('esterni')}</p>` + b.voci.map((_, k) => `<div style="margin-top:5mm"><h3>${T(`blocchi.${i}.voci.${k}.nome`, 'Nome del costo')}</h3><p>${T(`blocchi.${i}.voci.${k}.testo`)}</p></div>`).join('')),
   lavori: (b, i) => `${titolo(i)}<div class="lavori" style="--n:${Math.min(b.voci.length, 3) || 1}" data-dividi>${b.voci.map((v, k) => { const q = `blocchi.${i}.voci.${k}`; if (!v.foto) mancanti.push([`Foto del lavoro ${k + 1}`, `${q}.foto`]); return `<div class="lavoro"><div class="foto">${v.foto ? `<img src="${esc(v.foto)}" alt="">` : ''}</div><h3>${T(`${q}.nome`, `Nome del lavoro ${k + 1}`)}</h3><p>${T(`${q}.link`)}</p></div>`; }).join('')}</div>`,
@@ -1088,7 +1088,7 @@ function offerta() {
   const p = document.createElement('section');
   p.className = 'pagina offerta';
   p.innerHTML = `${segno()}<h1 class="titolo"><div>${X('titoloOfferta')}</div><div>${T('cliente', 'Nome attività')}</div></h1>
-  <div class="comprende" data-blocco="${stato.blocchi.indexOf(b)}"><h2>${T('progetto', 'Nome del progetto')}</h2><ul>${b.voci.map((v, k) => `<li><span class="quadro"></span><div><h3>${T(`${q}.voci.${k}.nome`, 'Nome del servizio')}${quantita(v.qta) !== 1 ? ' ' + T(`${q}.voci.${k}.qta`, '', { mostra: `× ${esc(S(v.qta))}` }) : ''}</h3><p>${T(`${q}.voci.${k}.testo`)}</p></div></li>`).join('') || '<li class="ph"><span></span>Servizi compresi</li>'}</ul><p class="esclusi">${[costi && X('offertaEsclusi', { costi: esc(costi) }), nota(), X('offertaTermini')].filter(Boolean).join(' ')}</p></div>
+  <div class="comprende" data-blocco="${stato.blocchi.indexOf(b)}"><h2>${T('progetto', 'Nome del progetto')}</h2><ul>${b.voci.map((v, k) => `<li>${esito(true)}<div><h3>${T(`${q}.voci.${k}.nome`, 'Nome del servizio')}${quantita(v.qta) !== 1 ? ' ' + T(`${q}.voci.${k}.qta`, '', { mostra: `× ${esc(S(v.qta))}` }) : ''}</h3><p>${T(`${q}.voci.${k}.testo`)}</p></div></li>`).join('') || '<li class="ph"><span></span>Servizi compresi</li>'}</ul><p class="esclusi">${[costi && X('offertaEsclusi', { costi: esc(costi) }), nota(), X('offertaTermini')].filter(Boolean).join(' ')}</p></div>
   <div class="fascia"><div><div class="cifra">${totale(c)}</div>${c.frase ? `<p class="sconto">${c.frase}</p>` : ''}</div><div class="dati"><div><strong>${X('offertaPagamento')}</strong>${righe || P(`${via('pagamento')}.testo`)}</div><div>${scadenza() ? `<strong>${X('valida')}</strong>${quandoScade()}` : ''}</div><div><strong>${X('offertaAccettare')}</strong>${X('offertaScrivi', { nome: esc(S(stato.studio.nome)) })}<br>${T('studio.telefono')}</div></div></div>`;
   return p;
 }

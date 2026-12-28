@@ -93,6 +93,15 @@
         if (stile.display === 'none' || stile.visibility === 'hidden' || e.classList.contains('ph')) return;
         const r = e.getBoundingClientRect();
         if (e.tagName === 'rect') { rettangolo(r.left, r.top, r.width, r.height, colore(stile.fill)); return; }
+        if (e.tagName === 'polyline') {
+          const svg = e.ownerSVGElement, q = svg.getBoundingClientRect(), k = q.width / svg.viewBox.baseVal.width;
+          const punti = e.getAttribute('points').trim().split(/\s+/).map(p => p.split(',').map(Number)).map(([x, y]) => [(q.left + x * k - origine.left) * mm, (q.top + y * k - origine.top) * mm]);
+          doc.setDrawColor(...colore(stile.stroke));
+          doc.setLineWidth(parseFloat(stile.strokeWidth) * k * mm);
+          doc.setLineJoin('miter');
+          doc.lines(punti.slice(1).map(([x, y], i) => [x - punti[i][0], y - punti[i][1]]), ...punti[0], [1, 1], 'S', false);
+          return;
+        }
         if (e.tagName === 'IMG') { doc.addImage(await fotografia(e), 'JPEG', (r.left - origine.left) * mm, (r.top - origine.top) * mm, r.width * mm, r.height * mm); return; }
         rettangolo(r.left, r.top, r.width, r.height, colore(stile.backgroundColor));
         const b = k => stile[`border${k}Style`] === 'none' ? 0 : parseFloat(stile[`border${k}Width`]) || 0;
