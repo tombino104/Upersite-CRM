@@ -62,14 +62,31 @@
     return stati.map(leggiScelte);
   }
 
+  const blocchiBase = () => daiChiavi(aggiorna(copia(BASE)));
+  const applicato = modello => modello ? daiChiavi(aggiorna(applica(blocchiBase(), modello))) : blocchiBase();
+
+  function riporta(n, da) {
+    if (S(da.progetto)) n.progetto = da.progetto;
+    const testo = blocco('progetto', da)?.testo;
+    const p = blocco('progetto', n);
+    if (p && S(testo)) p.testo = testo;
+    const voci = blocco('extra', da)?.voci;
+    const e = blocco('extra', n);
+    if (e && voci?.length) e.voci = copia(voci);
+    const mie = blocco('pagamento', da).rate, originali = blocco('pagamento', blocchiBase()).rate;
+    blocco('pagamento', n).rate.forEach((r, i) => ['nome', 'quando'].forEach(k => { if (mie[i] && mie[i][k] !== originali[i]?.[k]) r[k] = mie[i][k]; }));
+  }
+
   function genera({ config, totali, modello }) {
     stato = daiChiavi(aggiorna(copia(BASE)));
     if (modello) stato = daiChiavi(aggiorna(applica(stato, modello)));
     Object.assign(stato, { id: 'crm', cliente: '', tipo: 'preventivo' });
+    const mioModello = copia(stato);
     const { funzioni } = stato.catalogo;
     const scelte = scelteDi(config);
     const mia = scelte[config.state.offers ? config.state.offers.main : 0];
     const n = importa(config);
+    if (modello) riporta(n, mioModello);
     const p = blocco('prezzo', n);
     const presenti = funzioni.filter(f => mia.quante[f.chiave]);
     p.voci.forEach((v, i) => { v.chiave = i ? presenti[i - 1].chiave : 'sito'; });
@@ -128,6 +145,7 @@
   let conto = null;
   let modelloMio = null;
   let avvisa = null;
+  let inModello = false;
   let tempo;
   let toccato = false;
   const caratteri = Promise.all([400, 500, 700].map(w => document.fonts.load(`${w} 20px "Documento Inter"`)));
@@ -150,15 +168,64 @@
     stato = ferma(aggiorna(applica(copia(partenza), mie)), partenza);
   }
 
-  async function apri({ config, totali, documento, modello, cambiato, prezzi }) {
+  const PROGETTO = 'Il tuo nuovo sito';
+  const ESEMPIO = ['seo', 'social', 'uiux'];
+
+  function esempio() {
+    const scelte = ESEMPIO.map(k => stato.catalogo.funzioni.find(f => f.chiave === k)).filter(Boolean);
+    const p = blocco('prezzo');
+    const { sito } = stato.catalogo;
+    p.voci = [{ chiave: 'sito', nome: sito.nome.replace('{pagine}', '5'), testo: sito.testo, qta: '1', prezzo: '' }, ...scelte.map(f => ({ chiave: f.chiave, nome: S(f.singolare) || f.nome, testo: f.testo, qta: '1', prezzo: '' }))];
+    p.finale = '597';
+    p.dettagli = false;
+    const offerte = [['Base', '397'], ['Pro', '597'], ['Premium', '997']];
+    p.offerte = offerte.map(([nome, prezzo], i) => ({ chiave: 'offerta' + i, nome, prezzo }));
+    const riga = (chiave, nome, valori) => ({ chiave, nome, valori: valori.map((testo, i) => ({ chiave: 'offerta' + i, testo })) });
+    p.righe = [riga('pagine', 'Pagine', ['3', '5', '10']), riga('round', 'Round di revisioni', ['1', '2', '3']), ...scelte.map((f, i) => riga(f.chiave, f.nome, [i ? 'no' : 'sì', 'sì', 'sì']))];
+    const r = blocco('revisioni');
+    if (r) r.round = '2';
+  }
+
+  function daSalvare() {
+    const base = blocchiBase();
+    const n = copia(stato);
+    ['id', 'cliente', 'referente', 'numero', 'data', 'tipo'].forEach(k => { n[k] = base[k]; });
+    if (n.progetto === PROGETTO) n.progetto = base.progetto;
+    n.catalogo.listino = copia(base.catalogo.listino);
+    n.blocchi.forEach(b => {
+      const suo = base.blocchi.find(x => x.chiave === b.chiave);
+      if (b.tipo === 'prezzo') ['offerte', 'righe', 'voci', 'finale', 'sconto', 'nomeSconto', 'iva', 'dettagli'].forEach(k => { b[k] = copia(suo[k]); });
+      if (b.tipo === 'revisioni') { b.round = suo.round; b.extra = suo.extra; }
+      if (b.tipo === 'pagamento') { b.testo = suo.testo; b.rate.forEach((r, i) => { r.quota = suo.rate[i]?.quota ?? ''; }); }
+      if (b.tipo === 'rate') b.rate.forEach(r => { r.quota = ''; });
+    });
+    return confronta(base, n) || VUOTO;
+  }
+
+  function parti(doc) {
+    stato = doc;
+    Object.assign(stato, { id: 'modello', cliente: 'Nome cliente', referente: '' });
+    stato.progetto = S(stato.progetto) || PROGETTO;
+    esempio();
+  }
+
+  async function apriModello({ modello, salva }) {
     await caratteri;
     avvisa = conto = null;
-    modelloMio = modello;
+    inModello = true;
     toccato = false;
     clearTimeout(tempo);
-    partenza = genera({ config, totali, modello });
-    const mie = documento?.modifiche && (documento.cliente === nomeCliente(partenza.cliente) ? documento.modifiche : senzaCliente(documento.modifiche));
-    stato = ferma(aggiorna(applica(copia(partenza), mie)), partenza);
+    modelloMio = modello;
+    parti(applicato(modello));
+    stato.tipo = 'preventivo';
+    partenza = copia(stato);
+    document.body.classList.add('modello');
+    azzera();
+    messaggio('');
+    avvisa = salva;
+  }
+
+  function azzera() {
     storia = [];
     ultimo = JSON.stringify(stato);
     aperto = vistaPrima = -1;
@@ -168,16 +235,30 @@
     clearTimeout(attesa);
     pannello();
     impagina();
-    messaggio('');
     $('#pannello').scrollTop = $('#foglio').scrollTop = 0;
     vista(false);
+  }
+
+  async function apri({ config, totali, documento, modello, cambiato, prezzi }) {
+    await caratteri;
+    avvisa = conto = null;
+    inModello = false;
+    document.body.classList.remove('modello');
+    modelloMio = modello;
+    toccato = false;
+    clearTimeout(tempo);
+    partenza = genera({ config, totali, modello });
+    const mie = documento?.modifiche && (documento.cliente === nomeCliente(partenza.cliente) ? documento.modifiche : senzaCliente(documento.modifiche));
+    stato = ferma(aggiorna(applica(copia(partenza), mie)), partenza);
+    azzera();
+    messaggio('');
     avvisa = cambiato || null;
     conto = prezzi || null;
   }
 
   registra = function (stacca) {
     allineaPrezzi();
-    ferma(stato, partenza);
+    if (inModello) esempio(); else ferma(stato, partenza);
     const ora = JSON.stringify(stato);
     if (ora === ultimo) return;
     if (stacca || Date.now() - quando > 1200 || !storia.length) storia.push(ultimo);
@@ -208,7 +289,7 @@
   }
   function consegna() {
     clearTimeout(tempo);
-    if (toccato) avvisa?.(leggiDocumento());
+    if (toccato) avvisa?.(inModello ? daSalvare() : leggiDocumento());
   }
 
   const pannelloVero = pannello;
@@ -218,6 +299,7 @@
     if (!partenza) { radice.replaceChildren(); return; }
     const togli = q => radice.querySelectorAll(q).forEach(e => { (e.closest('.campo') || e.closest('.spunta') || e).remove(); });
     togli('[data-p="aspetto.font"]');
+    if (inModello) { soloModello(radice, togli); return; }
     if (aperto !== -1) { soloPrezzi(radice, togli); return; }
     radice.querySelector('h1').textContent = stato.tipo === 'confronto' ? 'Scheda confronto' : 'Preventivo';
     const tipo = radice.querySelector('#tipo');
@@ -226,6 +308,29 @@
     radice.querySelector('.azioni').innerHTML = `<button type="button" class="tasto primario" id="crm-pdf">Scarica il PDF</button><button type="button" class="tasto" id="usa-sempre">Usa per i prossimi</button><button type="button" class="tasto" id="togli-mie" ${confronta(partenza, stato) ? '' : 'disabled'}>Togli modifiche</button>`;
     radice.querySelector('[data-apri=catalogo]')?.closest('.blocco').remove();
   };
+  function soloModello(radice, togli) {
+    togli('[data-p="cliente"], [data-p="referente"], [data-p="data"], [data-p="numero"]');
+    if (aperto === -1) {
+      radice.querySelector('h1').textContent = 'Modello';
+      radice.querySelector('#tipo').querySelector('[value=offerta]')?.remove();
+      radice.querySelectorAll('#tipo option').forEach(o => { o.textContent = TIPI[o.value][0]; });
+      radice.querySelector('.azioni').innerHTML = '<button type="button" class="tasto largo" id="modello-zero">Torna a quello di partenza</button>';
+      radice.querySelector('.guida').textContent = 'Scrivi qui una volta: vale per tutti i prossimi preventivi. Nomi, prezzi e cliente sono solo di esempio.';
+      const catalogo = radice.querySelector('[data-apri=catalogo]');
+      if (catalogo) catalogo.textContent = 'Descrizioni dei servizi';
+      return;
+    }
+    if (aperto === 'catalogo') { radice.querySelector('h1').textContent = 'Descrizioni dei servizi'; radice.querySelector('.corpo > p')?.remove(); return; }
+    if (typeof aperto !== 'number') return;
+    const b = stato.blocchi[aperto], p = `blocchi.${aperto}`;
+    if (b.tipo === 'prezzo') radice.querySelector('.corpo').innerHTML = input(`${p}.titolo`, 'Titolo') + area(`${p}.nota`, 'Nota fiscale', 4) + scritte('prezzo') + '<p class="nel-calcolatore">Servizi e prezzi arrivano dal calcolatore. Le descrizioni si scrivono in «Descrizioni dei servizi».</p>';
+    if (b.tipo === 'revisioni') togli(`[data-p="${p}.round"], [data-p="${p}.extra"]`);
+    if (b.tipo === 'pagamento' || b.tipo === 'rate') {
+      togli(`[data-p^="${p}.rate."][data-p$=".quota"], [data-p="${p}.testo"], [data-piu="${p}.rate"]`);
+      radice.querySelectorAll(`[data-togli^="${p}.rate."]`).forEach(e => e.closest('.comandi')?.remove());
+      radice.querySelector('.quante')?.remove();
+    }
+  }
   function soloPrezzi(radice, togli) {
     const prezzo = via('prezzo');
     if (aperto !== +prezzo.split('.')[1]) return;
@@ -244,6 +349,16 @@
   $('#pannello').addEventListener('click', async e => {
     const t = e.target.closest('button');
     if (!t) return;
+    if (t.id === 'modello-zero') {
+      if (!confirm('Cancello quello che hai scritto nel modello e torno ai testi di partenza?')) return;
+      const tipo = stato.tipo;
+      parti(blocchiBase());
+      stato.tipo = tipo;
+      aperto = -1;
+      stileDi = '';
+      dopo(true);
+      messaggio('Modello di partenza. «Annulla» rimette il tuo.');
+    }
     if (t.id === 'crm-pdf') { consegna(); t.disabled = true; try { await window.documentoCrm.scarica?.(); } catch (x) { messaggio(x.message); } t.disabled = false; }
     if (t.id === 'usa-sempre') {
       if (!confirm('Uso testi, stile e ordine di questo documento anche per i prossimi preventivi? Nome del cliente, progetto e prezzi restano fuori.')) return;
@@ -263,6 +378,7 @@
   function comeModello() {
     const base = daiChiavi(aggiorna(copia(BASE)));
     const n = svuota(stato);
+    const prima = applicato(modelloMio);
     const p = blocco('prezzo', stato);
     n.catalogo = copia(partenza.catalogo);
     n.catalogo.listino = copia(base.catalogo.listino);
@@ -283,9 +399,12 @@
       const suo = base.blocchi.find(x => x.chiave === b.chiave);
       if (b.tipo === 'prezzo') ['offerte', 'righe', 'voci', 'finale', 'sconto', 'nomeSconto', 'iva'].forEach(k => { b[k] = copia(suo[k]); });
       if (b.tipo === 'revisioni') { b.round = suo.round; b.extra = suo.extra; }
-      if (b.tipo === 'pagamento') { b.rate = copia(suo.rate); b.testo = suo.testo; }
+      if (b.tipo === 'pagamento') { b.rate = copia(blocco('pagamento', prima).rate); b.testo = suo.testo; }
       if (b.tipo === 'rate') { spegniRate(n, b); b.rate.forEach(r => { r.quota = ''; }); }
     });
+    n.progetto = prima.progetto;
+    if (blocco('progetto', n)) blocco('progetto', n).testo = blocco('progetto', prima)?.testo ?? '';
+    if (blocco('extra', n)) blocco('extra', n).voci = copia(blocco('extra', prima)?.voci ?? []);
     return confronta(base, n) || VUOTO;
   }
 
@@ -325,7 +444,7 @@
   document.body.append(cambia);
   vista(false);
 
-  window.documentoCrm = { apri, pdf, leggi: leggiDocumento, consegna, confronta, applica, comeModello };
+  window.documentoCrm = { apri, apriModello, pdf, leggi: leggiDocumento, consegna, confronta, applica, comeModello };
   try { localStorage.removeItem('upersite-preventivo:modello'); } catch { }
   pannello();
 })();

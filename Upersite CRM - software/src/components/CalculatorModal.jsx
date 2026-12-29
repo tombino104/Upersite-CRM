@@ -191,6 +191,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                     </div>
                     <div className="calc-head-actions">
                         <button className="calc-head-btn calc-head-quick" title="Cliente, pacchetto, prezzo e PDF in una schermata" onClick={onQuick}>Veloce</button>
+                        <button className="calc-head-btn calc-head-model" title="Scrivi una volta i testi di preventivo e scheda confronto" onClick={() => apiRef.current?.editTemplate()}>Modello</button>
                         <button className="calc-head-btn" title="Impostazioni del calcolatore" onClick={onOpenSettings}>⚙</button>
                         <button className="calc-head-btn calc-head-close" title="Chiudi (il lavoro resta aperto)" onClick={requestClose}>✕</button>
                     </div>
@@ -608,7 +609,8 @@ const CALC_CSS = `
     background: var(--bg-input, #f0efe9); border: none; border-radius: 50%; width: 38px; height: 38px;
     cursor: pointer; font-size: 1rem; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; transition: all 0.2s;
 }
-.calc-head-btn.calc-head-quick { width: auto; padding: 0 14px; border-radius: 999px; font-size: .84rem; font-weight: 600; }
+.calc-head-btn.calc-head-quick, .calc-head-btn.calc-head-model { width: auto; padding: 0 14px; border-radius: 999px; font-size: .84rem; font-weight: 600; }
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) { .calc-head-btn.calc-head-model { display: none; } }
 .calc-head-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 .calc-head-close:hover { background: #FFE0E0; color: #C24E36; }
 .calc-frame { flex: 1; width: 100%; border: none; background: #f5f5f5; }

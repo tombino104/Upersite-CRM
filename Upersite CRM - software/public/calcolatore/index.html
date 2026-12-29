@@ -4909,6 +4909,31 @@
             });
         }
 
+        function openTemplate() {
+            if (docViewOnly.matches) return;
+            docFromCard = false;
+            document.getElementById('docTitle').textContent = 'Modello del documento';
+            document.getElementById('docNote').textContent = 'Si salva da solo. Vale per i prossimi preventivi';
+            docToCard.hidden = true;
+            docClose.disabled = false;
+            docClose.textContent = 'Fatto';
+            docClose.classList.add('primary');
+            docQueue.then(loadDocument).then(function (api) {
+                docIsOpen = true;
+                docBox.classList.add('open');
+                docBox.inert = false;
+                document.body.style.overflow = 'hidden';
+                return api.apriModello({
+                    modello: documentTemplate(),
+                    salva: function (template) { if (window.__CRM_HOST) window.__CRM_HOST.saveCalcSettings('document', template); }
+                });
+            }).then(function () { docClose.focus(); }).catch(function (err) {
+                console.error(err);
+                closeDocument();
+                exportStatus.textContent = 'Errore: ' + (err && err.message ? err.message : err);
+            });
+        }
+
         function closeDocument() {
             if (docIsOpen && docFrame.contentWindow.documentoCrm) docFrame.contentWindow.documentoCrm.consegna();
             docIsOpen = false;
@@ -6603,6 +6628,7 @@
             setLink: function (link) { crmLink = link || null; renderCardLink(); },
             refreshLink: renderCardLink,
             editDocument: function () { openDocument(true); },
+            editTemplate: openTemplate,
             openConfig: function (data, name, label, link, offer) {
                 if (!isValidConfig(data)) return false;
                 if (!confirmDiscard()) return false;

@@ -29,3 +29,5 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   #pannello, #cambia-vista { display: none; }
   #foglio { position: static; padding-bottom: 24px; }
 }
+body.modello #mancanti { display: none; }
+#modello-zero { grid-column: 1 / -1; }
