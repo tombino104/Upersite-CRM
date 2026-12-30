@@ -23,6 +23,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
     const iframeRef = useRef(null);
     const [attach, setAttach] = useState(null); // payload ricevuto dal calcolatore
     const [closeAsk, setCloseAsk] = useState(null); // { unsaved } mentre si chiede conferma di chiusura
+    const [template, setTemplate] = useState(null);
     const apiRef = useRef(null);
     const pendingStateRef = useRef(null); // configurazione da riaprire dopo un ricaricamento
 
@@ -132,6 +133,11 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
         const tryOpen = () => {
             if (cancelled) return;
             if (!apiRef.current) { setTimeout(tryOpen, 150); return; }
+            if (request.template) {
+                apiRef.current.editTemplate(() => { setTemplate(null); onCloseRef.current(); }).then(() => setTemplate(t => t && 'ready'));
+                onRequestDone();
+                return;
+            }
             const opened = request.config ? apiRef.current.openConfig(request.config, request.configName, request.label, request.link, request.offer) : apiRef.current.openBlank(request.client);
             if (request.three && opened !== false) apiRef.current.openOffers();
             if (request.edit && opened !== false) apiRef.current.editDocument();
@@ -141,12 +147,15 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
         return () => { cancelled = true; };
     }, [request, open, onRequestDone]);
 
+    if (open && request?.template && !template) setTemplate('loading');
+
     // Chiusura sempre con conferma (✕, clic fuori, Escape): il lavoro resta comunque aperto nell'iframe
     const requestClose = useCallback(() => {
         const api = apiRef.current;
+        if (template) { api?.closeTemplate(); return; }
         const unsaved = !!(api && api.getPayload() && !api.isSaved());
         setCloseAsk({ unsaved });
-    }, []);
+    }, [template]);
     const confirmClose = () => { setCloseAsk(null); onClose(); };
     const saveAndClose = async () => {
         setCloseAsk(null);
@@ -184,7 +193,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
         >
             <style>{CALC_CSS}</style>
             <div className="calc-shell">
-                <div className="calc-head">
+                <div className="calc-head" hidden={!!template}>
                     <div>
                         <div className="calc-kicker">Upersite CRM · Calcolatore</div>
                         <h2 className="calc-title">Preventivi</h2>
@@ -201,6 +210,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                     title="Calcolatore preventivi"
                     src="/calcolatore/index.html"
                     className="calc-frame"
+                    style={template === 'loading' ? { visibility: 'hidden' } : undefined}
                 />
             </div>
             {attach && (
@@ -613,6 +623,7 @@ const CALC_CSS = `
 @media (max-width: 600px), (max-height: 500px) and (pointer: coarse) { .calc-head-btn.calc-head-model { display: none; } }
 .calc-head-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 .calc-head-close:hover { background: #FFE0E0; color: #C24E36; }
+.calc-head[hidden] { display: none; }
 .calc-frame { flex: 1; width: 100%; border: none; background: #f5f5f5; }
 
 .calc-attach-backdrop {

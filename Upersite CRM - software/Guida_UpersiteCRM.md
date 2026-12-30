@@ -58,7 +58,7 @@ Al primo avvio crei il **nome utente** e la **password master**. È l'unica chia
 - **«X clienti ▾»** accanto al nome: elenco rapido dei clienti, più profilo utente e calendario.
 - **🔍 Ricerca** (premi **Spazio** per andarci): cerca per nome, azienda, email, pacchetto e **tag** (anche scrivendo `#tag`).
 - **🔔 Notifiche**: todo in scadenza o scaduti, rate scadute o in scadenza nei prossimi 3 giorni.
-- **Pulsanti tondi in basso:** ⚡ Automazioni, 🟩 Monitoraggio siti, 📊 Panoramica business, 🧮 Calcolatore preventivi, 📈 Calcolatore ROI, 🪞 Statistiche, 🧲 Pipeline prospect, ✉️ Email, 🗺️ Mappa attività, 📦 Archivio clienti, 🔧 Cassetta degli attrezzi; ✨ in basso a destra l'Assistente AI.
+- **Pulsanti tondi in basso:** ⚡ Automazioni, 🟩 Monitoraggio siti, 📊 Panoramica business, 🧮 Calcolatore preventivi, 📝 Modello preventivo (i testi di preventivo e scheda confronto, scritti una volta sola), 📈 Calcolatore ROI, 🪞 Statistiche, 🧲 Pipeline prospect, ✉️ Email, 🗺️ Mappa attività, 📦 Archivio clienti, 🔧 Cassetta degli attrezzi; ✨ in basso a destra l'Assistente AI.
 
 ---
 

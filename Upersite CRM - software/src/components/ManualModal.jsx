@@ -150,7 +150,7 @@ Il **PDF** si compila da solo con quello che hai scelto: servizi senza il prezzo
 - **Pagamento a rate** è una sezione a parte, spenta. Quando la accendi prende il posto di Pagamento: scegli 2, 3 o 4 rate, uguali o con le quote che vuoi.
 - **Dalla scheda cliente:** premi **Modifica documento** in Configurazione, o **Modifica** accanto al file in Pagamenti. Alla fine **Salva nella scheda** mette il PDF nuovo al posto di quello di prima.
 - **Usa per i prossimi** tiene testi e stile anche per i preventivi nuovi, senza i dati del cliente. **Togli modifiche** torna al documento di partenza.
-- **Modello** (in alto nel calcolatore) è dove scrivi i testi una volta sola, per preventivo e scheda confronto: sezioni, descrizioni dei servizi, pagamento, accettazione e aspetto. Si salva da solo; nomi e prezzi che vedi sono di esempio.
+- **Modello preventivo** (nella barra in basso, o **Modello** in alto nel calcolatore) è dove scrivi i testi una volta sola, per preventivo e scheda confronto: sezioni, descrizioni dei servizi, pagamento, accettazione e aspetto. Si salva da solo; nomi e prezzi che vedi sono di esempio.
 - **Sul telefono** il documento si guarda soltanto (**Vedi documento**): si modifica dal computer.
 - Le modifiche valgono per il PDF. Word ed Excel restano quelli di sempre.
 

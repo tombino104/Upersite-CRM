@@ -34,6 +34,16 @@ export const IconAnalytics = () => (
   </Svg>
 );
 
+export const IconTemplate = () => (
+  <Svg size={26}>
+    <>
+      <path d="M13 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l5 5v4" />
+      <polyline points="14 2 14 7 19 7" />
+      <path d="M18.4 13.6a1.9 1.9 0 0 1 2.7 2.7L16.5 21 13 22l1-3.5z" />
+    </>
+  </Svg>
+);
+
 export const IconCalculator = () => (
   <Svg size={26}>
     <>

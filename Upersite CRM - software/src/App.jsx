@@ -1469,13 +1469,14 @@ export default function App() {
 
       {/* Barra degli strumenti in basso: ordine e menu ⋯ si scelgono in Impostazioni → Pulsanti */}
       <FloatingDock
-        layout={resolveDock(settings.dock)}
+        layout={Object.fromEntries(Object.entries(resolveDock(settings.dock)).map(([k, ids]) => [k, ids.filter(id => !(isPhone && id === 'template'))]))}
         badges={{ mail: mailAlerts.count }}
         actions={{
           automations: () => setShowAutomationEditor(true),
           monitor: () => setShowMonitor(true),
           analytics: () => setShowAnalytics(true),
           calculator: () => (quoteStartsQuick ? setQuickQuote({}) : setShowCalculator(true)),
+          template: () => { setCalcRequest({ template: true }); setShowCalculator(true); },
           leads: () => setShowLeads(true),
           archive: () => setShowArchive(true),
           toolbox: () => setShowToolbox(true),
