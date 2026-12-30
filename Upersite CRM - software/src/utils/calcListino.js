@@ -146,10 +146,10 @@ export function selectListino(settings, id) {
 }
 
 // Nuovo listino (diventa quello in uso); prezzi = {} per partire da Standard
-export function addListino(settings, name, prezzi = {}) {
+export function addListino(settings, name, prezzi = {}, use = true) {
     const { listini } = getListiniState(settings);
     const item = { id: newId(), nome: uniqueListinoName(name, listini), creatoIl: new Date().toISOString(), prezzi: cleanListinoOverrides(prezzi) };
-    return patch([...listini, item], item.id);
+    return patch([...listini, item], use ? item.id : getListiniState(settings).activeId);
 }
 
 export function renameListino(settings, id, name) {
@@ -214,9 +214,10 @@ export function diffListini(from, to) {
     const b = getListino(to);
     const labels = {};
     LISTINO_GROUPS.forEach(g => g.rows.forEach(r => {
-        labels[r.price] = r.label;
-        if (r.market) labels[r.market] = `${r.label} (mercato)`;
-        if (r.hours) labels[r.hours] = `${r.label} (ore)`;
+        const label = rowLabel(r);
+        labels[r.price] = label;
+        if (r.market) labels[r.market] = `${label} (mercato)`;
+        if (r.hours) labels[r.hours] = `${label} (ore)`;
     }));
     return Object.keys(LISTINO_DEFAULTS).filter(k => a[k] !== b[k]).map(k => ({ key: k, label: labels[k] || k, from: a[k], to: b[k] }));
 }
@@ -241,4 +242,50 @@ export function findListinoByName(settings, name) {
     return getListiniState(settings).listini.find(l => sameName(l.nome, name)) || null;
 }
 
-export const CALC_PACKAGE_NAMES = { base: 'Base', pro: 'Pro', premium: 'Premium' };
+export const NAME_GROUPS = [
+    { title: 'Pacchetti', rows: [['pkg_base', 'Base'], ['pkg_pro', 'Pro'], ['pkg_premium', 'Premium']] },
+    {
+        title: 'Servizi',
+        rows: [
+            ['seo', 'Ottimizzazione SEO'], ['social', 'Social & Google Maps'], ['uiux', 'Pacchetto UI/UX'], ['user_area', 'Area utente (Login)'],
+            ['blog', 'Blog / News'], ['forum', 'Forum Community'], ['events', 'Eventi gratuiti'], ['appointments', 'Appuntamenti gratuiti'],
+            ['chatbot', 'Chatbot AI'], ['newsletter', 'Newsletter'], ['lang', 'Traduzioni'], ['pages', 'Pagine extra (oltre 10)'],
+        ],
+    },
+    { title: 'Automazioni email', rows: [['auto', 'Automazioni email'], ['auto_70', 'Singola'], ['auto_130', 'Base'], ['auto_300', 'Avanzata']] },
+    {
+        title: 'Animazioni e revisioni',
+        rows: [['anim', 'Animazione custom'], ['anim_s', 'Animazione S'], ['anim_m', 'Animazione M'], ['anim_l', 'Animazione L'], ['anim_xl', 'Animazione XL'], ['revision', 'Round revisioni extra']],
+    },
+];
+
+const NAME_DEFAULTS = Object.fromEntries(NAME_GROUPS.flatMap(g => g.rows));
+
+export function cleanNames(names) {
+    const clean = {};
+    Object.entries(names || {}).forEach(([key, value]) => {
+        const name = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+        if (Object.hasOwn(NAME_DEFAULTS, key) && name && name !== NAME_DEFAULTS[key]) clean[key] = name;
+    });
+    return clean;
+}
+
+let currentNames = {};
+export const setCalcNames = (names) => { currentNames = cleanNames(names); };
+export const calcName = (key) => currentNames[key] || NAME_DEFAULTS[key] || key;
+
+const ROW_NAMES = {
+    pkg_base: ['pkg_base', ' (3 pagine)'], pkg_pro: ['pkg_pro', ' (5 pagine)'], pkg_premium: ['pkg_premium', ' (10 pagine)'],
+    uiux: ['uiux', ' (fino a 10 pagine)'], uiux_large: ['uiux', ' (oltre 10 pagine)'],
+    auto_70: ['auto_70', ' (1 automazione)'], auto_130: ['auto_130', ' (fino a 2)'], auto_300: ['auto_300', ' (fino a 5)'],
+    lang_first: ['lang', ': lingue 1-5 (per lingua)'], lang_next: ['lang', ': dalla 6ª lingua (per lingua)'],
+    page_first: ['pages', ': prime 5 (per pagina)'], page_next: ['pages', ': dalla 6ª (per pagina)'],
+    anim_s: ['anim_s', ' (cad.)'], anim_m: ['anim_m', ' (cad.)'], anim_l: ['anim_l', ' (cad.)'], anim_xl: ['anim_xl', ' (cad., + costo extra)'],
+};
+
+export function rowLabel(row, names = currentNames) {
+    const [key, suffix] = ROW_NAMES[row.price] || [row.price, ''];
+    return names[key] ? names[key] + suffix : row.label;
+}
+
+export const CALC_PACKAGE_NAMES = { get base() { return calcName('pkg_base'); }, get pro() { return calcName('pkg_pro'); }, get premium() { return calcName('pkg_premium'); } };

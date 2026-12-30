@@ -68,6 +68,36 @@ export function preferMainFile(customer, files, last) {
 
 export const filesOfQuote = (customer, quote) => (customer?.files || []).filter(f => f.isQuote && hasFile(quote, f.id));
 
+export const markReplaced = (customer, quote, id) => ({
+    ...(customer.replacedQuotes || {}),
+    ...Object.fromEntries(filesOfQuote(customer, quote).filter(f => f.storedPath).map(f => [f.storedPath, id])),
+});
+
+const extension = (path) => String(path).split('.').pop().toLowerCase();
+
+export function followReplaced(attachments, customer, loose = false) {
+    const list = attachments || [];
+    const files = customer?.files || [];
+    let changed = false;
+    const next = list.map(a => {
+        if (!a.path || a.doc || files.some(f => f.storedPath === a.path)) return a;
+        const id = customer?.replacedQuotes?.[a.path];
+        const same = (f) => f.storedPath && extension(f.storedPath) === extension(a.path);
+        let found = null;
+        if (id) {
+            const quote = [customer.calcConfig, ...others(customer)].find(q => q && calcQuoteId(q) === id);
+            if (quote) found = filesOfQuote(customer, quote).filter(same).pop();
+        } else if (loose && a.quote) {
+            const quotes = files.filter(f => f.isQuote && same(f));
+            if (quotes.length === 1) found = quotes[0];
+        }
+        if (!found) return a;
+        changed = true;
+        return { ...a, name: found.name, path: found.storedPath };
+    });
+    return changed ? next.filter((a, i) => !a.path || next.findIndex(b => b.path === a.path) === i) : list;
+}
+
 export function updateCalcQuote(customer, id, quote) {
     const next = { ...quote, id };
     if (customer.calcConfig && calcQuoteId(customer.calcConfig) === id) return mainUpdates(next);

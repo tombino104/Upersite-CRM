@@ -2,11 +2,12 @@
 // Usato dal browser (anteprima e modifica) e dal server (controllo finale prima dell'invio).
 
 import { preferMainFile, quoteOfFile } from './calcQuotes.js';
+import { CALC_PACKAGE_NAMES } from './calcListino.js';
 
 export const MAIL_PACKAGES = {
-  base: { label: 'Base', pages: 3 },
-  pro: { label: 'Pro', pages: 5 },
-  premium: { label: 'Premium', pages: 10 },
+  base: { get label() { return CALC_PACKAGE_NAMES.base }, pages: 3 },
+  pro: { get label() { return CALC_PACKAGE_NAMES.pro }, pages: 5 },
+  premium: { get label() { return CALC_PACKAGE_NAMES.premium }, pages: 10 },
 };
 
 const written = (value) => String(value ?? '').trim();

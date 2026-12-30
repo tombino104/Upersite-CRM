@@ -36,3 +36,5 @@
         padding: 6px 8px;
     }
 }
+
+.calc-costs-worked { display: block; text-align: right; font-variant-numeric: tabular-nums; }

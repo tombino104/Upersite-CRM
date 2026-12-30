@@ -6,6 +6,7 @@ import ConfirmLink from './ConfirmLink';
 import MailMenu from './MailMenu';
 import { mailCall, notifyMailChanged, clockLabel } from '../utils/mailClient';
 import { fieldValue, fillTemplate, unfilledFields, missingPhotos, clockAfterDays, toServerClock, isMailAddress, mailAddresses, MAX_CC, asksQuote, customerQuote, needsQuote, withQuote, carriesQuote, quoteDocs, withQuoteDocs } from '../utils/mailTemplates';
+import { followReplaced } from '../utils/calcQuotes';
 
 const FOLLOWUP_DAYS = 5;
 
@@ -84,7 +85,7 @@ export default function MailComposer({ item: stored, form, templates, account, t
     const subject = fillTemplate(fields.subject, data);
     const body = fillTemplate(fields.body, data);
     const missing = unfilledFields(subject, body);
-    const attachments = withQuote(fields.attachments, form);
+    const attachments = withQuote(followReplaced(fields.attachments, form, stored.status === 'draft'), form);
     const noQuote = needsQuote(attachments) || (asksQuote({ body }) && !customerQuote(form));
     const missingPics = missingPhotos(body, attachments);
 

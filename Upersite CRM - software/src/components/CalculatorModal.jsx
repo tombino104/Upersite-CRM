@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { addCalcQuote, calcQuoteTotal, calcQuotes, filesOfQuote, findCalcQuote, linkQuoteFiles, offerIndex, updateCalcQuote } from '../utils/calcQuotes';
+import { addCalcQuote, calcQuoteTotal, calcQuotes, filesOfQuote, findCalcQuote, linkQuoteFiles, markReplaced, offerIndex, updateCalcQuote } from '../utils/calcQuotes';
 import { calcConfigFrom, filesWithoutQuote, saveQuoteFile } from '../utils/quickQuote';
-import { getActiveListino, CALC_PACKAGE_NAMES } from '../utils/calcListino';
-import { getCalcCosts, getWorks, calcSettingsFromBackup } from '../utils/calcCosts';
+import { cleanNames, getActiveListino, CALC_PACKAGE_NAMES } from '../utils/calcListino';
+import { getCalcCosts, getWorks, getWorkedHours, calcSettingsFromBackup } from '../utils/calcCosts';
 
 // Calcolatore prezzi dentro il CRM: la pagina public/calcolatore (copia del calcolatore originale)
 // gira in un iframe sullo stesso origin e chiama window.UpersiteCalcHost per listino, impostazioni
@@ -41,7 +41,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
 
     // Il listino (e le impostazioni importate) entrano nella pagina solo all'avvio: se cambiano la si ricarica,
     // riaprendo la configurazione su cui stavi lavorando
-    const reloadKey = JSON.stringify([getActiveListino(settings), settings.calcEpoch || 0]);
+    const reloadKey = JSON.stringify([getActiveListino(settings), cleanNames(settings.calcNames), settings.calcEpoch || 0, getWorkedHours()?.hours || 0]);
     const loadedKeyRef = useRef(reloadKey);
     useEffect(() => {
         // Con le Impostazioni aperte sopra si aspetta la chiusura (non si ricarica a ogni prezzo modificato)
@@ -65,6 +65,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
             getCosts: () => getCalcCosts(settingsRef.current.calc),
             getWorks: () => getWorks({ ...(settingsRef.current.calc || {}), ...(pendingCalcRef.current || {}) }),
             getRound: () => settingsRef.current.calc?.round || 0,
+            getNames: () => cleanNames(settingsRef.current.calcNames),
             getDocument: () => pendingCalcRef.current?.document || settingsRef.current.calc?.document || null,
             saveCalcSettings: (key, value) => {
                 const current = { ...(settingsRef.current.calc || {}), ...(pendingCalcRef.current || {}) };
@@ -102,7 +103,7 @@ export default function CalculatorModal({ open, onClose, customers, settings, up
                     if (old.some(f => f.name.toLowerCase().endsWith(`.${kind}`)) || (withPdf && kind === 'pdf')) added.push(await saveQuoteFile(api, kind, found.customer.name));
                 }
                 const latest = customersRef.current.find(c => c.id === link.customerId) || found.customer;
-                const updates = { ...updateCalcQuote(latest, link.quoteId, calcConfigFrom(payload)), files: [...await filesWithoutQuote(latest, found.quote), ...added] };
+                const updates = { ...updateCalcQuote(latest, link.quoteId, calcConfigFrom(payload)), files: [...await filesWithoutQuote(latest, found.quote), ...added], replacedQuotes: markReplaced(latest, found.quote, link.quoteId) };
                 if (added.length) Object.assign(updates, linkQuoteFiles({ ...latest, ...updates }, link.quoteId, added));
                 updateCustomer(link.customerId, updates);
                 notifyCustomerUpdate(link.customerId, updates);
@@ -363,7 +364,7 @@ function AttachToCustomerDialog({ payload: initialPayload, customers, updateCust
                 setPayload(data);
             }
             const calcConfig = calcConfigFrom(data);
-            const updates = updating ? { ...updateCalcQuote(customer, target.id, calcConfig), files: await filesWithoutQuote(customer, target) } : addCalcQuote(customer, calcConfig, asMain);
+            const updates = updating ? { ...updateCalcQuote(customer, target.id, calcConfig), files: await filesWithoutQuote(customer, target), replacedQuotes: markReplaced(customer, target, target.id) } : addCalcQuote(customer, calcConfig, asMain);
             quoteId.current = updating ? target.id : calcConfig.id;
             setUpdated(updating);
             api?.setLink({ customerId: customer.id, quoteId: quoteId.current });

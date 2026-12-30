@@ -3509,7 +3509,7 @@
             packages.forEach(function (p) {
                 if (p.checked) pkgType = p.dataset.package;
             });
-            var pkgNames = { base: 'Base', pro: 'Pro', premium: 'Premium' };
+            var pkgNames = { base: PKG_INFO.base.name, pro: PKG_INFO.pro.name, premium: PKG_INFO.premium.name };
             var pkgPages = { base: '3 pagine', pro: '5 pagine', premium: '10 pagine' };
             var pkgPrices = { base: euroLabel(LISTINO.pkg_base), pro: euroLabel(LISTINO.pkg_pro), premium: euroLabel(LISTINO.pkg_premium) };
 
@@ -3724,10 +3724,39 @@
 
         /* === VOCI DEL PREVENTIVO === */
 
+        var NOMI = window.__CRM_HOST && window.__CRM_HOST.getNames ? window.__CRM_HOST.getNames() : {};
+
+        function nome(key, fallback) {
+            return NOMI[key] || fallback;
+        }
+
+        (function rinomina() {
+            function scrivi(el, value) {
+                if (el && value && el.firstChild) el.firstChild.textContent = value + (el.childElementCount ? ' ' : '');
+            }
+            ['base', 'pro', 'premium'].forEach(function (p) {
+                var box = document.querySelector('[data-package="' + p + '"]');
+                scrivi(box && box.parentNode.querySelector('.package-name'), NOMI['pkg_' + p]);
+            });
+            var ids = { seoCheck: 'seo', socialCheck: 'social', animToggle: 'uiux', userAreaToggle: 'user_area', blogToggle: 'blog', langToggle: 'lang', pagesToggle: 'pages', animCustomToggle: 'anim', eventsToggle: 'events', appointmentsToggle: 'appointments', chatbotToggle: 'chatbot', forumToggle: 'forum', newsletterToggle: 'newsletter', emailAutomationsToggle: 'auto' };
+            Object.keys(ids).forEach(function (id) {
+                var box = document.getElementById(id);
+                scrivi(box && box.closest('.option').querySelector('.option-name'), NOMI[ids[id]]);
+            });
+            scrivi(document.querySelector('#opt-revisions .option-name'), NOMI.revision);
+            [70, 130, 300].forEach(function (tier) {
+                scrivi(document.querySelector('.sub-pill[data-price="' + tier + '"]'), NOMI['auto_' + tier]);
+            });
+            ['S', 'M', 'L', 'XL'].forEach(function (size) {
+                var qty = document.getElementById('animQty' + size);
+                scrivi(qty && qty.closest('.anim-custom-row').querySelector('.anim-custom-label'), NOMI['anim_' + size.toLowerCase()]);
+            });
+        })();
+
         var PKG_INFO = {
-            base: { name: 'Base', pages: 3, price: LISTINO.pkg_base },
-            pro: { name: 'Pro', pages: 5, price: LISTINO.pkg_pro },
-            premium: { name: 'Premium', pages: 10, price: LISTINO.pkg_premium }
+            base: { name: nome('pkg_base', 'Base'), pages: 3, price: LISTINO.pkg_base },
+            pro: { name: nome('pkg_pro', 'Pro'), pages: 5, price: LISTINO.pkg_pro },
+            premium: { name: nome('pkg_premium', 'Premium'), pages: 10, price: LISTINO.pkg_premium }
         };
 
         var AUTOMATION_LABELS = { 70: '1 automazione', 130: 'fino a 2', 300: 'fino a 5' };
@@ -3775,12 +3804,12 @@
             add('pkg', 'Sito su misura – ' + info.name + ' (' + info.pages + ' pagine)', 1,
                 info.price + priceOf(projectCostPrice), 'pkg_' + pkg);
 
-            if (priceOf(pagesPrice) > 0) add('extra_pages', 'Pagine extra', extraPages, priceOf(pagesPrice), 'extra_page');
+            if (priceOf(pagesPrice) > 0) add('extra_pages', nome('pages', 'Pagine extra'), extraPages, priceOf(pagesPrice), 'extra_page');
 
-            addToggle(seoCheck, 'seo', 'Ottimizzazione SEO on-page', 'seo');
+            addToggle(seoCheck, 'seo', nome('seo', 'Ottimizzazione SEO on-page'), 'seo');
             if (priceOf(seoExtraPagesPrice) > 0) add('seo_extra', 'SEO on-page pagine extra', extraPages, priceOf(seoExtraPagesPrice), 'seo_extra_page');
-            addToggle(socialCheck, 'social', 'Integrazione Social & Google Maps', 'social');
-            addToggle(animToggle, 'uiux', 'Pacchetto UI/UX', totalPages > 10 ? 'uiux_large' : 'uiux');
+            addToggle(socialCheck, 'social', nome('social', 'Integrazione Social & Google Maps'), 'social');
+            addToggle(animToggle, 'uiux', nome('uiux', 'Pacchetto UI/UX'), totalPages > 10 ? 'uiux_large' : 'uiux');
 
             if (animCustomPrice.checked) {
                 ['s', 'm', 'l', 'xl'].forEach(function (size) {
@@ -3788,30 +3817,30 @@
                     if (q <= 0) return;
                     var amount = q * ANIM_CUSTOM_PRICES[size];
                     if (size === 'xl') amount += getXlExtra();
-                    add('anim_' + size, 'Animazione custom ' + size.toUpperCase(), q, amount, 'anim_' + size);
+                    add('anim_' + size, nome('anim_' + size, nome('anim', 'Animazione custom') + ' ' + size.toUpperCase()), q, amount, 'anim_' + size);
                 });
             }
 
             if (priceOf(languagesPrice) > 0) {
                 var nLangs = parseInt(languagesSlider.value);
-                add('lang', 'Traduzioni – lingue extra', nLangs, priceOf(languagesPrice), 'lang_page', nLangs * totalPages);
+                add('lang', nome('lang', 'Traduzioni – lingue extra'), nLangs, priceOf(languagesPrice), 'lang_page', nLangs * totalPages);
             }
 
-            addToggle(userAreaToggle, 'user_area', 'Area utente (login)', 'user_area');
-            addToggle(blogToggle, 'blog', 'Sezione Blog / News', 'blog');
-            addToggle(forumToggle, 'forum', 'Sezione Forum', 'forum');
-            addToggle(eventsToggle, 'events', 'Gestione eventi', 'events');
-            addToggle(appointmentsToggle, 'appointments', 'Prenotazione appuntamenti', 'appointments');
-            addToggle(chatbotToggle, 'chatbot', 'Chatbot AI', 'chatbot');
-            addToggle(newsletterToggle, 'newsletter', 'Newsletter', 'newsletter');
+            addToggle(userAreaToggle, 'user_area', nome('user_area', 'Area utente (login)'), 'user_area');
+            addToggle(blogToggle, 'blog', nome('blog', 'Sezione Blog / News'), 'blog');
+            addToggle(forumToggle, 'forum', nome('forum', 'Sezione Forum'), 'forum');
+            addToggle(eventsToggle, 'events', nome('events', 'Gestione eventi'), 'events');
+            addToggle(appointmentsToggle, 'appointments', nome('appointments', 'Prenotazione appuntamenti'), 'appointments');
+            addToggle(chatbotToggle, 'chatbot', nome('chatbot', 'Chatbot AI'), 'chatbot');
+            addToggle(newsletterToggle, 'newsletter', nome('newsletter', 'Newsletter'), 'newsletter');
 
             var autoPrice = priceOf(emailAutomationsPrice);
             var autoTier = getAutomationTier(); // [CRM-BRIDGE] etichetta e ore seguono il livello
             if (autoPrice > 0) {
-                add('automations', 'Automazioni email (' + (AUTOMATION_LABELS[autoTier] || 'personalizzate') + ')', 1, autoPrice, 'auto_' + autoTier);
+                add('automations', nome('auto', 'Automazioni email') + ' (' + (AUTOMATION_LABELS[autoTier] || 'personalizzate') + ')', 1, autoPrice, 'auto_' + autoTier);
             }
 
-            if (revisionsQty > 0) add('revisions', 'Round di revisione extra', revisionsQty, revisionsQty * REVISION_PRICE, 'revision');
+            if (revisionsQty > 0) add('revisions', nome('revision', 'Round di revisione extra'), revisionsQty, revisionsQty * REVISION_PRICE, 'revision');
 
             var packageAmount = round2(items[0].amount + priceWith(sumOf(items)).round);
             if (packageAmount > 0) items[0].amount = packageAmount;

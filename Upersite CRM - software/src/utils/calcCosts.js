@@ -23,6 +23,23 @@ const num = (v) => {
 const list = (v) => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
 const round2 = (n) => Math.round(n * 100) / 100;
 
+let worked = null;
+
+export function setWorkedHours(customers, today = new Date()) {
+    const key = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    const current = key(today);
+    const from = key(new Date(today.getFullYear(), today.getMonth() - 12, 1));
+    const months = {};
+    (customers || []).forEach(customer => list(customer?.timesheets).forEach(entry => {
+        const month = String(entry.date || '').slice(0, 7);
+        if (num(entry.hours) && month >= from && month < current) months[month] = (months[month] || 0) + num(entry.hours);
+    }));
+    const totals = Object.values(months);
+    worked = totals.length ? { hours: round2(totals.reduce((sum, h) => sum + h, 0) / totals.length), months: totals.length } : null;
+}
+
+export const getWorkedHours = () => worked;
+
 export const newWorkId = () => `voce-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 export function getCosts(calc) {
@@ -80,6 +97,7 @@ export function getMargin(calc) {
 // Quello che serve alla pagina del calcolatore
 export function getCalcCosts(calc) {
     const costs = getCosts(calc);
+    if (worked) costs.monthlyHours = worked.hours;
     return { ...costs, totals: costTotals(costs), margin: getMargin(calc), missing: !calc?.costData };
 }
 

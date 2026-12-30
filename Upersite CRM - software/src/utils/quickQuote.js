@@ -1,7 +1,7 @@
 // Preventivo veloce: usa la pagina del calcolatore, nascosta, così prezzi, voci e PDF sono gli stessi.
 import { filesOfQuote } from './calcQuotes';
 import { deleteQuote, generateId, uploadQuote } from './storage';
-import { getActiveListino } from './calcListino';
+import { cleanNames, getActiveListino } from './calcListino';
 import { getCalcCosts, getWorks } from './calcCosts';
 
 const LOAD_MS = 20000;
@@ -18,7 +18,7 @@ export function openHiddenCalculator(settings) {
         // La pagina lo cerca sul suo iframe prima che in window.UpersiteCalcHost
         frame.crmHost = {
             getListino: () => getActiveListino(settings), getCosts: () => getCalcCosts(settings.calc), getWorks: () => getWorks(settings.calc || {}), getRound: () => settings.calc?.round || 0,
-            getDocument: () => settings.calc?.document || null,
+            getDocument: () => settings.calc?.document || null, getNames: () => cleanNames(settings.calcNames),
             saveCalcSettings: nothing, restoreCalcSettings: nothing, attachToCustomer: nothing, openSettings: nothing,
             ready: api => { clearTimeout(timer); resolve(api); },
         };

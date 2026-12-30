@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './CalculatorCosts.css';
-import { getCosts, getWorks, getMargin, costTotals, depreciationMonthly, cleanWork, newWorkId } from '../utils/calcCosts';
+import { getCosts, getWorks, getMargin, costTotals, depreciationMonthly, cleanWork, newWorkId, getWorkedHours } from '../utils/calcCosts';
 
 // Impostazioni → Calcolatore: quanto costa un'ora di lavoro, voci «Lavoro e spese in più» e guadagno minimo.
 // Ogni modifica si salva uscendo dalla cella; calcEpoch dice al calcolatore aperto di ricaricarsi.
@@ -13,7 +13,8 @@ const td = { padding: '3px var(--cc-gap)' };
 export default function CalculatorCosts({ settings, updateSettings }) {
     const calc = settings.calc || {};
     const costs = getCosts(calc);
-    const totals = costTotals(costs);
+    const worked = getWorkedHours();
+    const totals = costTotals(worked ? { ...costs, monthlyHours: worked.hours } : costs);
     const works = getWorks(calc);
     const margin = getMargin(calc);
 
@@ -94,9 +95,15 @@ export default function CalculatorCosts({ settings, updateSettings }) {
                 <button className="btn btn-secondary btn-sm" style={{ marginTop: 6 }}
                     onClick={() => saveCosts({ subscriptions: [...costs.subscriptions, { name: 'Nuovo abbonamento', cost: 0 }] })}>+ Abbonamento</button>
 
-                <Setting label="Ore lavorate al mese" note={`${euro(totals.monthly)} al mese in tutto`}>
-                    <Cell value={costs.monthlyHours} label="Ore lavorate al mese" onSave={monthlyHours => monthlyHours > 0 && saveCosts({ monthlyHours })} />
-                </Setting>
+                {worked ? (
+                    <Setting label="Ore di lavoro al mese" note={`Media dei fogli ore, ${worked.months === 1 ? '1 mese' : `${worked.months} mesi`} · spese ${euro(totals.monthly)} al mese`}>
+                        <strong className="calc-costs-worked">{String(Math.round(worked.hours * 10) / 10).replace('.', ',')} h</strong>
+                    </Setting>
+                ) : (
+                    <Setting label="Ore al mese, provvisorie" note={`Finché i fogli ore non hanno un mese finito · spese ${euro(totals.monthly)} al mese`}>
+                        <Cell value={costs.monthlyHours} label="Ore al mese provvisorie" onSave={monthlyHours => monthlyHours > 0 && saveCosts({ monthlyHours })} />
+                    </Setting>
+                )}
             </details>
 
             <div className="detail-group">

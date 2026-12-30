@@ -39,6 +39,8 @@ const MailModal = lazy(() => import('./components/MailModal'));
 const EMPTY_OBJECT = {};
 const EMPTY_LIST = [];
 import FloatingDock from './components/FloatingDock';
+import { setCalcNames } from './utils/calcListino';
+import { setWorkedHours } from './utils/calcCosts';
 import { resolveDock } from './components/dockItems.js';
 import { TimerPill } from './components/WorkTimer';
 import { LONG_TIMER_HOURS, runningTimers, serverNow, stoppedTimer, timerHours, timerStart } from './utils/workTimer';
@@ -367,6 +369,8 @@ export default function App() {
     saveWorkflow, deleteWorkflow,
     notifyLogin, notifyLogout,
   } = useCustomers(isLoggedIn);
+  setCalcNames(settings?.calcNames);
+  setWorkedHours(allCustomers);
 
   // I clienti archiviati restano nei dati ma spariscono da viste, todo e statistiche attive
   const customers = useMemo(() => allCustomers.filter(c => !c.archivedAt), [allCustomers]);

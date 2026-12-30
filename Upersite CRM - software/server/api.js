@@ -4,6 +4,7 @@
 // Percorsi (tutti configurabili, di default come prima: la cartella del progetto):
 //   CRM_DATA_DIR  cartella che contiene crm_data.json e la sottocartella Dati/   (default: radice del progetto)
 //   AI_ENV_FILE   file con le chiavi AI                                         (default: <CRM_DATA_DIR>/.env.local)
+import { setCalcNames } from '../src/utils/calcListino.js'
 import { createAiProxy } from './aiProxy.js'
 import { createAuth } from './auth.js'
 import { createScheduler } from './scheduler.js'
@@ -1177,7 +1178,7 @@ export function createApiMiddleware() {
     store: mailStore,
     inboxStore,
     gmail: createGmail(),
-    readData: () => engineStore.read(),
+    readData: () => { const data = engineStore.read(); setCalcNames(data?.settings?.calcNames); return data },
     readFile: readMailAttachment,
     saveFile: saveMailFile,
     dataRevision: getRevision,

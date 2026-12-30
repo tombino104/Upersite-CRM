@@ -62,7 +62,21 @@
     return stati.map(leggiScelte);
   }
 
-  const blocchiBase = () => daiChiavi(aggiorna(copia(BASE)));
+  const nomi = () => {
+    try { return window.parent.__CRM_HOST.getNames() || {}; } catch (e) { return {}; }
+  };
+  const VOCE_NOME = { userArea: 'user_area', lingue: 'lang', automazioni: 'auto' };
+
+  function conNomi(doc) {
+    const scelti = nomi();
+    doc.catalogo.funzioni.forEach(f => {
+      const nuovo = scelti[VOCE_NOME[f.chiave] || f.chiave];
+      if (nuovo) Object.assign(f, { nome: nuovo, singolare: '' });
+    });
+    return doc;
+  }
+
+  const blocchiBase = () => conNomi(daiChiavi(aggiorna(copia(BASE))));
   const applicato = modello => modello ? daiChiavi(aggiorna(applica(blocchiBase(), modello))) : blocchiBase();
 
   function riporta(n, da) {
@@ -78,7 +92,7 @@
   }
 
   function genera({ config, totali, modello }) {
-    stato = daiChiavi(aggiorna(copia(BASE)));
+    stato = blocchiBase();
     if (modello) stato = daiChiavi(aggiorna(applica(stato, modello)));
     Object.assign(stato, { id: 'crm', cliente: '', tipo: 'preventivo' });
     const mioModello = copia(stato);
@@ -178,10 +192,10 @@
     p.voci = [{ chiave: 'sito', nome: sito.nome.replace('{pagine}', '5'), testo: sito.testo, qta: '1', prezzo: '' }, ...scelte.map(f => ({ chiave: f.chiave, nome: S(f.singolare) || f.nome, testo: f.testo, qta: '1', prezzo: '' }))];
     p.finale = '597';
     p.dettagli = false;
-    const offerte = [['Base', '397'], ['Pro', '597'], ['Premium', '997']];
+    const offerte = [[nomi().pkg_base || 'Base', '397'], [nomi().pkg_pro || 'Pro', '597'], [nomi().pkg_premium || 'Premium', '997']];
     p.offerte = offerte.map(([nome, prezzo], i) => ({ chiave: 'offerta' + i, nome, prezzo }));
-    const riga = (chiave, nome, valori) => ({ chiave, nome, valori: valori.map((testo, i) => ({ chiave: 'offerta' + i, testo })) });
-    p.righe = [riga('pagine', 'Pagine', ['3', '5', '10']), riga('round', 'Round di revisioni', ['1', '2', '3']), ...scelte.map((f, i) => riga(f.chiave, f.nome, [i ? 'no' : 'sì', 'sì', 'sì']))];
+    const riga = (chiave, nome, valori, descrizione = '') => ({ chiave, nome, descrizione, valori: valori.map((testo, i) => ({ chiave: 'offerta' + i, testo })) });
+    p.righe = [riga('pagine', 'Pagine', ['3', '5', '10'], sito.testo), riga('round', 'Round di revisioni', ['1', '2', '3']), ...scelte.map((f, i) => riga(f.chiave, f.nome, [i ? 'no' : 'sì', 'sì', 'sì'], f.testo))];
     const r = blocco('revisioni');
     if (r) r.round = '2';
   }
@@ -323,7 +337,7 @@
     if (aperto === 'catalogo') { radice.querySelector('h1').textContent = 'Descrizioni dei servizi'; radice.querySelector('.corpo > p')?.remove(); return; }
     if (typeof aperto !== 'number') return;
     const b = stato.blocchi[aperto], p = `blocchi.${aperto}`;
-    if (b.tipo === 'prezzo') radice.querySelector('.corpo').innerHTML = input(`${p}.titolo`, 'Titolo') + area(`${p}.nota`, 'Nota fiscale', 4) + scritte('prezzo') + '<p class="nel-calcolatore">Servizi e prezzi arrivano dal calcolatore. Le descrizioni si scrivono in «Descrizioni dei servizi».</p>';
+    if (b.tipo === 'prezzo') radice.querySelector('.corpo').innerHTML = input(`${p}.titolo`, 'Titolo') + area(`${p}.nota`, 'Nota fiscale', 4) + scritte('prezzo') + (stato.tipo === 'confronto' ? spunta(`${p}.descrizioni`, 'Sotto il confronto spiega i servizi') : '') + '<p class="nel-calcolatore">Servizi e prezzi arrivano dal calcolatore. Le descrizioni si scrivono in «Descrizioni dei servizi».</p>';
     if (b.tipo === 'revisioni') togli(`[data-p="${p}.round"], [data-p="${p}.extra"]`);
     if (b.tipo === 'pagamento' || b.tipo === 'rate') {
       togli(`[data-p^="${p}.rate."][data-p$=".quota"], [data-p="${p}.testo"], [data-piu="${p}.rate"]`);
@@ -376,7 +390,7 @@
   });
 
   function comeModello() {
-    const base = daiChiavi(aggiorna(copia(BASE)));
+    const base = blocchiBase();
     const n = svuota(stato);
     const prima = applicato(modelloMio);
     const p = blocco('prezzo', stato);
@@ -392,6 +406,11 @@
       if (v.chiave === 'sito') f.nome = v.nome.replace(/\d+/, '{pagine}');
       else if (S(v.qta) === '1' && S(f.singolare)) f.singolare = v.nome;
       else f.nome = v.nome;
+    });
+    (stato.tipo === 'confronto' ? p.righe : []).forEach(r => {
+      const da = blocco('prezzo', partenza).righe.find(x => x.chiave === r.chiave);
+      const f = r.chiave === 'pagine' ? n.catalogo.sito : n.catalogo.funzioni.find(x => x.chiave === r.chiave);
+      if (da && f && r.descrizione !== da.descrizione) f.testo = r.descrizione;
     });
     ['id', 'cliente', 'referente', 'progetto', 'numero', 'data', 'tipo'].forEach(k => { n[k] = base[k]; });
     n.validita = stato.validita;

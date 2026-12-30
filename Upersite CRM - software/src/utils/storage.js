@@ -2,6 +2,7 @@
 
 
 
+import { CALC_PACKAGE_NAMES } from './calcListino.js';
 import { pbkdf2Sha256 } from './cryptoCompat.js';
 import { generateId } from './ids.js';
 import { applyOps } from './engineMerge.js';
@@ -784,11 +785,11 @@ export function sanitizePositiveNumber(value) {
 
 export const PACKAGES = [
 
-    { id: 'base', label: 'Base (3 pagine)', price: 690 },
+    { id: 'base', get label() { return `${CALC_PACKAGE_NAMES.base} (3 pagine)`; }, price: 690 },
 
-    { id: 'pro', label: 'Pro (5 pagine)', price: 1380 },
+    { id: 'pro', get label() { return `${CALC_PACKAGE_NAMES.pro} (5 pagine)`; }, price: 1380 },
 
-    { id: 'premium', label: 'Premium (10 pagine)', price: 2300 },
+    { id: 'premium', get label() { return `${CALC_PACKAGE_NAMES.premium} (10 pagine)`; }, price: 2300 },
 
 ];
 

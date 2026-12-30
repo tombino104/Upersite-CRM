@@ -240,6 +240,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
     },
     {
       "tipo": "prezzo",
+      "descrizioni": true,
       "on": true,
       "onConfronto": true,
       "nuovaPagina": false,
@@ -504,6 +505,8 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
   "testi": {
     "titoloPreventivo": "Preventivo per",
     "titoloConfronto": "Scheda confronto per",
+    "descrizioniTitolo": "I servizi nel dettaglio",
+    "sitoConfronto": "Sito su misura",
     "titoloOfferta": "Offerta per",
     "per": "Per",
     "numero": "Numero",
@@ -1088,6 +1091,15 @@ function rate(b) {
 const titolo = i => `<h2>${T(`blocchi.${i}.titolo`)}</h2>`;
 const due = (i, dentro, classe = '') => `<div class="due">${titolo(i)}<div data-dividi class="${classe}">${dentro}</div></div>`;
 
+function spiegazioni(b, i) {
+  const righe = b.righe.map((r, k) => {
+    if (!S(r.descrizione)) return '';
+    const q = `blocchi.${i}.righe.${k}`;
+    return `<div class="servizio semplice"><h3>${r.chiave === 'pagine' ? X('sitoConfronto') : T(`${q}.nome`, 'Funzione')}</h3><p>${T(`${q}.descrizione`)}</p><span></span></div>`;
+  }).join('');
+  return righe ? `<h2>${X('descrizioniTitolo')}</h2><div class="voci" data-dividi>${righe}</div>` : '';
+}
+
 const DISEGNA = {
   progetto: (b, i) => due(i, P(`blocchi.${i}.testo`, 'Cosa vuole il cliente e a cosa serve il sito'), 'grande'),
   chi: (b, i) => due(i, P(`blocchi.${i}.testo`, 'Due righe su di te')),
@@ -1240,6 +1252,12 @@ function impagina() {
     sez.innerHTML = DISEGNA[b.tipo](b, i);
     if (b.nuovaPagina && flusso?.children.length) pagina();
     metti(sez);
+    const spiegate = b.tipo === 'prezzo' && stato.tipo === 'confronto' && b.descrizioni ? spiegazioni(b, i) : '';
+    if (spiegate) {
+      const poi = sez.cloneNode(false);
+      poi.innerHTML = spiegate;
+      metti(poi);
+    }
   });
   const tutte = area.querySelectorAll('.pagina');
   tutte.forEach((p, i) => { const n = p.querySelector('.numero'); if (n) n.innerHTML = X('pagina', { n: i + 1, totale: tutte.length }); });
@@ -1326,7 +1344,7 @@ const servizio = q => input(`${q}.nome`, 'Servizio') + area(`${q}.testo`, 'Descr
 const SCRITTE = {
   copertina: () => stato.tipo === 'offerta' ? ['titoloOfferta', 'offertaEsclusi', 'offertaTermini', 'offertaPagamento', 'valida', 'offertaAccettare', 'offertaScrivi'] : [TITOLI[stato.tipo], 'per', 'numero', 'data', stato.tipo === 'confronto' ? 'valida' : 'valido', 'marchio', 'whatsapp'],
   pagine: () => ['piede', 'pagina', 'segue'],
-  prezzo: () => [...(stato.tipo === 'offerta' ? [] : ['totale']), 'sconto', 'scontoPercento', 'scontoImporto', ...(stato.tipo === 'preventivo' && blocco('prezzo').dettagli ? ['somma', 'scontoRiga'] : []), 'iva'],
+  prezzo: () => [...(stato.tipo === 'offerta' ? [] : ['totale']), 'sconto', 'scontoPercento', 'scontoImporto', ...(stato.tipo === 'preventivo' && blocco('prezzo').dettagli ? ['somma', 'scontoRiga'] : []), 'iva', ...(stato.tipo === 'confronto' ? ['descrizioniTitolo', 'sitoConfronto'] : [])],
   extra: () => ['extra'],
   pagamento: () => ['resto'],
   rate: () => ['resto'],
@@ -1352,7 +1370,7 @@ const MODULI = {
     const b = leggi(p);
     const sconto = `<div class="riga">${input(`${p}.sconto`, 'Sconto, 50 oppure 5%')}${input(`${p}.nomeSconto`, 'Nome dello sconto')}</div>`;
     const corpo = stato.tipo === 'confronto'
-      ? elenco(`${p}.offerte`, q => `<div class="riga">${input(`${q}.nome`, 'Offerta')}${input(`${q}.prezzo`, 'Prezzo finale', 'inputmode="decimal"')}</div>`, 'Aggiungi un’offerta') + '<div style="height:16px"></div>' + sconto + '<p style="margin:8px 0 12px">Per ogni riga scrivi un valore, oppure sì o no.</p>' + elenco(`${p}.righe`, q => input(`${q}.nome`, 'Funzione') + `<div class="riga" style="grid-template-columns:repeat(${Math.min(b.offerte.length, 3)},1fr)">${b.offerte.map((o, k) => input(`${q}.valori.${k}.testo`, esc(o.nome || `Offerta ${k + 1}`))).join('')}</div>`, 'Aggiungi una riga')
+      ? elenco(`${p}.offerte`, q => `<div class="riga">${input(`${q}.nome`, 'Offerta')}${input(`${q}.prezzo`, 'Prezzo finale', 'inputmode="decimal"')}</div>`, 'Aggiungi un’offerta') + '<div style="height:16px"></div>' + sconto + '<p style="margin:8px 0 12px">Per ogni riga scrivi un valore, oppure sì o no.</p>' + elenco(`${p}.righe`, q => input(`${q}.nome`, 'Funzione') + `<div class="riga" style="grid-template-columns:repeat(${Math.min(b.offerte.length, 3)},1fr)">${b.offerte.map((o, k) => input(`${q}.valori.${k}.testo`, esc(o.nome || `Offerta ${k + 1}`))).join('')}</div>` + area(`${q}.descrizione`, 'Descrizione, se vuota non compare sotto', 2), 'Aggiungi una riga') + '<div style="height:16px"></div>' + spunta(`${p}.descrizioni`, 'Sotto il confronto spiega i servizi')
       : input(`${p}.finale`, 'Prezzo finale, se vuoto lo calcolo dai servizi', 'inputmode="decimal"') + sconto + elenco(`${p}.voci`, servizio, 'Aggiungi una voce tua') + dalListino(p) + '<div style="height:16px"></div>' + spunta(`${p}.dettagli`, 'Mostra il prezzo di ogni servizio, solo se il prezzo finale è vuoto');
     return corpo + '<div style="height:12px"></div>' + area(`${p}.nota`, 'Nota fiscale', 4) + input(`${p}.iva`, 'IVA %, se c’è prende il posto della nota', 'inputmode="decimal"');
   },
@@ -1443,7 +1461,7 @@ function lista(p) {
 function forma(p) {
   const nome = genitore(p)[1];
   const tipo = p.match(/^blocchi\.(\d+)/) ? leggi(p.split('.').slice(0, 2).join('.')).tipo : '';
-  if (nome === 'righe') return { nome: '', valori: blocco('prezzo').offerte.map(() => ({ testo: '' })) };
+  if (nome === 'righe') return { nome: '', descrizione: '', valori: blocco('prezzo').offerte.map(() => ({ testo: '' })) };
   if (nome === 'blocchi') return { tipo: 'testo', on: true, onConfronto: true, nuovaPagina: false, titolo: '', testo: '' };
   return copia(nome === 'voci' && FORME[tipo] || FORME[nome] || {});
 }
@@ -1580,11 +1598,11 @@ function daCrm(file) {
     const stati = o.states.map(x => x || s);
     const scelte = stati.map(leggiScelte);
     p.offerte = o.names.map((nome, i) => ({ nome, prezzo: testo(file.summary?.offers?.[i]?.total) }));
-    const riga = (nome, valori) => ({ nome, valori: valori.map(v => ({ testo: String(v) })) });
-    p.righe = [riga('Pagine', scelte.map(x => x.pagine)), riga('Round di revisioni', scelte.map(x => x.round))];
+    const riga = (nome, valori, descrizione = '') => ({ nome, descrizione, valori: valori.map(v => ({ testo: String(v) })) });
+    p.righe = [riga('Pagine', scelte.map(x => x.pagine), sito.testo), riga('Round di revisioni', scelte.map(x => x.round))];
     funzioni.forEach(f => {
       const v = scelte.map(x => x.quante[f.chiave] || 0);
-      if (v.some(Boolean)) p.righe.push(riga(f.nome, v.map(q => !q ? 'no' : /^(anim_[sml]|lingue|automazioni)$/.test(f.chiave) ? q : 'sì')));
+      if (v.some(Boolean)) p.righe.push(riga(f.nome, v.map(q => !q ? 'no' : /^(anim_[sml]|lingue|automazioni)$/.test(f.chiave) ? q : 'sì'), f.testo));
     });
     if (new Set(stati.map(x => sconto(x.quote?.discount).join('|'))).size > 1) p.sconto = p.nomeSconto = '';
   }

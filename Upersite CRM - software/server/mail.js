@@ -21,6 +21,7 @@ import { createInbox } from './mailInbox.js'
 import { isCompared, quoteIn, quoteReply, quoteToAccept } from '../src/utils/mailAccept.js'
 import { createSequences, laterTry } from './mailSequences.js'
 import { isInPipeline, stageOf, stageProbability } from '../src/utils/leads.js'
+import { followReplaced } from '../src/utils/calcQuotes.js'
 import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, mailAddresses, MAX_CC, missingPhotos, signRequest, unfilledFields, withCurrentDoc, withMailValues, withQuote, withQuoteDocs } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
@@ -427,6 +428,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     if (!item.body.trim()) throw fail('Scrivi il testo')
     const missing = unfilledFields(fillDates(item.subject), fillDates(item.body))
     if (missing.length) throw fail(`Ci sono campi da completare: ${missing.map(m => m.token).join(', ')}`)
+    item.attachments = followReplaced(item.attachments, findCustomer(item.customerId))
     const photos = missingPhotos(item.body, item.attachments)
     if (asksQuote({ body: item.body }) && !quoteToAccept(item, findCustomer(item.customerId))) throw fail('Manca il preventivo: crealo e riprova')
     if (photos.length) throw fail(`Manca la foto per ${photos.join(', ')}: aggiungila o togli il segno dal testo`)
@@ -434,7 +436,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
   }
 
   function loadAttachments(item) {
-    item.attachments = item.attachments.map(currentDoc)
+    item.attachments = followReplaced(item.attachments.map(currentDoc), findCustomer(item.customerId))
     const files = item.attachments.map(a => {
       if (!a.path) throw fail('Manca il preventivo: crealo e riprova')
       try { return { ...readFile(a.path), ...a } } catch { throw fail(`Allegato non trovato: ${a.name}`) }
@@ -668,7 +670,8 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
 
   // ── Backup: lo storico sì, il collegamento a Gmail no ──
 
-  const exportHistory = () => ({ items: load().items, messages: inbox.exportMessages() })
+  const BACKUP_PREFS = ['fromName', 'signature', 'dailyLimit', 'moveToLabel', 'checkEvery']
+  const exportHistory = () => ({ items: load().items, messages: inbox.exportMessages(), prefs: Object.fromEntries(BACKUP_PREFS.map(k => [k, load().account[k]])) })
 
   // Dal backup si aggiungono solo le email che mancano; quelle in programma restano ferme fino a una conferma
   function importHistory(history) {
@@ -680,7 +683,8 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       if (copy.status === 'scheduled' || copy.status === 'sending') hold(copy, 'Arriva da un backup: controlla se è già partita prima di inviarla.')
       s.items.push(copy)
     }
-    if (added.length) save()
+    if (history?.prefs && typeof history.prefs === 'object') setAccount({ ...s.account, ...Object.fromEntries(BACKUP_PREFS.filter(k => history.prefs[k] !== undefined).map(k => [k, history.prefs[k]])) })
+    else if (added.length) save()
     return added.length + inbox.importMessages(history?.messages)
   }
 
