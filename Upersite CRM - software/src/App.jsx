@@ -1215,6 +1215,7 @@ export default function App() {
           initialTab={detailTab}
           onOpenMail={(tab, customerId = null) => { setMailCustomer(customerId); setMailTab(tab || 'inbox'); }}
           onSendQuote={(id, fileId) => openMailOf(id, `quote:${fileId}`)}
+          onOpenSiteModels={() => setShowSites(true)}
           onWriteMail={(id, templateId) => openMailOf(id, `template:${templateId}`)}
           updateSettings={updateSettings}
           timer={workTimer}

@@ -13,7 +13,7 @@
 // - Ogni uso finisce nel registro (visibile nelle Impostazioni e nel log del server).
 //
 // Protocollo: "Streamable HTTP" di MCP, solo risposte JSON, su POST /mcp.
-import { isDone, stepsProgress } from '../src/utils/siteSteps.js'
+import { isDone, isSkipped, stepsProgress } from '../src/utils/siteSteps.js'
 import { cleanMap, mapProgress, toOutline } from '../src/utils/siteMap.js'
 import crypto from 'crypto'
 import process from 'process'
@@ -71,7 +71,7 @@ function detail(c) {
 }
 
 function siteDetail(c) {
-  const steps = (list) => (list || []).map(s => ({ testo: clip(s.text, 200), fatto: isDone(s), ...(s.note ? { nota: clip(s.note, 500) } : {}), ...(s.steps?.length ? { sottostep: steps(s.steps) } : {}) }))
+  const steps = (list) => (list || []).map(s => ({ testo: clip(s.text, 500), fatto: isDone(s), ...(isSkipped(s) ? { nonServe: true } : {}), ...(s.note ? { nota: clip(s.note, 500) } : {}), ...(s.steps?.length ? { sottostep: steps(s.steps) } : {}) }))
   const checklist = Array.isArray(c.siteSteps) ? c.siteSteps : []
   const map = cleanMap(c.siteMap)
   return {

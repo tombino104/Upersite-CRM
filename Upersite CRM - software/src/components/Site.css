@@ -47,10 +47,10 @@
 .st-track { flex: 1; height: 8px; border-radius: 4px; background: var(--bg-input); overflow: hidden; }
 .st-track span { display: block; height: 100%; border-radius: 4px; background: var(--primary); transition: width 0.4s var(--ease-out); }
 .st-pipe { display: flex; overflow-x: auto; padding-bottom: 4px; }
-.st-pipe button { position: relative; flex: 1 0 92px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; border-radius: var(--radius-sm); background: none; padding: 6px 4px; font: inherit; font-size: 0.75rem; color: var(--text-secondary); cursor: pointer; }
+.st-pipe button { position: relative; flex: 1 0 96px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; border-radius: var(--radius-sm); background: none; padding: 6px 4px; font: inherit; font-size: 0.75rem; color: var(--text-secondary); cursor: pointer; }
 .st-pipe button::before { content: ''; position: absolute; top: 22px; left: calc(-50% + 21px); width: calc(100% - 42px); height: 2px; background: var(--border); }
 .st-pipe button:first-child::before { display: none; }
-.st-pipe button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-pipe button span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; line-height: 1.3; }
 .st-pipe button.here { color: var(--primary); font-weight: 700; }
 .st-ring circle { fill: none; stroke: var(--border); stroke-width: 3; }
 .st-ring circle.on { stroke: var(--primary); stroke-linecap: round; transition: stroke-dashoffset 0.4s var(--ease-out); }
@@ -82,7 +82,11 @@
 .st-mail { display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: var(--radius-full); background: var(--info-bg); color: #2F6FA8; padding: 4px 10px; font: inherit; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
 .st-mail.off { cursor: default; padding: 5px; }
 .st-inside { padding-left: 30px; }
-.st-note { display: block; margin: 0 0 6px 52px; border: 0; background: none; padding: 0; font: inherit; font-size: 0.78rem; color: var(--text-secondary); text-align: left; white-space: pre-wrap; cursor: pointer; overflow-wrap: anywhere; }
+.st-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 0 0 6px 52px; border: 0; background: none; padding: 0; font: inherit; font-size: 0.78rem; color: var(--text-secondary); text-align: left; white-space: pre-wrap; cursor: pointer; overflow-wrap: anywhere; }
+.st-links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 6px 52px; }
+.st-links a { font-size: 0.78rem; color: #2F6FA8; text-decoration: underline; overflow-wrap: anywhere; }
+.st-step.skip .st-text { color: var(--text-secondary); font-weight: 400; }
+.st-tick.off { border-style: dashed; color: var(--text-secondary); cursor: default; font-size: 0.8rem; }
 .st-options { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 10px 24px; padding: 12px; border-radius: var(--radius-md); background: var(--bg); }
 .st-options label, .st-panel label { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; color: var(--text-secondary); }
 .st-options .input, .st-panel .input { padding: 7px 9px; font-size: 0.84rem; }
@@ -162,7 +166,7 @@
     .st-list, .st-map { padding: 10px 14px 20px; }
     .st-grip { display: none; }
     .st-inside { padding-left: 18px; }
-    .st-note { margin-left: 32px; }
+    .st-note, .st-links { margin-left: 32px; }
     .st-options { margin-left: 0; }
     .st-add { padding-left: 4px; }
     .st-tick { width: 24px; height: 24px; }

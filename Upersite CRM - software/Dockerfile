@@ -1,12 +1,20 @@
 # Upersite CRM: immagine di produzione (funziona su qualsiasi macchina con Docker, amd64 e arm64)
 
 # ── 1. Compilazione dell'app ──
-FROM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
+
+FROM --platform=$BUILDPLATFORM node:22-alpine AS prova
+WORKDIR /app
+COPY package.json ./
+COPY server ./server
+COPY src/utils ./src/utils
+COPY --from=build /app/dist ./dist
+RUN mkdir -p /tmp/prova && CRM_DATA_DIR=/tmp/prova CRM_BACKUP_DIR=/tmp/prova PORT=3999 sh server/avvio-di-prova.sh
 
 # ── 2. Immagine finale: solo il server (usa solo moduli di Node, nessuna dipendenza npm) ──
 FROM node:22-alpine
@@ -24,12 +32,7 @@ ENV NODE_ENV=production \
     CRM_BROWSE_ROOTS=/backups:/cartelle:/data
 WORKDIR /app
 
-COPY package.json ./
-COPY server ./server
-COPY src/utils ./src/utils
-COPY --from=build /app/dist ./dist
-
-RUN mkdir -p /tmp/prova && CRM_DATA_DIR=/tmp/prova CRM_BACKUP_DIR=/tmp/prova PORT=3999 sh server/avvio-di-prova.sh && rm -rf /tmp/prova
+COPY --from=prova /app ./
 
 # Dati (crm_data.json, Dati/, chiavi AI) e backup stanno in volumi, mai dentro l'immagine
 RUN mkdir -p /data /backups && chown -R node:node /data /backups /app

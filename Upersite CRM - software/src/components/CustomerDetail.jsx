@@ -1922,7 +1922,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
 });
 
-export default function CustomerDetail({ customer, live, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onSendQuote, onOpenMap, initialTab, onOpenMail, timer, updateSettings, onWriteMail }) {
+export default function CustomerDetail({ customer, live, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onSendQuote, onOpenMap, initialTab, onOpenMail, timer, updateSettings, onWriteMail, onOpenSiteModels }) {
 
     const [form, setForm] = useState(customer || {
 
@@ -2860,6 +2860,7 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
                                 settings={settings}
                                 updateSettings={updateSettings}
                                 onUpdate={updates => (isNew ? Object.entries(updates).forEach(([key, value]) => update(key, value)) : saveNow(updates))}
+                                onOpenModels={onOpenSiteModels}
                                 onWrite={onWriteMail ? templateId => onWriteMail(form.id, templateId) : null}
                             />
                         )}

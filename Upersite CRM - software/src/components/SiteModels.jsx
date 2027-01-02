@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ListChecks, Network } from 'lucide-react';
 import SiteChecklist from './SiteChecklist';
-import { checklistOf, defaultSteps, freshSteps } from '../utils/siteSteps';
+import { addMissing, checklistOf, defaultSteps, freshSteps } from '../utils/siteSteps';
 import { copyMap, emptyMap, structuresOf } from '../utils/siteMap';
 import { templatesOf } from '../utils/mailTemplates';
 import { generateId } from '../utils/ids';
@@ -52,7 +52,13 @@ export default function SiteModels({ settings, updateSettings, customers, onAssi
                         <button type="button" className="btn btn-primary btn-sm" disabled={current ? !current.map.items.length : !steps.length} onClick={() => setAssigning(!assigning)}>Assegna a un cliente</button>
                     </div>
                     {assigning && <Assign key={id} customers={customers} kind={current ? 'siteMap' : 'siteSteps'} onOpenCustomer={onOpenCustomer}
-                        onAssign={c => onAssign(c.id, current ? { siteMap: copyMap(current.map) } : { siteSteps: freshSteps(steps) })} />}
+                        onAssign={c => {
+                            if (current) { onAssign(c.id, { siteMap: copyMap(current.map) }); return 'Assegnata a'; }
+                            if (!c.siteSteps?.length) { onAssign(c.id, { siteSteps: freshSteps(steps) }); return 'Assegnata a'; }
+                            const next = addMissing(c.siteSteps, steps);
+                            if (next.added) onAssign(c.id, { siteSteps: next.steps });
+                            return next.added ? `${next.added === 1 ? '1 step aggiunto' : `${next.added} step aggiunti`} a` : 'Ha già tutti gli step:';
+                        }} />}
                     {current ? (
                         <Suspense fallback={<div className="st-empty">Carico…</div>}>
                             <SiteStructure key={id} model map={current.map} name={current.name} onChange={map => saveList(list.map(s => (s.id === id ? { ...s, map } : s)))} />
@@ -74,15 +80,14 @@ function Assign({ customers, kind, onAssign, onOpenCustomer }) {
     const query = text.trim().toLowerCase();
     const found = customers.filter(c => !query || `${c.name} ${c.company || ''}`.toLowerCase().includes(query)).slice(0, 8);
     const give = c => {
-        if (has(c) && !confirm(`${c.name} ha già una ${kind === 'siteMap' ? 'struttura' : 'checklist'}: la sostituisco, con i suoi progressi?`)) return;
-        onAssign(c);
-        setGiven(c);
+        if (kind === 'siteMap' && has(c) && !confirm(`${c.name} ha già una struttura: la sostituisco, con i suoi progressi?`)) return;
+        setGiven({ customer: c, text: onAssign(c) });
     };
-    if (given) return <div className="st-assign"><span>Assegnata a <b>{given.name}</b>.</span><button type="button" className="st-btn" onClick={() => onOpenCustomer(given)}>Apri la scheda</button><button type="button" className="st-btn" onClick={() => setGiven(null)}>Un altro cliente</button></div>;
+    if (given) return <div className="st-assign"><span>{given.text} <b>{given.customer.name}</b></span><button type="button" className="st-btn" onClick={() => onOpenCustomer(given.customer)}>Apri la scheda</button><button type="button" className="st-btn" onClick={() => setGiven(null)}>Un altro cliente</button></div>;
     return (
         <div className="st-assign">
             <input className="input" autoFocus aria-label="Cerca il cliente" placeholder="Cerca il cliente" value={text} onChange={e => setText(e.target.value)} />
-            {found.map(c => <button key={c.id} type="button" className="st-btn" onClick={() => give(c)}>{c.name}{has(c) ? ' · ne ha già una' : ''}</button>)}
+            {found.map(c => <button key={c.id} type="button" className="st-btn" onClick={() => give(c)}>{c.name}{!has(c) ? '' : kind === 'siteMap' ? ' · ne ha già una' : ' · aggiungi gli step nuovi'}</button>)}
             {!found.length && <span className="st-hint">Nessun cliente</span>}
         </div>
     );

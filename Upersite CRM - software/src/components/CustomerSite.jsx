@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import SiteChecklist from './SiteChecklist';
-import { checklistOf, cleanSteps, freshSteps, markSentMails, stepsProgress } from '../utils/siteSteps';
+import { addMissing, checklistOf, cleanSteps, freshSteps, markSentMails, stepsProgress } from '../utils/siteSteps';
 import { cleanMap, copyMap, emptyMap, mapProgress, structuresOf } from '../utils/siteMap';
 import { templatesOf } from '../utils/mailTemplates';
 import { generateId } from '../utils/ids';
@@ -9,7 +9,7 @@ import './Site.css';
 
 const SiteStructure = lazy(() => import('./SiteStructure'));
 
-export default function CustomerSite({ form, isNew, settings, updateSettings, onUpdate, onWrite }) {
+export default function CustomerSite({ form, isNew, settings, updateSettings, onUpdate, onWrite, onOpenModels }) {
     const hasSteps = Array.isArray(form.siteSteps) && form.siteSteps.length > 0;
     const hasMap = !!form.siteMap?.items?.length;
     const [view, setView] = useState(hasMap && !hasSteps ? 'map' : 'steps');
@@ -66,10 +66,12 @@ export default function CustomerSite({ form, isNew, settings, updateSettings, on
                     </div>
                 </div>
             ) : (
-                <SiteChecklist steps={steps} onChange={setSteps} name={name} templates={templatesOf(settings)} sentItems={sent} onWrite={isNew ? null : onWrite} tools={[
+                <SiteChecklist steps={steps} onChange={setSteps} name={name} templates={templatesOf(settings)} sentItems={sent} onWrite={isNew ? null : onWrite} tools={change => [
                     { heading: 'Modello' },
+                    { label: 'Aggiungi gli step nuovi del modello', disabled: !hasSteps, onPick: () => { const next = addMissing(steps, modelSteps); change(markSentMails(next.steps, sent)); say(next.added === 1 ? '1 step aggiunto' : next.added ? `${next.added} step aggiunti` : 'Hai già tutti gli step del modello'); } },
+                    !narrow && onOpenModels && { label: 'Modifica il modello per tutti', onPick: onOpenModels },
                     { label: 'Salva come modello', disabled: !hasSteps, onPick: keepSteps },
-                    { label: 'Ricomincia dal modello', danger: true, onPick: () => { if (!hasSteps || confirm('Le spunte e le modifiche di questa checklist si perdono. Ricominciare?')) fromModel(); } },
+                    { label: 'Ricomincia dal modello', danger: true, onPick: () => { if (!hasSteps || confirm('Le spunte e le modifiche di questa checklist si perdono. Ricominciare?')) change(markSentMails(freshSteps(modelSteps), sent)); } },
                 ]} />
             )) : (
                 <Suspense fallback={<div className="st-empty">Carico…</div>}>
