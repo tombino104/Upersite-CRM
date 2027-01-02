@@ -11,6 +11,7 @@ import SmartReportSection from './SmartReportSection';
 
 import TicketSection from './TicketSection';
 import CustomerMail from './CustomerMail';
+import CustomerSite from './CustomerSite';
 import MasterPasswordInput from './MasterPasswordInput';
 import { LogoPicker } from './CustomerLogo';
 import TimesheetSection from './TimesheetSection';
@@ -36,7 +37,7 @@ import { viewFiles, viewKind } from '../utils/fileViewer';
 import { encryptSecret, decryptSecret } from '../utils/credentialVault';
 import { OPEN_STAGES, ARCHIVE_KINDS, DEFAULT_LEAD_SOURCES, DEFAULT_LOST_REASONS, stageOf, stageProbability, archiveKindLabel } from '../utils/leads';
 import { calculateNextDueDate } from '../utils/taskRecurrence';
-import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle, FilePlus } from 'lucide-react';
+import { Globe, User, Settings, Euro, KeyRound, Link, NotebookPen, ListChecks, Ticket, ChartColumn, Timer, Archive, Trash2, Phone, Mail, MessageCircle, FilePlus, Network } from 'lucide-react';
 // Mini mappa dell'attività collegata (Leaflet si carica solo se serve)
 const CustomerMapCard = lazy(() => import('./CustomerMapCard'));
 
@@ -1921,7 +1922,7 @@ const TodoSection = React.memo(({ form, update, confirmDelete, onInternalLink, o
 
 });
 
-export default function CustomerDetail({ customer, live, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onSendQuote, onOpenMap, initialTab, onOpenMail, timer }) {
+export default function CustomerDetail({ customer, live, allTags, settings, onSave, onDelete, updateCustomer, onClose, onOpenInCalculator, onSendQuote, onOpenMap, initialTab, onOpenMail, timer, updateSettings, onWriteMail }) {
 
     const [form, setForm] = useState(customer || {
 
@@ -2567,6 +2568,8 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
 
         { id: 'todo', label: 'To-Do', icon: ListChecks, unread: getUnreadTodos(form.todo) },
 
+        { id: 'site', label: 'Sito', icon: Network },
+
         { id: 'tickets', label: 'Tickets', icon: Ticket },
 
         { id: 'smartreport', label: 'SmartReport', icon: ChartColumn },
@@ -2800,7 +2803,7 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
 
                 {/* Body */}
 
-                <div className={`modal-body detail-body${activeTab === 'mail' ? ' detail-body-full' : ''}`}>
+                <div className={`modal-body detail-body${['mail', 'site'].includes(activeTab) ? ' detail-body-full' : ''}`}>
 
                     <>
 
@@ -2847,6 +2850,17 @@ export default function CustomerDetail({ customer, live, allTags, settings, onSa
                                 sequence={newSequence}
                                 onSequence={setNewSequence}
                                 onCustomizeQuote={onOpenInCalculator}
+                            />
+                        )}
+
+                        {activeTab === 'site' && (
+                            <CustomerSite
+                                form={form}
+                                isNew={isNew}
+                                settings={settings}
+                                updateSettings={updateSettings}
+                                onUpdate={updates => (isNew ? Object.entries(updates).forEach(([key, value]) => update(key, value)) : saveNow(updates))}
+                                onWrite={onWriteMail ? templateId => onWriteMail(form.id, templateId) : null}
                             />
                         )}
 

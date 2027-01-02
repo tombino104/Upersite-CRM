@@ -22,6 +22,7 @@ import { isCompared, quoteIn, quoteReply, quoteToAccept } from '../src/utils/mai
 import { createSequences, laterTry } from './mailSequences.js'
 import { isInPipeline, stageOf, stageProbability } from '../src/utils/leads.js'
 import { followReplaced } from '../src/utils/calcQuotes.js'
+import { markMail } from '../src/utils/siteSteps.js'
 import { ACCEPT_TOKEN, asksQuote, fillAllButDates, fillDates, isMailAddress, mailAddresses, MAX_CC, missingPhotos, signRequest, unfilledFields, withCurrentDoc, withMailValues, withQuote, withQuoteDocs } from '../src/utils/mailTemplates.js'
 
 const LATE_MS = 3 * 60 * 60 * 1000 // oltre questo ritardo (server spento) si chiede conferma
@@ -104,6 +105,13 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
     const customer = findCustomer(item.customerId)
     if (!quoteIn(item, customer) || !isInPipeline(customer) || !['new', 'call'].includes(stageOf(customer))) return
     changeCard(customer.id, { leadStage: 'quote', leadProbability: stageProbability('quote'), leadUpdatedAt: iso(Date.now()) })
+  }
+
+  function stepSent(item) {
+    const steps = findCustomer(item.customerId)?.siteSteps
+    if (!item.templateId || !Array.isArray(steps)) return
+    const next = markMail(steps, item.templateId, item.sentAt)
+    if (next !== steps) changeCard(item.customerId, { siteSteps: next })
   }
 
   // ── Posta ricevuta ──
@@ -499,6 +507,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
       Object.assign(item, { status: 'sent', sentAt: item.lastTryAt || item.sendAt || iso(Date.now()) })
       if (item.seq) sequences.replan(item)
       quoteSent(item)
+      stepSent(item)
     }
     else item.status = 'draft'
     save()
@@ -652,6 +661,7 @@ export function createMail({ store, inboxStore, gmail, readData, readFile, saveF
         console.log('[CRM] Email inviata')
         contacted(item.customerId)
         quoteSent(item)
+        stepSent(item)
         inbox.soon()
       }
     } finally {

@@ -35,6 +35,7 @@ const RoiModal = lazy(() => import('./components/RoiModal'));
 const QuickQuoteModal = lazy(() => import('./components/QuickQuoteModal'));
 const WorkStatsModal = lazy(() => import('./components/WorkStatsModal'));
 const MailModal = lazy(() => import('./components/MailModal'));
+const SiteModels = lazy(() => import('./components/SiteModels'));
 // Valori vuoti stabili: evitano di ridisegnare la mappa a ogni salvataggio
 const EMPTY_OBJECT = {};
 const EMPTY_LIST = [];
@@ -313,6 +314,7 @@ export default function App() {
   const [showLeads, setShowLeads] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
   const [showToolbox, setShowToolbox] = useState(false);
+  const [showSites, setShowSites] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [showRoi, setShowRoi] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -1213,6 +1215,8 @@ export default function App() {
           initialTab={detailTab}
           onOpenMail={(tab, customerId = null) => { setMailCustomer(customerId); setMailTab(tab || 'inbox'); }}
           onSendQuote={(id, fileId) => openMailOf(id, `quote:${fileId}`)}
+          onWriteMail={(id, templateId) => openMailOf(id, `template:${templateId}`)}
+          updateSettings={updateSettings}
           timer={workTimer}
           onOpenInCalculator={openInCalculator}
           onOpenMap={placeId => { setMapFocusId(placeId); setShowMap(true); }}
@@ -1355,6 +1359,19 @@ export default function App() {
         />
       )}
 
+      {showSites && (
+        <Suspense fallback={null}>
+          <SiteModels
+            settings={settings}
+            updateSettings={updateSettings}
+            customers={customers}
+            onAssign={saveOutside}
+            onOpenCustomer={c => { setShowSites(false); setDetailTab('site'); setSelectedCustomer(customers.find(x => x.id === c.id) || c); }}
+            onClose={() => setShowSites(false)}
+          />
+        </Suspense>
+      )}
+
       {showToolbox && (
         <ToolboxModal
           tools={settings.toolbox || []}
@@ -1473,7 +1490,7 @@ export default function App() {
 
       {/* Barra degli strumenti in basso: ordine e menu ⋯ si scelgono in Impostazioni → Pulsanti */}
       <FloatingDock
-        layout={Object.fromEntries(Object.entries(resolveDock(settings.dock)).map(([k, ids]) => [k, ids.filter(id => !(isPhone && id === 'template'))]))}
+        layout={Object.fromEntries(Object.entries(resolveDock(settings.dock)).map(([k, ids]) => [k, ids.filter(id => !(isPhone && ['template', 'sites'].includes(id)))]))}
         badges={{ mail: mailAlerts.count }}
         actions={{
           automations: () => setShowAutomationEditor(true),
@@ -1484,6 +1501,7 @@ export default function App() {
           leads: () => setShowLeads(true),
           archive: () => setShowArchive(true),
           toolbox: () => setShowToolbox(true),
+          sites: () => setShowSites(true),
           roi: () => setShowRoi(true),
           stats: () => setShowStats(true),
           mail: () => setMailTab('inbox'),

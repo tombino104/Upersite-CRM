@@ -13,6 +13,8 @@
 // - Ogni uso finisce nel registro (visibile nelle Impostazioni e nel log del server).
 //
 // Protocollo: "Streamable HTTP" di MCP, solo risposte JSON, su POST /mcp.
+import { isDone, stepsProgress } from '../src/utils/siteSteps.js'
+import { cleanMap, mapProgress, toOutline } from '../src/utils/siteMap.js'
 import crypto from 'crypto'
 import process from 'process'
 import { Buffer } from 'buffer'
@@ -62,8 +64,19 @@ function detail(c) {
     rate: (c.installments || []).slice(0, 200).map(i => ({ id: i.id, importo: parseFloat(i.amount) || 0, scadenza: String(i.dueDate || '').slice(0, 10) || null, descrizione: clip(i.description, 200), pagata: !!i.paid })),
     abbonamenti: (c.subscriptions || []).slice(0, 50).map(s => ({ descrizione: clip(s.description, 200), importo: parseFloat(s.amount) || 0, frequenza: s.frequency, inizio: s.startDate, fine: s.endDate || null, attivo: s.active !== false })),
     attivita: todo,
+    sito: siteDetail(c),
     link: (c.links || []).slice(0, 50).map(l => ({ titolo: clip(l.label || l.title, 120), url: clip(l.url, 500) })),
     note: (c.notes || []).slice(0, 50).map(n => ({ id: n.id, titolo: clip(n.title, 200), testo: clip(n.content ?? n.text, 3000) })),
+  }
+}
+
+function siteDetail(c) {
+  const steps = (list) => (list || []).map(s => ({ testo: clip(s.text, 200), fatto: isDone(s), ...(s.note ? { nota: clip(s.note, 500) } : {}), ...(s.steps?.length ? { sottostep: steps(s.steps) } : {}) }))
+  const checklist = Array.isArray(c.siteSteps) ? c.siteSteps : []
+  const map = cleanMap(c.siteMap)
+  return {
+    checklist: { completata: `${stepsProgress(checklist).percent}%`, step: steps(checklist) },
+    struttura: { completata: `${mapProgress(map).percent}%`, ...toOutline(map, { positions: false }) },
   }
 }
 
@@ -84,7 +97,7 @@ const TOOLS = [
   },
   {
     name: 'dettaglio_cliente',
-    description: 'Scheda di un cliente (contatti, rate, abbonamenti, attività, link, note). Non include mai le credenziali (Accessi) né i file. Sola lettura.',
+    description: 'Scheda di un cliente (contatti, rate, abbonamenti, attività, checklist e struttura del sito, link, note). Non include mai le credenziali (Accessi) né i file. Sola lettura.',
     inputSchema: { type: 'object', properties: { id: { type: 'string', maxLength: 100 } }, required: ['id'], additionalProperties: false },
     run(data, args) {
       const c = activeCustomers(data).find(x => x.id === args.id)

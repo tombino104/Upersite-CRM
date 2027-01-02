@@ -224,6 +224,13 @@ export default function MailConversation({ customer, settings, embedded = false,
             else writeTo(to);
             return;
         }
+        if (asked.current.startsWith('template:')) {
+            const template = templates.find(x => x.id === asked.current.slice(9));
+            asked.current = '';
+            onActionDone?.();
+            if (template) create(template, lastIn);
+            return;
+        }
         const who = onlyQuoteFile(customer, asked.current.split(':')[1]);
         asked.current = '';
         onActionDone?.();

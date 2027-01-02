@@ -1,5 +1,7 @@
 // Dati del CRM mandati alla chat Upersite AI come contesto, e quali includere.
 // Le opzioni si scelgono in Impostazioni → Intelligenza artificiale → Dati inviati alla chat.
+import { leavesOf, stepsProgress } from './siteSteps';
+import { PAGE_STATES, mapProgress } from './siteMap';
 import { htmlToText } from './htmlToText';
 
 // Cosa può includere ogni voce
@@ -132,6 +134,13 @@ export function buildCrmContext(customers, events, options) {
           scadenza: t.dueDate,
           completato: t.completed
         }));
+      }
+      if (o.tasks !== 'none' && c.siteSteps?.length) {
+        const open = leavesOf(c.siteSteps).filter(s => o.tasks === 'all' || !s.done);
+        cliente.checklistSito = { completata: `${stepsProgress(c.siteSteps).percent}%`, step: open.map(s => ({ testo: s.text, completato: s.done })) };
+      }
+      if (o.tasks !== 'none' && c.siteMap?.items?.length) {
+        cliente.strutturaSito = { completata: `${mapProgress(c.siteMap).percent}%`, pagine: c.siteMap.items.filter(i => i.type === 'page').map(i => ({ nome: i.title, stato: PAGE_STATES[i.state]?.label })) };
       }
       if (o.tickets !== 'none') {
         cliente.tickets = (c.tickets || []).filter(t => o.tickets === 'all' || t.isOpen).map(t => ({
